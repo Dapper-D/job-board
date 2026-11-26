@@ -49,7 +49,7 @@ test('missing fields on a real element object do not block', () => {
   assert.equal(isSubmit({ label: null, value: 5 }), undefined);
 });
 test('a malformed argument fails closed', () => {
-  for (const bad of [undefined, null, 'Submit application', 'Next', 42, true])
+  for (const bad of [[], [{ label: 'Next' }], undefined, null, 'Submit application', 'Next', 42, true])
     assert.throws(() => isSubmit(bad), /\[malformed\]/);
 });
 test('the rule that fired is named', () => {
