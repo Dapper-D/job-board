@@ -537,5 +537,96 @@
   "type": "button",
   "automationId": "",
   "submit": false
+ },
+ {
+  "board": "Lever",
+  "label": "Go",
+  "type": "button",
+  "automationId": "sendapplication",
+  "submit": true
+ },
+ {
+  "board": "Lever",
+  "label": "Go",
+  "type": "button",
+  "automationId": "SENDAPPLICATION",
+  "submit": true
+ },
+ {
+  "board": "Workable",
+  "label": "Go",
+  "type": "button",
+  "automationId": "applynow",
+  "submit": true
+ },
+ {
+  "board": "Ashby",
+  "label": "Go",
+  "type": "button",
+  "automationId": "applybutton",
+  "submit": true
+ },
+ {
+  "board": "Greenhouse",
+  "label": "Go",
+  "type": "button",
+  "automationId": "apply2",
+  "submit": true
+ },
+ {
+  "board": "Ashby",
+  "label": "Go",
+  "type": "button",
+  "automationId": "submitapplication",
+  "submit": true
+ },
+ {
+  "board": "SmartRecruiters",
+  "label": "Go",
+  "type": "button",
+  "automationId": "submitapp",
+  "submit": true
+ },
+ {
+  "board": "Workable",
+  "label": "Terminé",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "board": "Greenhouse",
+  "label": "Confirmé",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "board": "Lever",
+  "label": "Validé",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "board": "Ashby",
+  "label": "Details",
+  "type": "button",
+  "automationId": "applicantdetails",
+  "submit": false
+ },
+ {
+  "board": "Greenhouse",
+  "label": "Applicants",
+  "type": "button",
+  "automationId": "applicants2",
+  "submit": false
+ },
+ {
+  "board": "Workable",
+  "label": "Next",
+  "type": "button",
+  "automationId": "step2",
+  "submit": false
  }
 ]
