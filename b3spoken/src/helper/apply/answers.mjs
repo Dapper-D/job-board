@@ -9,7 +9,7 @@
 // Nothing here logs, and no error message carries a value (a stored answer is a home address or phone number).
 // Errors name the key only.
 import { join } from 'node:path';
-import { dataDir, ensureDir, readJson, writeJson } from '../paths.mjs';
+import { ensureDir, readJson, writeJson } from '../paths.mjs';
 
 export const KEYS = Object.freeze([
   'firstName', 'lastName', 'email', 'phone', 'addressLine', 'city', 'province', 'postalCode', 'country',
@@ -40,20 +40,38 @@ export function cleanAnswers(obj) {
   return { fields };
 }
 
-export const answersFile = (dir = dataDir()) => join(dir, 'answers.json');
+// `dir` is required everywhere (no dataDir() default): a missing dir is a caller bug, and a default would let a
+// test or a half-wired caller read or write the person's real data folder by accident.
+const need = dir => { if (typeof dir !== 'string' || !dir) throw new Error('answers: dir is required'); return dir; };
+const known = key => {
+  if (NEVER_STORED.includes(key)) throw new Error(`answers: "${key}" is never stored; ask the person each time`);
+  if (!KEYS.includes(key)) throw new Error('answers: unknown key');
+};
 
-export function readAnswers(dir = dataDir()) {
+export const answersFile = dir => join(need(dir), 'answers.json');
+
+export function readAnswers(dir) {
   return cleanAnswers(readJson(answersFile(dir), {}));
 }
 
-// An empty value clears the answer. Never put `value` into a message below.
+// Refuses a non-string or blank value: clearing is deliberate (clearAnswer), never a side effect of a blank
+// captured field. Never put `value` into a message below.
 export function writeAnswer(dir, key, value, source = 'user') {
-  if (NEVER_STORED.includes(key)) throw new Error(`answers: "${key}" is never stored; ask the person each time`);
-  if (!KEYS.includes(key)) throw new Error('answers: unknown key');
+  need(dir);
+  known(key);
+  const v = typeof value === 'string' ? str(value, MAX) : '';
+  if (!v) throw new Error(`answers: "${key}" needs a non-empty text value`);
   const cur = readAnswers(dir);
-  const v = str(value, MAX);
-  if (v) cur.fields[key] = { value: v, updatedAt: new Date().toISOString(), source: str(source, 40) || 'user' };
-  else delete cur.fields[key];
+  cur.fields[key] = { value: v, updatedAt: new Date().toISOString(), source: str(source, 40) || 'user' };
   ensureDir(dir);
   writeJson(answersFile(dir), cleanAnswers(cur));
+}
+
+export function clearAnswer(dir, key) {
+  need(dir);
+  known(key);
+  const cur = readAnswers(dir);
+  if (!(key in cur.fields)) return;
+  delete cur.fields[key];
+  writeJson(answersFile(dir), cur);
 }
