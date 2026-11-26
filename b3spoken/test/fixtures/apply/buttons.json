@@ -1,0 +1,344 @@
+[
+ {
+  "label": "Submit application",
+  "type": "submit",
+  "automationId": "submit_app_button",
+  "submit": true
+ },
+ {
+  "label": "Submit Application",
+  "type": "submit",
+  "automationId": "btn-submit",
+  "submit": true
+ },
+ {
+  "label": "Submit",
+  "type": "submit",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "label": "Submit application",
+  "type": "button",
+  "automationId": "ashby-submit",
+  "submit": true
+ },
+ {
+  "label": "Submit Application",
+  "type": "submit",
+  "automationId": "_systemfield_submit",
+  "submit": true
+ },
+ {
+  "label": "Submit",
+  "type": "submit",
+  "automationId": "submitButton",
+  "submit": true
+ },
+ {
+  "label": "Submit application",
+  "type": "button",
+  "automationId": "btn-submit-application",
+  "submit": true
+ },
+ {
+  "label": "Send application",
+  "type": "button",
+  "automationId": "sendApplication",
+  "submit": true
+ },
+ {
+  "label": "Apply now",
+  "type": "button",
+  "automationId": "apply-now",
+  "submit": true
+ },
+ {
+  "label": "Apply Now",
+  "type": "submit",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "label": "Submit application",
+  "type": "submit",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "label": "Send application",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "label": "Submit your application",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "label": "Review and submit",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "label": "Finish and submit",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "label": "Soumettre",
+  "type": "submit",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "label": "Soumettre la candidature",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "label": "Envoyer ma candidature",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "label": "Envoyer la candidature",
+  "type": "submit",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "label": "Postuler",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "label": "Postuler maintenant",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "label": "Submit / Soumettre",
+  "type": "submit",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "label": "Apply / Postuler",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "label": "Next",
+  "type": "button",
+  "automationId": "next-button",
+  "submit": false
+ },
+ {
+  "label": "Next",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Continue",
+  "type": "button",
+  "automationId": "continue",
+  "submit": false
+ },
+ {
+  "label": "Continue to next step",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Add another",
+  "type": "button",
+  "automationId": "add-another-education",
+  "submit": false
+ },
+ {
+  "label": "Add another",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Add experience",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Add education",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Upload",
+  "type": "button",
+  "automationId": "upload-resume",
+  "submit": false
+ },
+ {
+  "label": "Upload file",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Attach resume",
+  "type": "button",
+  "automationId": "attach-resume",
+  "submit": false
+ },
+ {
+  "label": "Attach",
+  "type": "button",
+  "automationId": "attach",
+  "submit": false
+ },
+ {
+  "label": "Attach cover letter",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Upload resume/CV",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Save draft",
+  "type": "button",
+  "automationId": "save-draft",
+  "submit": false
+ },
+ {
+  "label": "Save and continue",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Review",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Review application",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Back",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Previous",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Cancel",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Remove",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Enter manually",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Autofill from resume",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Choose file",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Suivant",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Continuer",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Ajouter un autre",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Joindre un CV",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Téléverser",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Enregistrer le brouillon",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Examiner",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Next / Suivant",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "label": "Upload / Téléverser",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ }
+]
