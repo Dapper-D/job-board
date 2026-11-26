@@ -1,341 +1,538 @@
 [
  {
+  "board": "Greenhouse",
   "label": "Submit application",
   "type": "submit",
   "automationId": "submit_app_button",
   "submit": true
  },
  {
+  "board": "Greenhouse",
   "label": "Submit Application",
   "type": "submit",
   "automationId": "btn-submit",
   "submit": true
  },
  {
+  "board": "Greenhouse",
   "label": "Submit",
   "type": "submit",
   "automationId": "",
   "submit": true
  },
  {
+  "board": "Ashby",
   "label": "Submit application",
   "type": "button",
   "automationId": "ashby-submit",
   "submit": true
  },
  {
+  "board": "Ashby",
   "label": "Submit Application",
   "type": "submit",
   "automationId": "_systemfield_submit",
   "submit": true
  },
  {
+  "board": "Lever",
   "label": "Submit",
   "type": "submit",
   "automationId": "submitButton",
   "submit": true
  },
  {
-  "label": "Submit application",
-  "type": "button",
-  "automationId": "btn-submit-application",
-  "submit": true
- },
- {
+  "board": "Lever",
   "label": "Send application",
   "type": "button",
   "automationId": "sendApplication",
   "submit": true
  },
  {
+  "board": "SmartRecruiters",
   "label": "Apply now",
   "type": "button",
   "automationId": "apply-now",
   "submit": true
  },
  {
+  "board": "Workable",
   "label": "Apply Now",
   "type": "submit",
   "automationId": "",
   "submit": true
  },
  {
-  "label": "Submit application",
-  "type": "submit",
-  "automationId": "",
-  "submit": true
- },
- {
+  "board": "SmartRecruiters",
   "label": "Send application",
   "type": "button",
   "automationId": "",
   "submit": true
  },
  {
+  "board": "SmartRecruiters",
   "label": "Submit your application",
   "type": "button",
   "automationId": "",
   "submit": true
  },
  {
+  "board": "Workable",
   "label": "Review and submit",
   "type": "button",
   "automationId": "",
   "submit": true
  },
  {
+  "board": "Ashby",
   "label": "Finish and submit",
   "type": "button",
   "automationId": "",
   "submit": true
  },
  {
+  "board": "Greenhouse",
   "label": "Soumettre",
   "type": "submit",
   "automationId": "",
   "submit": true
  },
  {
+  "board": "Workable",
   "label": "Soumettre la candidature",
   "type": "button",
   "automationId": "",
   "submit": true
  },
  {
+  "board": "Lever",
   "label": "Envoyer ma candidature",
   "type": "button",
   "automationId": "",
   "submit": true
  },
  {
+  "board": "SmartRecruiters",
   "label": "Envoyer la candidature",
   "type": "submit",
   "automationId": "",
   "submit": true
  },
  {
+  "board": "Workable",
   "label": "Postuler",
   "type": "button",
   "automationId": "",
   "submit": true
  },
  {
+  "board": "Greenhouse",
   "label": "Postuler maintenant",
   "type": "button",
   "automationId": "",
   "submit": true
  },
  {
+  "board": "Greenhouse",
   "label": "Submit / Soumettre",
   "type": "submit",
   "automationId": "",
   "submit": true
  },
  {
+  "board": "Lever",
   "label": "Apply / Postuler",
   "type": "button",
   "automationId": "",
   "submit": true
  },
  {
+  "board": "Lever",
+  "label": "Go",
+  "type": "button",
+  "automationId": "apply_button",
+  "submit": true
+ },
+ {
+  "board": "SmartRecruiters",
+  "label": "Go",
+  "type": "button",
+  "automationId": "apply_now",
+  "submit": true
+ },
+ {
+  "board": "Ashby",
+  "label": "Go",
+  "type": "button",
+  "automationId": "applyNow",
+  "submit": true
+ },
+ {
+  "board": "Workable",
+  "label": "Go",
+  "type": "button",
+  "automationId": "send_application",
+  "submit": true
+ },
+ {
+  "board": "Greenhouse",
+  "label": "Go",
+  "type": "button",
+  "automationId": "send-application",
+  "submit": true
+ },
+ {
+  "board": "Ashby",
+  "label": "",
+  "type": "button",
+  "automationId": "apply-btn",
+  "submit": true
+ },
+ {
+  "board": "Workable",
+  "label": "",
+  "type": "button",
+  "automationId": "",
+  "submit": false
+ },
+ {
+  "board": "Workable",
+  "label": "Finish",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "board": "SmartRecruiters",
+  "label": "Finish application",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "board": "Workable",
+  "label": "Complete application",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "board": "Greenhouse",
+  "label": "Confirm",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "board": "Ashby",
+  "label": "Done",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "board": "Lever",
+  "label": "Send",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "board": "Workable",
+  "label": "Create application",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "board": "Lever",
+  "label": "Envoyer",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "board": "Workable",
+  "label": "Valider ma candidature",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "board": "Greenhouse",
+  "label": "Terminer",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "board": "Ashby",
+  "label": "Confirmer",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "board": "SmartRecruiters",
+  "label": "Candidater",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "board": "Workable",
+  "label": "Envoyer une candidature",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "board": "Lever",
+  "label": "Je postule",
+  "type": "button",
+  "automationId": "",
+  "submit": true
+ },
+ {
+  "board": "Greenhouse",
   "label": "Next",
   "type": "button",
   "automationId": "next-button",
   "submit": false
  },
  {
+  "board": "Workable",
   "label": "Next",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "SmartRecruiters",
   "label": "Continue",
   "type": "button",
   "automationId": "continue",
   "submit": false
  },
  {
+  "board": "SmartRecruiters",
   "label": "Continue to next step",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "Greenhouse",
   "label": "Add another",
   "type": "button",
   "automationId": "add-another-education",
   "submit": false
  },
  {
+  "board": "Workable",
   "label": "Add another",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "Workable",
   "label": "Add experience",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "Lever",
   "label": "Add education",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "Ashby",
   "label": "Upload",
   "type": "button",
   "automationId": "upload-resume",
   "submit": false
  },
  {
+  "board": "Lever",
   "label": "Upload file",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "Greenhouse",
   "label": "Attach resume",
   "type": "button",
   "automationId": "attach-resume",
   "submit": false
  },
  {
+  "board": "Greenhouse",
   "label": "Attach",
   "type": "button",
   "automationId": "attach",
   "submit": false
  },
  {
+  "board": "Greenhouse",
   "label": "Attach cover letter",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "Workable",
   "label": "Upload resume/CV",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "Workable",
   "label": "Save draft",
   "type": "button",
   "automationId": "save-draft",
   "submit": false
  },
  {
+  "board": "SmartRecruiters",
   "label": "Save and continue",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "Ashby",
   "label": "Review",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "SmartRecruiters",
   "label": "Review application",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "Workable",
   "label": "Back",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "SmartRecruiters",
   "label": "Previous",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "Lever",
   "label": "Cancel",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "Greenhouse",
   "label": "Remove",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "Greenhouse",
   "label": "Enter manually",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "Ashby",
   "label": "Autofill from resume",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "Lever",
   "label": "Choose file",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "Ashby",
+  "label": "Applicant details",
+  "type": "button",
+  "automationId": "applicant-section",
+  "submit": false
+ },
+ {
+  "board": "Workable",
   "label": "Suivant",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "Greenhouse",
   "label": "Continuer",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "Greenhouse",
   "label": "Ajouter un autre",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "Lever",
   "label": "Joindre un CV",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "SmartRecruiters",
   "label": "Téléverser",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "Workable",
   "label": "Enregistrer le brouillon",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "Ashby",
   "label": "Examiner",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "Lever",
   "label": "Next / Suivant",
   "type": "button",
   "automationId": "",
   "submit": false
  },
  {
+  "board": "Greenhouse",
   "label": "Upload / Téléverser",
   "type": "button",
   "automationId": "",

@@ -14,7 +14,7 @@ test('fixture has enough real labels, both kinds', () => {
 
 for (const b of buttons) {
   test(`${b.submit ? 'blocks' : 'allows'} "${b.label}" (${b.automationId || 'no id'})`, () => {
-    if (b.submit) assert.throws(() => isSubmit(el(b)), /submit/i);
+    if (b.submit) assert.throws(() => isSubmit(el(b)), /no-submit guard \[/);
     else assert.equal(isSubmit(el(b)), undefined);
   });
 }
@@ -44,10 +44,26 @@ test('accents folded: Soumettre / Envoyer', () => {
   assert.throws(() => isSubmit({ label: 'SOUMETTRE LA CANDIDATURE' }));
   assert.throws(() => isSubmit({ label: 'Envoyer la candidature' }));
 });
-test('missing and odd fields never crash and never block', () => {
+test('missing fields on a real element object do not block', () => {
   assert.equal(isSubmit({}), undefined);
-  assert.equal(isSubmit(undefined), undefined);
   assert.equal(isSubmit({ label: null, value: 5 }), undefined);
+});
+test('a malformed argument fails closed', () => {
+  for (const bad of [undefined, null, 'Submit application', 'Next', 42, true])
+    assert.throws(() => isSubmit(bad), /\[malformed\]/);
+});
+test('the rule that fired is named', () => {
+  assert.throws(() => isSubmit({ tag: 'input', type: 'submit', value: 'Go' }), /\[type\]/);
+  assert.throws(() => isSubmit({ label: 'Soumettre' }), /\[soumettre\]/);
+  assert.throws(() => isSubmit({ label: 'Go', automationId: 'apply_button' }), /\[apply\]/);
+});
+test('every Unicode format character is stripped', () => {
+  for (const c of ['\u200e', '\u200f', '\u202a', '\u202e', '\u2061', '\u2064', '\u180e', '\u061c', '\ufe0f'])
+    assert.throws(() => isSubmit({ label: `Sub${c}mit application` }), /\[submit\]/, JSON.stringify(c));
+});
+test('camelCase, snake_case and kebab-case ids are read as words', () => {
+  for (const id of ['apply_now', 'applyNow', 'apply-button', 'send_application', 'send-application', 'sendApplication'])
+    assert.throws(() => isSubmit({ label: 'Go', automationId: id }), /no-submit guard/, id);
 });
 test('never returns a boolean', () => {
   assert.strictEqual(isSubmit({ label: 'Next' }), undefined);
