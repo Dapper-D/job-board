@@ -87,19 +87,25 @@ test('attach binds a session carried at the top level, and Target calls stay unb
     ]);
   }));
 
+test('type() inserts a multi-line answer intact and dispatches no key event', () => withFake({}, async (fake, conn) => {
+  const text = 'First line.\nSecond line.';
+  await conn.type(text);
+  assert.deepEqual(fake.calls, [{ method: 'Input.insertText', params: { text } }]);
+  assert.equal(fake.calls.filter(c => c.method === 'Input.dispatchKeyEvent').length, 0);
+}));
+
 test('the public send refuses the mouse method, so the guard cannot be skipped', () => withFake({}, async (fake, conn) => {
   await assert.rejects(conn.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 1, y: 1 }), /method not on the allowlist/);
   assert.deepEqual(fake.calls, []);
 }));
 
-test('Enter in any spelling is refused by send, key and type; other keys and text pass', () => withFake({}, async (fake, conn) => {
+test('Enter in any spelling is refused by send and key; other keys and text pass', () => withFake({}, async (fake, conn) => {
   const enters = [{ type: 'keyDown', key: 'Enter' }, { type: 'keyDown', code: 'NumpadEnter' }, { type: 'keyDown', key: 'Return' },
     { type: 'rawKeyDown', windowsVirtualKeyCode: 13 }, { type: 'char', text: '\r' }, { type: 'keyDown', key: 'enter' }];
   for (const e of enters) {
     await assert.rejects(conn.send('Input.dispatchKeyEvent', e), /allowlist/);
     await assert.rejects(conn.key(e), /allowlist/);
   }
-  await assert.rejects(conn.type('line one\nline two'), /allowlist/);
   assert.deepEqual(fake.calls, [], 'nothing was dispatched');
   await conn.key({ type: 'keyDown', key: 'Tab' });
   await conn.type('hello');
