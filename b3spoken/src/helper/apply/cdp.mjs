@@ -83,6 +83,9 @@ export async function connect({ port, host = '127.0.0.1', timeoutMs = 10000, req
 
 // A transport is { send(text), close() -> Promise, onmessage, onclose }: the owner assigns the two handlers
 // (this function does), and calls them with one whole JSON message and with no argument.
+// TRUST BOUNDARY: the transport is trusted. What it delivers is taken as the browser's own word, including the
+// element description and accessible name the no-submit guard judges, so a forged reply would defeat the guard.
+// Only connect() above and chrome.mjs (the browser's own debugging pipe) may supply one.
 export function connectTransport(t, { requestTimeoutMs = 15000 } = {}) {
   let nextId = 1, closed = false, sessionId;
   const pending = new Map();

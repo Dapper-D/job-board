@@ -12,7 +12,8 @@
 // Three different failures are told apart, because they mean different things to the person reading them:
 //  chrome-not-installed, chrome-did-not-start, profile-in-use (each is err.code). Messages never carry a path.
 // Spawn, filesystem and platform are injectable; nothing here logs.
-import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, rmSync } from 'node:fs';
+import { StringDecoder } from 'node:string_decoder';
 import { join, win32 } from 'node:path';
 import { connect as connectPort, connectTransport } from './cdp.mjs';
 import { dataDir, ensureDir } from '../paths.mjs';
@@ -46,8 +47,11 @@ export function chromeArgs(profileDir, { pipe = true } = {}) {
   ];
 }
 
-// Chrome's own markers that a running instance holds this profile (Windows: lockfile; Mac and Linux: SingletonLock).
-const lockHeld = (fs, profile, j) => fs.exists(j(profile, 'lockfile')) || fs.exists(j(profile, 'SingletonLock'));
+// Chrome's own markers that a running instance holds this profile (Windows: lockfile; Mac and Linux:
+// SingletonLock). On Mac and Linux that is a symlink to "host-pid" that usually dangles, so it is probed with
+// lexists (lstat), which does not follow it. This is a HEURISTIC: a stale lock left by a crash, followed by a
+// quick exit, reads as "in use" rather than "did not start".
+const lockHeld = (fs, profile, j) => fs.exists(j(profile, 'lockfile')) || fs.lexists(j(profile, 'SingletonLock'));
 
 // One live Chrome process: resolves a settled outcome for "exited" or "could not be run", and remembers it.
 function watch(child) {
@@ -68,8 +72,9 @@ function pipeTransport(child) {
   const t = { onmessage: null, onclose: null };
   const [toChrome, fromChrome] = [child.stdio[3], child.stdio[4]];
   let buf = '';
+  const decoder = new StringDecoder('utf8'); // a multibyte character can be split across chunks
   fromChrome.on('data', d => {
-    buf += String(d);
+    buf += typeof d === 'string' ? d : decoder.write(d);
     let i;
     while ((i = buf.search(/[\0\n]/)) >= 0) { const m = buf.slice(0, i); buf = buf.slice(i + 1); if (m.trim()) t.onmessage?.(m); }
   });
@@ -95,7 +100,7 @@ function handshake(t, st, ms) {
 
 export async function startChrome(dir, {
   spawn = nodeSpawn, env = process.env, platform = process.platform, connect = connectPort,
-  fs = { exists: existsSync, readFile: p => readFileSync(p, 'utf8'), ensureDir, remove: p => rmSync(p, { force: true }) },
+  fs = { exists: existsSync, lexists: p => { try { lstatSync(p); return true; } catch { return false; } }, readFile: p => readFileSync(p, 'utf8'), ensureDir, remove: p => rmSync(p, { force: true }) },
   handshakeMs = 5000, portWaitMs = 15000,
 } = {}) {
   const j = platform === 'win32' ? win32.join : join;
