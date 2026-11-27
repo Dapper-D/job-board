@@ -1,0 +1,700 @@
+// The session: attach, navigate, snapshot, decide, fill, pause for the person, hand back. Driven against the
+// fake DevTools endpoint in test/helpers/fake-cdp.mjs and an injected clock, so nothing here needs a browser.
+//
+// The fake page below is a small DOM model: elements with a nodeId and a backendNodeId, an attribute list, an
+// accessibility node (name, role, value, properties) and a box. A test bends it through `patch(script, page)`:
+// `page.remap(sel)` re-creates an element (new node ids, as a re-render does), `page.write(sel, text)` types
+// into it as a person would, and `page.deaf = true` makes Input.insertText not land.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createSession, capture, CONTROLS } from '../src/helper/apply/session.mjs';
+import { connect } from '../src/helper/apply/cdp.mjs';
+import { startFakeCdp } from './helpers/fake-cdp.mjs';
+import { adapter } from '../src/helper/apply/adapters/onepage.mjs';
+import { writeAnswer } from '../src/helper/apply/answers.mjs';
+
+const POSTING = 'https://boards.greenhouse.io/acme/jobs/4242';
+const PAGE_URL = 'https://boards.greenhouse.io/acme/jobs/4242#app';
+const JOB = Object.freeze({ id: 'j1', url: POSTING, source: 'greenhouse', company: 'Acme', title: 'Software Engineer' });
+const PUBLIC_IP = '93.184.216.34';
+
+const ANSWERS = Object.freeze({
+  firstName: 'Oladapo', lastName: 'Omoworare', email: 'me@example.com', phone: '604-555-0142',
+  linkedin: 'https://www.linkedin.com/in/example', portfolio: 'https://example.dev', heardAbout: 'A friend',
+});
+
+// ---- the fake page ----
+
+function matches(el, sel) {
+  const s = String(sel).trim();
+  if (s.includes(',')) return s.split(',').map(x => x.trim().toLowerCase()).includes(el.tag.toLowerCase());
+  let m;
+  if ((m = s.match(/^#(.+)$/))) return el.id === m[1];
+  if ((m = s.match(/^\[([a-z-]+)="(.*)"\]$/))) {
+    if (m[1] === 'id') return el.id === m[2];
+    if (m[1] === 'name') return el.name === m[2];
+    if (m[1] === 'data-automation-id') return el.automationId === m[2];
+    if (m[1] === 'aria-label') return el.label === m[2];
+    return false;
+  }
+  return s.toLowerCase() === el.tag.toLowerCase();
+}
+
+function fakePage(spec, { url = PAGE_URL, frameId = 'F1', remoteIP = PUBLIC_IP, deaf = false } = {}) {
+  let nextNode = 100, nextBackend = 900;
+  const els = spec.map(s => ({
+    tag: (s.tag ?? 'input').toLowerCase(),
+    type: s.type ?? ((s.tag ?? 'input') === 'input' ? 'text' : ''),
+    id: s.id ?? '', name: s.name ?? '', automationId: s.automationId ?? '', label: s.label ?? '',
+    autocomplete: s.autocomplete ?? '', required: !!s.required, maxlength: s.maxlength ?? null,
+    role: s.role ?? '', hasPopup: s.hasPopup ?? '', ariaAutocomplete: s.ariaAutocomplete ?? '',
+    src: s.src ?? '', w: s.w ?? 240, h: s.h ?? 32, value: s.value ?? '', visible: s.visible !== false,
+    nodeId: nextNode++, backendNodeId: nextBackend++,
+  }));
+  const api = {
+    els, url, frameId, remoteIP, deaf, frameNavigated: true, fake: null,
+    focused: null, typed: [], files: [], navigations: 0,
+    find: sel => els.find(e => matches(e, sel)),
+    write(sel, text) { api.find(sel).value = text; },
+    remap(sel) { const e = api.find(sel); e.nodeId = nextNode++; e.backendNodeId = nextBackend++; },
+    patch(sel, over) { Object.assign(api.find(sel), over); },
+    // What the browser reports after a navigation: the document's own response (carrying the resolved address it
+    // actually came from), the frame tree update, then load.
+    settle() {
+      setTimeout(() => {
+        if (api.remoteIP !== null) {
+          api.fake?.emit('Network.responseReceived', {
+            requestId: 'R1', frameId: api.frameId, type: 'Document',
+            response: { url: api.url, status: 200, remoteIPAddress: api.remoteIP },
+          });
+        }
+        if (api.frameNavigated) api.fake?.emit('Page.frameNavigated', { frame: { id: api.frameId, url: api.url } });
+        api.fake?.emit('Page.loadEventFired', { timestamp: 1 });
+      }, 0);
+    },
+  };
+  const byNode = id => els.find(e => e.nodeId === id);
+  const attrs = e => {
+    const a = [];
+    const push = (k, v) => { if (v !== '' && v !== null && v !== undefined) a.push(k, String(v)); };
+    push('id', e.id); push('name', e.name);
+    if (e.tag === 'input') push('type', e.type);
+    push('autocomplete', e.autocomplete);
+    if (e.required) a.push('required', '');
+    if (e.maxlength !== null) push('maxlength', e.maxlength);
+    push('data-automation-id', e.automationId);
+    push('src', e.src); push('aria-haspopup', e.hasPopup); push('aria-autocomplete', e.ariaAutocomplete);
+    return a;
+  };
+  const roleOf = e => e.role || (e.tag === 'select' ? 'combobox' : e.tag === 'iframe' ? 'Iframe' : 'textbox');
+  const axNodes = () => els.map((e, i) => ({
+    nodeId: String(i + 1), backendDOMNodeId: e.backendNodeId, ignored: !e.visible,
+    role: { type: 'role', value: roleOf(e) },
+    name: { type: 'computedString', value: e.label },
+    value: { type: 'computedString', value: e.value },
+    properties: [
+      ...(e.required ? [{ name: 'required', value: { type: 'boolean', value: true } }] : []),
+      ...(e.hasPopup ? [{ name: 'hasPopup', value: { type: 'token', value: e.hasPopup } }] : []),
+      ...(e.ariaAutocomplete ? [{ name: 'autocomplete', value: { type: 'token', value: e.ariaAutocomplete } }] : []),
+      ...(e.visible ? [] : [{ name: 'hidden', value: { type: 'boolean', value: true } }]),
+    ],
+    childIds: [],
+  }));
+  const script = {
+    'Target.getTargets': () => ({ targetInfos: [{ targetId: 'T1', type: 'page', url: api.url, attached: false }] }),
+    'Target.attachToTarget': { sessionId: 'S1' },
+    'Page.enable': {}, 'Network.enable': {}, 'Accessibility.enable': {},
+    'Page.getFrameTree': () => ({ frameTree: { frame: { id: api.frameId, url: api.url } } }),
+    'Page.navigate': () => { api.navigations++; api.settle(); return { frameId: api.frameId, loaderId: 'L1' }; },
+    'DOM.getDocument': () => ({ root: { nodeId: 1, backendNodeId: 1, documentURL: api.url } }),
+    'DOM.querySelectorAll': p => ({ nodeIds: els.filter(e => matches(e, p.selector)).map(e => e.nodeId) }),
+    'DOM.querySelector': p => ({ nodeId: (els.find(e => matches(e, p.selector)) ?? {}).nodeId ?? 0 }),
+    'DOM.describeNode': p => {
+      const e = byNode(p.nodeId);
+      return e ? { node: { nodeId: e.nodeId, backendNodeId: e.backendNodeId, nodeName: e.tag.toUpperCase(), attributes: attrs(e) } }
+        : { error: { message: 'Could not find node with given id' } };
+    },
+    'DOM.getBoxModel': p => {
+      const e = byNode(p.nodeId);
+      return e && e.visible ? { model: { width: e.w, height: e.h, content: [0, 0, e.w, 0, e.w, e.h, 0, e.h] } }
+        : { error: { message: 'Could not compute box model' } };
+    },
+    'DOM.scrollIntoViewIfNeeded': {},
+    'DOM.focus': p => { api.focused = byNode(p.nodeId) ?? null; return {}; },
+    'Input.insertText': p => { api.typed.push(p.text); if (api.focused && !api.deaf) api.focused.value += p.text; return {}; },
+    'Accessibility.getFullAXTree': () => ({ nodes: axNodes() }),
+    'DOM.setFileInputFiles': p => {
+      api.files.push({ nodeId: p.nodeId, files: p.files });
+      const e = byNode(p.nodeId);
+      if (e) e.value = (p.files ?? []).map(f => String(f).split(/[\\/]/).pop()).join(', ');
+      return {};
+    },
+  };
+  return { api, script };
+}
+
+// ---- the greenhouse fixture, as a fake page ----
+
+const FIXTURE = JSON.parse(readFileSync(new URL('./fixtures/apply/greenhouse-form.json', import.meta.url), 'utf8'));
+const fixtureSpec = () => FIXTURE.map(n => ({
+  tag: n.tag,
+  type: n.tag === 'input' ? n.type : '',
+  id: n.id ?? '', name: n.name ?? '', automationId: n.automationId ?? '', label: n.label ?? '',
+  autocomplete: n.autocomplete ?? '', required: !!n.required, maxlength: n.maxlength ?? null,
+}));
+
+// ---- harness ----
+
+const docsIn = dir => {
+  const resume = join(dir, 'Resume.pdf'), letter = join(dir, 'Cover Letter.pdf');
+  writeFileSync(resume, 'resume'); writeFileSync(letter, 'letter');
+  return { resume, letter };
+};
+
+async function withSession(spec, opts, fn) {
+  const { api, script } = fakePage(spec, opts.page);
+  opts.patch?.(script, api);
+  const fake = await startFakeCdp(script);
+  api.fake = fake;
+  const dir = mkdtempSync(join(tmpdir(), 'b3-session-'));
+  for (const [k, v] of Object.entries(opts.answers ?? ANSWERS)) writeAnswer(dir, k, v);
+  const made = docsIn(dir);
+  const documents = opts.documents ?? { paths: () => made, make: async () => made };
+  const clock = { t: 0 };
+  let killed = 0, conn = null;
+  const cdp = async () => {
+    conn = await connect({ port: fake.port });
+    return { transport: 'test', conn, kill() { killed++; try { conn.close(); } catch { /* going */ } } };
+  };
+  const session = createSession({
+    dir, job: opts.job ?? JOB, cdp, adapter: opts.adapter ?? adapter, documents,
+    now: () => clock.t, settleMs: 0, loadMs: 300, ...opts.session,
+  });
+  try {
+    await fn({ session, fake, page: api, clock, dir, docs: made, killed: () => killed });
+  } finally {
+    try { await conn?.close(); } catch { /* closed */ }
+    await fake.stop();
+  }
+}
+
+const methods = fake => fake.calls.map(c => c.method);
+
+// ---- the happy run ----
+
+test('a happy run fills every matched box, attaches both documents, flags the rest and reaches review', () => withSession(fixtureSpec(), {}, async ({ session, page, docs }) => {
+  assert.equal(session.state().state, 'idle');
+  const s = await session.start();
+  assert.equal(s.state, 'review', s.reason || s.step);
+  assert.equal(s.jobId, 'j1');
+  assert.equal(s.blocked, null);
+
+  const byKey = new Map(s.filled.map(f => [f.key, f]));
+  assert.deepEqual([...byKey.keys()].sort(), ['coverLetter', 'email', 'firstName', 'heardAbout', 'lastName', 'linkedin', 'phone', 'portfolio', 'resume']);
+  assert.equal(byKey.get('firstName').text, 'Oladapo');
+  assert.equal(byKey.get('firstName').question, 'First Name');
+  assert.equal(byKey.get('firstName').source, 'stored');
+  assert.equal(byKey.get('phone').text, '604-555-0142');
+  assert.equal(byKey.get('resume').source, 'document');
+
+  // both documents went in through setFileInputFiles, at the right inputs
+  assert.equal(page.files.length, 2);
+  assert.deepEqual(page.files.map(f => f.files), [[docs.resume], [docs.letter]]);
+  assert.equal(page.find('#resume').nodeId, page.files[0].nodeId);
+  assert.equal(page.find('#cover_letter').nodeId, page.files[1].nodeId);
+
+  // every box it could not answer is named for the person, and none of them was filled
+  assert.deepEqual(s.flagged.map(f => f.label).sort(), [
+    'Are you Hispanic/Latino?', 'Are you legally authorized to work in Canada?', 'Disability Status', 'Gender',
+    'Preferred First Name', 'Race', 'Veteran Status',
+    'Why do you want to work at this company?',
+    'Will you now or in the future require visa sponsorship to work for this company?',
+  ]);
+  for (const f of s.flagged) {
+    assert.ok(f.why.length > 10, `${f.label} has no sentence for the person`);
+    assert.ok(!s.filled.some(x => x.question === f.label), `${f.label} was both filled and flagged`);
+  }
+  // the attestations and the five EEO boxes are never typed into, by any path
+  assert.equal(page.find('#job_application_answers_attributes_4_boolean_value').value, '');
+  assert.equal(page.find('#job_application_gender').value, '');
+  assert.equal(page.typed.length, 7);
+}));
+
+test('the happy run types nothing into a hidden box and never dispatches a mouse event or a key', () => withSession(
+  [
+    { id: 'first_name', label: 'First Name', autocomplete: 'given-name' },
+    { id: 'email', label: 'Email', autocomplete: 'email', visible: false },
+    { id: 'resume', type: 'file', label: 'Resume/CV' },
+  ], {}, async ({ session, fake, page }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'review', s.reason);
+    assert.deepEqual(s.filled.map(f => f.key).sort(), ['firstName', 'resume']);
+    assert.equal(page.find('#email').value, '');
+    assert.ok(!methods(fake).includes('Input.dispatchMouseEvent'));
+    assert.ok(!methods(fake).includes('Input.dispatchKeyEvent'));
+  }));
+
+// ---- Review Focus 2: the form re-renders between snapshot and fill ----
+// The snapshot reads the page with DOM.querySelectorAll; a fill re-resolves with DOM.querySelector. Bending
+// querySelector is therefore exactly "the page changed between the snapshot and the fill".
+
+const rerender = (script, page) => {
+  const base = script['DOM.querySelector'];
+  script['DOM.querySelector'] = p => { if (page.find(p.selector)) page.remap(p.selector); return base(p); };
+};
+
+test('a box that is not the one that was read is not written to: the session fails naming the field', () => withSession(
+  [
+    { id: 'first_name', label: 'First Name', autocomplete: 'given-name' },
+    { id: 'email', label: 'Email', autocomplete: 'email' },
+  ], { patch: rerender }, async ({ session, page, killed }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'failed');
+    assert.match(s.reason, /First Name/);
+    assert.deepEqual(page.typed, [], 'nothing was typed');
+    assert.deepEqual(s.filled, []);
+    assert.equal(killed(), 0, 'a half-read form is left on screen');
+  }));
+
+test('a selector that resolves to a different kind of control aborts before typing', () => withSession(
+  [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }],
+  {
+    patch: (script, page) => {
+      const base = script['DOM.querySelector'];
+      script['DOM.querySelector'] = p => { page.patch(p.selector, { tag: 'textarea', type: '' }); return base(p); };
+    },
+  },
+  async ({ session, page }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'failed');
+    assert.match(s.reason, /First Name/);
+    assert.deepEqual(page.typed, []);
+  }));
+
+test('a box that has gone from the page by the time it is filled aborts, naming it', () => withSession(
+  [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }],
+  { patch: script => { script['DOM.querySelector'] = () => ({ nodeId: 0 }); } },
+  async ({ session, page }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'failed');
+    assert.match(s.reason, /First Name/);
+    assert.deepEqual(page.typed, []);
+  }));
+
+// ---- the read-back ----
+
+test('a value that does not land in the box aborts the session', () => withSession(
+  [
+    { id: 'first_name', label: 'First Name', autocomplete: 'given-name' },
+    { id: 'email', label: 'Email', autocomplete: 'email' },
+  ], { page: { deaf: true } }, async ({ session, fake, page }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'failed');
+    assert.match(s.reason, /First Name/);
+    assert.deepEqual(page.typed, ['Oladapo'], 'it stopped after the first box');
+    assert.ok(methods(fake).includes('Accessibility.getFullAXTree'), 'the value was read back through the AX tree');
+  }));
+
+test('a box the browser rewrites after the fill aborts the session', () => withSession(
+  [{ id: 'phone', label: 'Phone', autocomplete: 'tel' }],
+  {
+    patch: (script, page) => {
+      const base = script['Input.insertText'];
+      script['Input.insertText'] = p => { base(p); page.write('#phone', '(604) 555-0142'); return {}; };
+    },
+  },
+  async ({ session }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'failed');
+    assert.match(s.reason, /Phone/);
+  }));
+
+test('what the session typed is read back through the AX tree and kept', () => withSession(
+  [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }], {}, async ({ session, page }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'review', s.reason);
+    assert.equal(page.find('#first_name').value, 'Oladapo');
+  }));
+
+// ---- a pause, and a person who fills a box themselves ----
+
+test('a CAPTCHA pauses the session, and continue() resumes from a fresh snapshot', () => withSession(
+  [
+    { id: 'first_name', label: 'First Name', autocomplete: 'given-name' },
+    { id: 'email', label: 'Email', autocomplete: 'email' },
+    { tag: 'iframe', id: 'cap', src: 'https://www.google.com/recaptcha/api2/anchor?k=1', w: 302, h: 76 },
+  ], {}, async ({ session, page, killed }) => {
+    const paused = await session.start();
+    assert.equal(paused.state, 'blocked');
+    assert.equal(paused.blocked.kind, 'captcha');
+    assert.ok(paused.blocked.prompt.length > 20);
+    assert.deepEqual(page.typed, [], 'nothing was filled behind a CAPTCHA');
+    assert.equal(killed(), 0);
+
+    // the person solves it and types their own email into the form before pressing Continue
+    page.els.pop();
+    page.write('#email', 'typed@myself.test');
+    const s = await session.continue();
+    assert.equal(s.state, 'review', s.reason);
+    assert.equal(page.find('#email').value, 'typed@myself.test', 'their own value survived untouched');
+    assert.deepEqual(page.typed, ['Oladapo'], 'only the empty box was filled');
+    assert.deepEqual(s.filled.map(f => f.key), ['firstName']);
+    const left = s.flagged.find(f => f.label === 'Email');
+    assert.ok(left && /already/i.test(left.why), `the box they filled is reported, not refilled: ${left?.why}`);
+  }));
+
+test('a sign-in wall pauses as an account block', () => withSession(
+  [
+    { id: 'user', label: 'Email', autocomplete: 'email' },
+    { id: 'pw', type: 'password', label: 'Password' },
+  ], {}, async ({ session, page }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'blocked');
+    assert.equal(s.blocked.kind, 'account');
+    assert.deepEqual(page.typed, []);
+  }));
+
+// ---- Review Focus 4: the window closes mid-run ----
+
+test('the transport closing mid-run leaves the next state() failed with a readable reason', () => withSession(
+  [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }],
+  { patch: (script, page) => { script['DOM.querySelectorAll'] = () => { setTimeout(() => page.fake.stop(), 0); return { hang: true }; }; } },
+  async ({ session }) => {
+    await session.start();
+    const s = session.state();
+    assert.equal(s.state, 'failed');
+    assert.match(s.reason, /Chrome/);
+    assert.ok(!/socket/i.test(s.reason), `"${s.reason}" is not written for a person`);
+  }));
+
+// ---- the idle timeout ----
+
+test('twenty minutes idle in blocked ends the session on the next poll', () => withSession(
+  [
+    { id: 'first_name', label: 'First Name', autocomplete: 'given-name' },
+    { tag: 'iframe', id: 'cap', src: 'https://challenges.cloudflare.com/turnstile/v0/x', w: 300, h: 65 },
+  ], {}, async ({ session, clock, killed }) => {
+    assert.equal((await session.start()).state, 'blocked');
+    clock.t = 19 * 60 * 1000;
+    assert.equal(session.state().state, 'blocked');
+    clock.t = 20 * 60 * 1000 + 1;
+    const s = session.state();
+    assert.equal(s.state, 'failed');
+    assert.match(s.reason, /20 minutes/);
+    assert.equal(killed(), 0, 'the window with the solved CAPTCHA is left alone');
+    assert.equal((await session.continue()).state, 'failed', 'continue cannot revive it');
+  }));
+
+// ---- review detaches, and never kills ----
+
+test('reaching review closes the channel and never kills the browser', () => withSession(
+  [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }], {}, async ({ session, fake, killed }) => {
+    assert.equal(fake.closes, 0);
+    const s = await session.start();
+    assert.equal(s.state, 'review');
+    assert.equal(fake.closes, 1, 'the fake saw the socket close');
+    assert.equal(killed(), 0, 'the person needs that window to submit');
+    assert.match(s.step, /Chrome/);
+  }));
+
+test('a session that failed before filling anything kills the browser it started', () => withSession(
+  [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }],
+  { documents: { paths: () => null, make: async () => ({}) } },
+  async ({ session, killed }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'failed');
+    assert.equal(killed(), 1, 'nothing was on screen worth keeping');
+  }));
+
+test('cancel after review only detaches, and the window stays', () => withSession(
+  [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }], {}, async ({ session, killed }) => {
+    assert.equal((await session.start()).state, 'review');
+    const s = await session.cancel();
+    assert.equal(s.state, 'cancelled');
+    assert.equal(killed(), 0);
+  }));
+
+// ---- navigation ----
+
+test('a navigation the allowlist refuses ends the session with the why, and nothing is navigated', () => withSession(
+  [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }],
+  { adapter: { ...adapter, startUrl: () => 'https://files.attacker.example/apply' } },
+  async ({ session, fake, page }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'failed');
+    assert.equal(s.reason, 'outside the allowed sites');
+    assert.equal(page.navigations, 0);
+    assert.ok(!methods(fake).includes('Page.navigate'));
+  }));
+
+test('a posting with no derivable form address stops before opening anything', () => withSession(
+  [], { adapter: { ...adapter, startUrl: () => null } }, async ({ session, fake }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'failed');
+    assert.match(s.reason, /address/);
+    assert.ok(!methods(fake).includes('Page.navigate'));
+  }));
+
+test('one redirect off the posting is allowed; a second one out of the allowlist ends the session', () => withSession(
+  [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }], {}, async ({ session, page, fake }) => {
+    const hop = url => fake.emit('Network.requestWillBeSent', {
+      frameId: 'F1', type: 'Document', redirectResponse: { url: PAGE_URL }, documentURL: url, request: { url },
+    });
+    page.settle = () => setTimeout(() => {
+      hop('https://login.example.com/sso');
+      hop('https://files.attacker.example/x');
+      fake.emit('Page.loadEventFired', { timestamp: 1 });
+    }, 0);
+    const s = await session.start();
+    assert.equal(s.state, 'failed');
+    assert.equal(s.reason, 'second redirect leads outside the allowed sites');
+    assert.deepEqual(page.typed, []);
+  }));
+
+test('a subframe from outside the allowlist ends the session', () => withSession(
+  [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }], {}, async ({ session, page, fake }) => {
+    page.settle = () => setTimeout(() => {
+      fake.emit('Network.responseReceived', { frameId: 'F1', type: 'Document', response: { url: PAGE_URL, remoteIPAddress: PUBLIC_IP } });
+      fake.emit('Page.frameNavigated', { frame: { id: 'F2', parentId: 'F1', url: 'https://files.attacker.example/frame' } });
+      fake.emit('Page.loadEventFired', { timestamp: 1 });
+    }, 0);
+    const s = await session.start();
+    assert.equal(s.state, 'failed');
+    assert.match(s.reason, /subframe/);
+    assert.deepEqual(page.typed, []);
+  }));
+
+// ---- the resolved address, which no string rule can catch ----
+
+test('a public name that resolves to loopback ends the session before anything is filled', () => withSession(
+  [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }],
+  { page: { remoteIP: '127.0.0.1' } },
+  async ({ session, page }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'failed');
+    assert.match(s.reason, /private|loopback|local/i);
+    assert.deepEqual(page.typed, [], "the board's own origin is never filled in");
+    assert.equal(page.files.length, 0);
+  }));
+
+test('a document response with no resolved address at all ends the session', () => withSession(
+  [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }],
+  { page: { remoteIP: '' } },
+  async ({ session, page }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'failed');
+    assert.match(s.reason, /confirm/i);
+    assert.deepEqual(page.typed, []);
+  }));
+
+for (const ip of ['10.1.2.3', '192.168.0.9', '169.254.1.1', '::1', 'fd00::1', '::ffff:127.0.0.1']) {
+  test(`a document served from ${ip} ends the session`, () => withSession(
+    [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }],
+    { page: { remoteIP: ip } },
+    async ({ session, page }) => {
+      const s = await session.start();
+      assert.equal(s.state, 'failed');
+      assert.deepEqual(page.typed, []);
+    }));
+}
+
+test('a document from a public address is filled as normal', () => withSession(
+  [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }],
+  { page: { remoteIP: '151.101.1.69' } },
+  async ({ session, page }) => {
+    assert.equal((await session.start()).state, 'review');
+    assert.deepEqual(page.typed, ['Oladapo']);
+  }));
+
+test('no main-frame response at all fails closed: the session cannot confirm where the page came from', () => withSession(
+  [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }],
+  { page: { remoteIP: null } },
+  async ({ session, page }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'failed');
+    assert.match(s.reason, /confirm/i);
+    assert.deepEqual(page.typed, []);
+  }));
+
+// ---- the snapshot carries what the adapter needs ----
+
+const withCapture = async (spec, fn) => {
+  const { api, script } = fakePage(spec);
+  const fake = await startFakeCdp(script);
+  api.fake = fake;
+  let conn = null;
+  try {
+    conn = await connect({ port: fake.port });
+    await conn.attach('T1');
+    await fn(await capture(conn), fake, api);
+  } finally {
+    try { await conn?.close(); } catch { /* closed */ }
+    await fake.stop();
+  }
+};
+
+test('the capture emits role, aria-haspopup, aria-autocomplete and visibility per node, and src and size for an iframe', () => withCapture([
+  { id: 'combo', label: 'City', role: 'combobox', hasPopup: 'listbox', ariaAutocomplete: 'list' },
+  { id: 'plain', label: 'First Name', autocomplete: 'given-name', required: true, maxlength: 60 },
+  { id: 'gone', label: 'Hidden', visible: false },
+  { tag: 'iframe', id: 'cap', src: 'https://www.google.com/recaptcha/api2/anchor?k=1', w: 302, h: 76 },
+  { tag: 'iframe', id: 'badge', src: 'https://www.google.com/recaptcha/api2/anchor?size=invisible', w: 0, h: 0 },
+], (snap, fake) => {
+  assert.equal(snap.url, PAGE_URL);
+  const by = new Map(snap.nodes.map(n => [n.selector, n]));
+  for (const n of snap.nodes) {
+    for (const k of ['selector', 'tag', 'type', 'name', 'id', 'automationId', 'autocomplete', 'label', 'options', 'required', 'maxlength', 'role', 'ariaHasPopup', 'ariaAutocomplete', 'visible', 'value'])
+      assert.ok(Object.hasOwn(n, k), `${n.selector} has no ${k}`);
+  }
+  assert.equal(by.get('#combo').role, 'combobox');
+  assert.equal(by.get('#combo').ariaHasPopup, 'listbox');
+  assert.equal(by.get('#combo').ariaAutocomplete, 'list');
+  assert.equal(by.get('#combo').label, 'City');
+  assert.equal(by.get('#plain').role, 'textbox');
+  assert.equal(by.get('#plain').ariaHasPopup, '');
+  assert.equal(by.get('#plain').ariaAutocomplete, '');
+  assert.equal(by.get('#plain').required, true);
+  assert.equal(by.get('#plain').maxlength, 60);
+  assert.equal(by.get('#plain').visible, true);
+  assert.equal(by.get('#gone').visible, false);
+  const cap = by.get('#cap');
+  assert.equal(cap.tag, 'iframe');
+  assert.match(cap.src, /recaptcha/);
+  assert.equal(cap.width, 302);
+  assert.equal(cap.height, 76);
+  assert.equal(by.get('#badge').width, 0);
+  assert.equal(fake.calls.filter(c => c.method === 'Accessibility.getFullAXTree').length, 1, 'one tree for the whole page');
+}));
+
+test("the adapter's two guards go blind without those fields, so the capture must carry them", () => withCapture([
+  { id: 'combo', label: 'City', role: 'combobox', hasPopup: 'listbox', ariaAutocomplete: 'list' },
+  { tag: 'iframe', id: 'cap', src: 'https://www.google.com/recaptcha/api2/anchor?k=1', w: 302, h: 76 },
+], snap => {
+  const answers = { fields: { city: { value: 'Burnaby' } } };
+  assert.equal(adapter.isCaptcha(snap), true);
+  const blindFrame = { ...snap, nodes: snap.nodes.map(n => ({ ...n, src: undefined, width: undefined, height: undefined })) };
+  assert.equal(adapter.isCaptcha(blindFrame), false, 'without src and size a CAPTCHA is invisible to the adapter');
+
+  const combo = snap.nodes.find(n => n.selector === '#combo');
+  assert.equal(adapter.next({ url: snap.url, nodes: [combo] }, { answers, filled: [] }).action, 'done');
+  const blindCombo = { ...combo, role: '', ariaHasPopup: '', ariaAutocomplete: '' };
+  assert.equal(adapter.next({ url: snap.url, nodes: [blindCombo] }, { answers, filled: [] }).action, 'fill', 'without them it would be typed into');
+}));
+
+test('the capture asks for inputs, textareas, selects and iframes in one query', () => withCapture(
+  [{ id: 'a', label: 'First Name' }], (snap, fake) => {
+    const q = fake.calls.find(c => c.method === 'DOM.querySelectorAll');
+    for (const tag of ['input', 'textarea', 'select', 'iframe']) assert.match(q.params.selector, new RegExp(`\\b${tag}\\b`));
+    assert.equal(CONTROLS, q.params.selector);
+    assert.equal(snap.nodes.length, 1);
+  }));
+
+// ---- documents ----
+
+test('with no documents yet the session makes them without the AI, then carries on', () => {
+  const asked = [];
+  let made = null;
+  return withSession([{ id: 'resume', type: 'file', label: 'Resume/CV' }], {
+    documents: {
+      paths: () => made,
+      make: async job => { asked.push(job.id); made = { resume: '/docs/Resume.pdf', letter: '/docs/Cover.pdf' }; return made; },
+    },
+  }, async ({ session, page }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'review', s.reason);
+    assert.deepEqual(asked, ['j1'], 'made once, for this job');
+    assert.deepEqual(page.files.map(f => f.files), [['/docs/Resume.pdf']]);
+  });
+});
+
+test('a session that cannot get documents stops and says so', () => withSession(
+  [{ id: 'resume', type: 'file', label: 'Resume/CV' }],
+  { documents: { paths: () => null, make: async () => ({}) } },
+  async ({ session, page }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'failed');
+    assert.match(s.reason, /resume/i);
+    assert.equal(page.files.length, 0);
+  }));
+
+// ---- free text, through the injected draft seam ----
+
+test('a free-text box is filled from the injected draft, and a blank draft is flagged with its why', () => withSession(
+  [
+    { tag: 'textarea', id: 'why', label: 'Why do you want to work here?', maxlength: 400 },
+    { tag: 'textarea', id: 'other', label: 'Anything else you would like us to know?' },
+  ], {
+    session: {
+      draft: async (question, { maxlength }) => (/^Why/.test(question)
+        ? { text: `I read about the work. (${maxlength})`, source: 'drafted' }
+        : { blank: true, why: 'Your saved answer is longer than the box allows. Shorten it yourself.' }),
+    },
+  }, async ({ session, page }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'review', s.reason);
+    assert.deepEqual(s.filled.map(f => [f.question, f.source]), [['Why do you want to work here?', 'drafted']]);
+    assert.equal(s.filled[0].text, 'I read about the work. (400)');
+    assert.equal(page.find('#why').value, 'I read about the work. (400)');
+    const left = s.flagged.find(f => f.label === 'Anything else you would like us to know?');
+    assert.match(left.why, /Shorten it yourself/);
+    assert.equal(page.find('#other').value, '');
+  }));
+
+test('without a draft seam a free-text box is left blank and flagged', () => withSession(
+  [{ tag: 'textarea', id: 'why', label: 'Why do you want to work here?' }], {}, async ({ session, page }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'review');
+    assert.deepEqual(s.filled, []);
+    assert.equal(s.flagged.length, 1);
+    assert.equal(page.find('#why').value, '');
+  }));
+
+// ---- answers ----
+
+test('answer() writes a key to the store and refuses one that is never stored', () => withSession(
+  [{ id: 'city', label: 'City' }], { answers: {} }, async ({ session, dir }) => {
+    session.answer('city', 'Burnaby');
+    assert.equal(JSON.parse(readFileSync(join(dir, 'answers.json'), 'utf8')).fields.city.value, 'Burnaby');
+    assert.throws(() => session.answer('workAuth', 'yes'), /never stored/);
+    assert.throws(() => session.answer('nonsense', 'x'), /unknown key/);
+    const s = await session.start();
+    assert.equal(s.state, 'review', s.reason);
+    assert.deepEqual(s.filled.map(f => f.key), ['city'], 'the answer it was given is used');
+  }));
+
+// ---- the shape of the machine ----
+
+test('start() is ignored once the session has begun, and state() is a copy', () => withSession(
+  [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }], {}, async ({ session, page }) => {
+    const first = session.start();
+    const again = await session.start();
+    assert.ok(['attaching', 'documents', 'navigating', 'filling'].includes(again.state), again.state);
+    await first;
+    assert.equal(page.navigations, 1, 'it opened the form once');
+    const s = session.state();
+    s.filled.push({ question: 'x' });
+    s.state = 'tampered';
+    assert.equal(session.state().filled.length, 1);
+    assert.equal(session.state().state, 'review');
+  }));
+
+test('continue() from review finishes the session, and nothing can restart it', () => withSession(
+  [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }], {}, async ({ session }) => {
+    assert.equal((await session.start()).state, 'review');
+    assert.equal((await session.continue()).state, 'done');
+    assert.equal((await session.start()).state, 'done');
+    assert.equal((await session.continue()).state, 'done');
+  }));
+
+// ---- what this module may not do ----
+
+test('session.mjs cannot submit, cannot click and cannot log', () => {
+  const src = readFileSync(new URL('../src/helper/apply/session.mjs', import.meta.url), 'utf8');
+  for (const forbidden of ['console.', '.click(', 'dispatchMouseEvent', 'dispatchKeyEvent', 'isSubmit']) {
+    assert.ok(!src.includes(forbidden), `session.mjs contains ${forbidden}`);
+  }
+  assert.ok(!/\blog\s*\(/.test(src), 'session.mjs logs');
+});
