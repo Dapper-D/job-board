@@ -9,24 +9,13 @@
 // Before all three, attestations and non-fillable nodes return null: work authorization, sponsorship, visa,
 // criminal record, references, EEO and the other NEVER_STORED topics are not matched here, the design pauses
 // and asks the person (Task 8). That check runs first so no map entry or autocomplete can route around it.
-import { KEYS, DERIVED } from './answers.mjs';
+import { KEYS, DERIVED } from './keys.mjs';
 
 export const FLOOR = 0.75;
 
-const fold = t => String(t ?? '').normalize('NFKC').replace(/\p{Cf}/gu, '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-// Words only, for the attestation scan: ids like "workAuth" or "eeo[gender]" are split into words as well.
-const words = t => fold(String(t ?? '').replace(/([a-z])([A-Z])/g, '$1 $2')).replace(/[^a-z0-9]+/g, ' ').trim();
+import { fold, isAttestation } from './vocab.mjs';
+export { isAttestation };
 const clean = t => fold(t).replace(/\((?:optional|required|facultatif)\)/g, ' ').replace(/[*:?]/g, ' ').replace(/\s+/g, ' ').trim();
-
-const ATTEST = /\b(sponsor\w*|visa|work (?:authori[sz]\w*|permit|eligib\w*)|authori[sz]ed to work|legally (?:authori[sz]ed|eligible|entitled)|eligible to work|right to work|citizen\w*|immigration|criminal|convict\w*|felony|misdemeanou?r|record suspension|pardon|references?|non compete|noncompete|reason for leaving|race|racial|ethnic\w*|hispanic|latino|gender|sex|veteran|disabilit\w*|disabled|sin|social insurance|social security|ssn|date of birth|birth ?date|birthday|salary history|current (?:salary|compensation|pay)|previous (?:salary|compensation)|eeo|eeoc|permission to work|permanent resident|residen(?:t|cy) status|legally able|able to work legally|employment eligibility|nationality|work auth\w*|workauth\w*|work status|immigration status|security clearance|clearance|(?:over|at least|older than) 18|18 (?:years|or older|or over|plus)|age of majority|confirm\w* (?:that )?(?:all |the )?(?:information|details|above|statements?|answers?)[a-z ]{0,30}|(?:i )?certify (?:that )?[a-z ]{0,30}(?:true|accurate|correct|complete))\b/;
-
-// The one attestation list. Task 8 asks this instead of keeping its own vocabulary: true means "pause and ask
-// the person", which is different from matchField's null-or-low-confidence "leave blank". Scans label, name, id, automationId.
-export function isAttestation(node) {
-  if (!node || typeof node !== 'object') return false;
-  const scan = [node.label, node.name, node.id, node.automationId].map(words).join(' ');
-  return ATTEST.test(scan) || ATTEST.test(scan.replace(/ /g, ''));
-}
 
 // Work, legal, status or eligibility wording that no ATTEST phrase caught: never guess a loose key for these.
 const SENSITIVE = /\b(work|working|legal\w*|status|eligib\w*|permit|authori[sz]\w*|citizen\w*|resident\w*|immigra\w*|permission)\b/;

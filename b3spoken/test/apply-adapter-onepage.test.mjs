@@ -134,12 +134,80 @@ test('startUrl reaches the form by URL, never by a click', () => {
   assert.equal(A.startUrl({}), null);
 });
 
-test('the adapter keeps to the rules: pure, node-only imports, no CDP evaluate', () => {
-  const dir = new URL('../src/helper/apply/adapters/', import.meta.url);
-  for (const f of readdirSync(dir)) {
-    const src = readFileSync(new URL(f, dir), 'utf8');
-    for (const m of src.matchAll(/from\s+'([^']+)'/g)) assert.ok(m[1].startsWith('node:') || m[1].startsWith('./') || m[1].startsWith('../'), m[1]);
-    assert.ok(!/scan\/http/.test(src) && !/Runtime\.(evaluate|callFunctionOn)/.test(src));
-    assert.ok(!/node:(fs|net|http|https|child_process)|Date\.now|new Date|fetch\(/.test(src), f);
+test('factual: fills only from the key that answers it', () => {
+  const ans = { fields: { ...answers.fields, payTarget: { value: '100000' }, noticePeriod: { value: '2 weeks' }, willRelocate: { value: 'No' } } };
+  const r = A.next(snap([
+    node({ selector: '#a', label: 'Expected salary' }),
+    node({ selector: '#b', label: 'Notice period' }),
+    node({ selector: '#c', label: 'Are you willing to relocate?' }),
+  ]), { answers: ans, filled: [] });
+  assert.equal(r.action, 'fill');
+  assert.deepEqual(r.fields.map(f => [f.selector, f.key]), [['#a', 'payTarget'], ['#b', 'noticePeriod'], ['#c', 'willRelocate']]);
+});
+
+test('factual question matched to an unrelated key by id, autocomplete or map is left for the person', () => {
+  for (const o of [{ id: 'email' }, { autocomplete: 'email' }, { automationId: 'phone' }, { id: 'first_name' }]) {
+    const r = A.next(snap([node({ selector: '#x', label: 'Do you know anyone who works here?', ...o })]), { answers, filled: [] });
+    assert.equal(r.action, 'done', JSON.stringify(o));
+    assert.deepEqual(r.needsPerson.map(e => e.why), ['factual'], JSON.stringify(o));
   }
+});
+
+test('attestation is needsPerson on every path (map id, autocomplete, label)', () => {
+  for (const o of [{ id: 'email' }, { autocomplete: 'tel' }, {}]) {
+    const r = A.next(snap([node({ selector: '#x', label: 'Will you require visa sponsorship?', ...o })]), { answers, filled: [] });
+    assert.deepEqual(r.needsPerson.map(e => e.why), ['attestation']);
+  }
+});
+
+test('draftable and parametrized labels keep matching by id as before', () => {
+  const r = A.next(snap([
+    node({ selector: '#a', id: 'email', label: 'Email' }),
+    node({ selector: '#b', id: 'phone', label: 'How many ways can we reach you?' }),
+  ]), { answers, filled: [] });
+  assert.deepEqual(r.fields.map(f => f.selector), ['#a', '#b']);
+});
+
+test('an empty or missing snapshot is blocked:empty, never done', () => {
+  for (const s of [{ nodes: [] }, { url: 'https://jobs.lever.co/a/1/apply', nodes: [] }, [], undefined, null, {}]) {
+    assert.deepEqual(A.next(s, { answers, filled: [] }), { action: 'blocked', kind: 'empty' });
+  }
+  const onlyHidden = snap([node({ selector: '#h', id: 'email', label: 'Email', visible: false })]);
+  assert.deepEqual(A.next(onlyHidden, {}), { action: 'blocked', kind: 'empty' });
+});
+
+test('react-select inputs are never typed into, even with no role captured', () => {
+  for (const id of ['react-select-3-input', 'react-select-question_12-input']) {
+    const r = A.next(snap([node({ selector: '#r', id, label: 'Email' })]), { answers, filled: [] });
+    assert.deepEqual(r.needsPerson.map(e => e.why), ['combobox'], id);
+  }
+});
+
+test('startUrl strips credentials; marketing subdomains are not boards', () => {
+  assert.equal(A.startUrl({ url: 'https://user:pw@jobs.lever.co/acme/1' }), 'https://jobs.lever.co/acme/1/apply');
+  assert.equal(A.startUrl({ url: 'https://www.lever.co/pricing' }), null);
+  assert.equal(A.startUrl({ url: 'https://www.greenhouse.io/blog' }), null);
+  assert.equal(adapterFor({ url: 'https://www.lever.co/pricing' }), null);
+  assert.equal(adapterFor({ url: 'https://boards.eu.greenhouse.io/acme/jobs/1' }), A);
+});
+
+// Purity by construction: nothing reachable from the registry may import a node module that does I/O,
+// and nothing may reach src/helper/paths.mjs (which does).
+test('the adapter is pure by construction: transitive imports carry no I/O', () => {
+  const seen = new Set(), bad = [];
+  const walk = url => {
+    if (seen.has(url.href)) return;
+    seen.add(url.href);
+    const src = readFileSync(url, 'utf8');
+    assert.ok(!/scan\/http/.test(src) && !/Runtime\.(evaluate|callFunctionOn)/.test(src), url.href);
+    assert.ok(!/Date\.now|new Date|fetch\(|process\./.test(src), url.href);
+    for (const m of src.matchAll(/from\s+'([^']+)'/g)) {
+      if (m[1].startsWith('node:')) { if (/^node:(fs|net|http|https|child_process|os|dns|tls|worker_threads)/.test(m[1])) bad.push(`${url.pathname} ${m[1]}`); }
+      else if (m[1].startsWith('.')) walk(new URL(m[1], url));
+      else bad.push(`${url.pathname} ${m[1]}`);
+    }
+  };
+  walk(new URL('../src/helper/apply/adapters/index.mjs', import.meta.url));
+  assert.deepEqual(bad, []);
+  assert.ok([...seen].every(h => !h.endsWith('/paths.mjs')));
 });
