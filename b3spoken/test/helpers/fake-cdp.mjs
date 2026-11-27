@@ -59,9 +59,10 @@ export async function startFakeCdp(script = {}) {
         if (f.opcode === 9) { socket.write(frame(10, f.data)); continue; }
         if (f.opcode !== 1) continue;
         const msg = JSON.parse(f.data.toString());
-        calls.push({ method: msg.method, params: msg.params });
+        calls.push(msg.sessionId === undefined ? { method: msg.method, params: msg.params } : { method: msg.method, params: msg.params, sessionId: msg.sessionId });
         const entry = script[msg.method];
         const r = typeof entry === 'function' ? entry(msg.params) : entry;
+        if (r && r.hang) continue; // never answers: for timeout tests
         const reply = r && r.error ? { id: msg.id, error: r.error } : { id: msg.id, result: r ?? {} };
         socket.write(frame(1, Buffer.from(JSON.stringify(reply))));
       }
