@@ -642,9 +642,10 @@ export function createApp(
   // Apply assistant: at most one session, and this is the only thing that makes it so. It fills a form in the
   // person's own Chrome and stops before Submit; there is no submit here. Nothing in this block logs: an answer,
   // a draft, a question or a `why` can ride in a session's state or in an error from the browser.
-  let session = null;
+  let session = null,
+    closing = false; // a cancel is still closing the browser: that session still counts
   const ENDED_APPLY = new Set(["done", "failed", "cancelled"]);
-  const applyLive = () => !!session && !ENDED_APPLY.has(session.state().state);
+  const applyLive = () => closing || (!!session && !ENDED_APPLY.has(session.state().state));
   // The tailored files for a job, or null when there are none for the CURRENT library (a moved stamp is "none",
   // not an error, so the session makes them again).
   function applyPaths(id) {
@@ -696,19 +697,12 @@ export function createApp(
     return session.continue();
   }
   function applyAnswer(key, value) {
-    if (session) {
-      try {
-        return session.answer(key, value);
-      } catch (e) {
-        throw err(400, refusal(e));
-      }
-    }
+    if (!session) throw err(409, "There is no application in progress.");
     try {
-      writeAnswer(dir, key, value);
+      return session.answer(key, value);
     } catch (e) {
       throw err(400, refusal(e));
     }
-    return { state: "idle", jobId: null };
   }
   // A store refusal names the key at most, never the value; anything else is replaced by a fixed sentence.
   const refusal = (e) =>
@@ -716,8 +710,13 @@ export function createApp(
   async function applyCancel() {
     if (!session) return { state: "idle", jobId: null };
     const s = session;
-    await s.cancel();
-    if (session === s) session = null;
+    closing = true; // cancel() marks the session cancelled before it has finished closing Chrome
+    try {
+      await s.cancel();
+    } finally {
+      closing = false;
+      if (session === s) session = null;
+    }
     return { state: "idle", jobId: null };
   }
   const applyState = () => (session ? session.state() : { state: "idle", jobId: null });

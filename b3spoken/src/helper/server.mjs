@@ -25,7 +25,12 @@ async function readBody(req, max = 1e6) {
 
 // Errors from the apply session and the browser can carry a typed value in their message, so the message is never
 // logged: only the kind of error and where it happened.
-const logError = e => console.error(`helper error: ${e?.name || 'Error'}${e?.code ? ` (${e.code})` : ''}\n${String(e?.stack || '').split('\n').filter(l => /^\s+at /.test(l)).join('\n')}`);
+const logError = e => {
+  const head = `${e?.name || 'Error'}: ${e?.message}`, stack = String(e?.stack || '');
+  const frames = stack.startsWith(head) ? stack.slice(head.length).split('\n').slice(1, 7).join('\n') : ''; // positional: whatever the message holds is never kept
+  const tag = ['code', 'syscall', 'errno'].map(k => (/^[A-Za-z0-9_-]{1,40}$/.test(String(e?.[k] ?? '')) ? ` ${k}=${e[k]}` : '')).join('');
+  console.error(`helper error: ${e?.name || 'Error'}${tag}\n${frames}`);
+};
 
 // app: { status(), jobs(), job(id), settings(), saveSettings(s), refresh() }
 export function createServer(app, { token = randomBytes(24).toString('base64url') } = {}) {
