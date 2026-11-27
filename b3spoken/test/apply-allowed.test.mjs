@@ -160,3 +160,35 @@ test('more disguises: encoded dot, zero-width, fullwidth and circled digits, fra
     'http://①②⑦.0.0.1/', 'http://127。0。0。1/', 'http://１２７.0.0.1/', 'http://0/', 'http://localhost%2e/'])
     refused(u, { adapterHosts: ['greenhouse.io'], posting: 'https://careers.acme-widgets.com/' });
 });
+
+test('hiring systems are allowed by ATS host shape, not whole corporate or cloud domains', () => {
+  const o = { adapterHosts: [] };
+  for (const u of ['https://eeho.fa.us2.oraclecloud.com/hcmUI/CandidateExperience', 'https://x.fa.ocs.oraclecloud.com/', 'https://ats.rippling.com/acme/jobs',
+    'https://recruiting.ultipro.com/ACM1/JobBoard', 'https://acme.csod.com/ux/ats/careersite/1', 'https://acme.jobs.personio.de/', 'https://career5.successfactors.com/career'])
+    allowed(u, o);
+  for (const u of ['https://objectstorage.us-ashburn-1.oraclecloud.com/n/x/b/y/o/evil.html', 'https://evil.oraclecloud.com/', 'https://oraclecloud.com/',
+    'https://www.workday.com/', 'https://www.rippling.com/', 'https://evil.rippling.com/', 'https://www.ukg.com/', 'https://evil.ultipro.com/', 'https://www.jazz.co/',
+    'https://a.b.csod.com/', 'https://evil.successfactors.com/', 'https://www.neogov.com/'])
+    refused(u, o);
+});
+
+test('more shared platforms: each customer is its own registrable domain', () => {
+  const same = (h, d) => assert.equal(registrableDomain(h), d);
+  same('a.eu.org', 'a.eu.org'); same('www.a.eu.org', 'a.eu.org');
+  same('x.us-east-1.amazonaws.com', 'x.us-east-1.amazonaws.com');
+  same('bucket.s3.us-west-2.amazonaws.com', 'bucket.s3.us-west-2.amazonaws.com');
+  same('x.eu-west-1.elb.amazonaws.com', 'x.eu-west-1.elb.amazonaws.com');
+  same('a.blogspot.co.uk', 'a.blogspot.co.uk'); same('a.blogspot.de', 'a.blogspot.de'); same('w.a.blogspot.com', 'a.blogspot.com');
+  same('a.pythonanywhere.com', 'a.pythonanywhere.com'); same('a.eu.pythonanywhere.com', 'a.eu.pythonanywhere.com');
+  same('x.pvt.k12.ma.us', 'x.pvt.k12.ma.us'); same('www.x.k12.ma.us', 'x.k12.ma.us'); same('www.town.ma.us', 'town.ma.us');
+  same('www.acme.com', 'acme.com');
+  refused('https://b.eu.org/', { posting: 'https://a.eu.org/jobs' });
+  refused('https://b.us-east-1.amazonaws.com/', { posting: 'https://a.us-east-1.amazonaws.com/jobs' });
+});
+
+test('hops given as a string or NaN fail closed', () => {
+  for (const hops of ['1', NaN, Infinity, null, {}]) {
+    const r = allowedNavigation('https://sso.unrelated-idp.test/', ctx({ hops }));
+    assert.equal(r.refused, true, `hops ${String(hops)}`);
+  }
+});
