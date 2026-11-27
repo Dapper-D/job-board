@@ -21,9 +21,12 @@ const PARAM = /\bhow (?:many|much|long)\b|\brate (?:your|yourself)\b|\bscale of\
 // A question for a fact the app may already hold (answers.json) or must ask the person: there is no resume
 // evidence to check an invented start date or salary against, so these are never drafted. The caller fills them
 // from the answer store when a key exists and pauses otherwise.
-const FACTUAL_HARD = /\b(?:salary|compensation|pay|wage|rate)\s+(?:expectations?|requirements?|range|target)|\b(?:expected|desired|target|minimum)\s+(?:salary|compensation|pay|wage|rate)|\bsalary\b|\bhourly\b|^\s*(?:compensation|pay|rate)\s*[?:]?\s*$|\bwhen (?:can|could|are) you (?:start|begin|join|available)|\bhow soon (?:can|could) you\b|\bstart date\b|\b(?:earliest|available) (?:start|to start)\b|\bnotice period\b|\b(?:previously|formerly) (?:worked|employed)|\bworked (?:for|at|with) us\b|\bformer employee\b|\bcurrent employee\b|\brelatives?\b|\bfamily members?\b|\bknow anyone\b|\banyone (?:who )?(?:works?|working|employed)\b|\bemployed by\b|\bdriver'?s?'? ?licen[cs]e\b|\bdriving licen[cs]e\b|\bvalid licen[cs]e\b|\bvehicle\b|\bown (?:a )?car\b|\b(?:able|willing|ready) to travel\b|\btravel (?:required|requirement|percentage)|\brelocat\w*/;
+const FACTUAL_HARD = /\b(?:salary|compensation|pay|wage|rate)\s+(?:expectations?|requirements?|range|target)|\b(?:expected|desired|target|minimum)\s+(?:salary|compensation|pay|wage|rate)|\bsalary\b|\bhourly\b|^\s*(?:compensation|pay|rate)\s*[?:]?\s*$|\bwhen (?:can|could|are) you (?:start|begin|join|available)|\bhow soon (?:can|could) you\b|\bstart date\b|\b(?:earliest|available) (?:start|to start)\b|\bnotice period\b|\b(?:previously|formerly) (?:worked|employed)|\bworked (?:for|at|with) us\b|\bformer employee\b|\bcurrent employee\b|\brelatives?\b|\bfamily members?\b|\bknow anyone\b|\banyone (?:who )?(?:works?|working|employed)\b|\bemployed by\b|\bdriver'?s?'? ?licen[cs]e\b|\bdriving licen[cs]e\b|\bvalid licen[cs]e\b|\bvehicle\b|\b(?:have|own|drive|access to) (?:a |an |your own )?car\b|\b(?:able|willing|ready) to travel\b|\btravel (?:required|requirement|percentage)|\brelocat\w*/;
 // Words that also turn up in ordinary behavioural prose ("improved site availability"): a prose cue beats these only.
 const FACTUAL_SOFT = /\bavailab(?:le|ility)\b|\bon-?site\b|\bin[- ]?(?:the )?office\b|\bhybrid\b|\bcommut\w*|\baccommodations?\b|\brelated to\b/;
+// "describe your availability" asks for the fact itself, so the cue does not rescue it; "describe a time you
+// improved site availability" does not ask for the person's own availability, so it does.
+const ASKS_SOFT = new RegExp(String.raw`^\s*(?:please\s+)?(?:describe|tell (?:us|me) about|explain|share|discuss|talk about)\s+your\s+(?:[a-z'-]+\s+){0,2}?(?:${FACTUAL_SOFT.source})`);
 const PROSE_CUE = /^\s*(?:please\s+|can you\s+|could you\s+)?(?:describe|tell us|tell me|explain|why|what (?:interests|excites|motivates|attracts|draws)|share|give (?:us )?an example|walk us|talk about|discuss)\b/;
 
 // Order matters. "attestation" first and always: an attestation worded like a number or a fact question ("how
@@ -33,7 +36,7 @@ export function classify(question) {
   const q = String(question ?? '');
   if (isAttestation({ label: q })) return 'attestation';
   const f = fold(q).replace(/[\u2019]/g, "'");
-  if (FACTUAL_HARD.test(f) || (FACTUAL_SOFT.test(f) && !PROSE_CUE.test(f))) return 'factual';
+  if (FACTUAL_HARD.test(f) || (FACTUAL_SOFT.test(f) && (!PROSE_CUE.test(f) || ASKS_SOFT.test(f)))) return 'factual';
   if (PARAM.test(f)) return 'parametrized';
   return 'draftable';
 }
@@ -187,16 +190,25 @@ function companyNames(text) {
 // no co-author marker is refused, with or without an "I". "with Next.js" is not a co-author: "with" counts only
 // when a person follows it, so an honest "with Jude" is refused too (unsure means blank).
 const OWN_VERB = /\b(?:built|build|created|developed|designed|wrote|made|engineered|architected|implemented|launched|authored|coded|shipped|led|owned|deployed|delivered|founded|started)\b/;
-const SOLE_WORDS = /\b(?:by me|by myself|my own|on my own|solely|single ?handed\w*|solo|alone|mine)\b/;
+const SOLE_WORDS = /\b(?:by me|by myself|my own|on my own|solely|single ?handed\w*|solo|alone|mine|entirely|all by myself)\b/;
 const CO_AUTHOR = /\b(?:we|our|ours|us|jointly|joint|together|alongside|partners?|partnered|teammates?|colleagues?|classmates?|co ?(?:built|developed|created|authored|designed|wrote|founders?|authors?|owners?|led)|collaborat\w*|paired|pair programming|pairing|group project|team project|team effort|and i|and me|me and|(?:with|by|in) (?:a |an |my |our |the |another )?(?:partner|friend|friends|teammate|team|colleague|classmate|peer|developer|engineer|someone|group)|as (?:a|part of a) (?:team|group))\b/;
 const MY_THING = /\b(?:is|was) my\b|\bmy (?:own |personal |solo |side )?(?:project|app|application|tool|creation|product|site|website)\b/;
 // "with Jude": a capitalised word after "with" that is neither a known technology nor a word on the resume is a
 // person. Unknown technology names read as people here, which can let a sole claim through: the limit of this rule.
-const TECH = new Set(['next.js', 'nextjs', 'react', 'node.js', 'nodejs', 'python', 'java', 'javascript', 'typescript', 'postgresql', 'postgres', 'mysql', 'sqlite', 'prisma', 'docker', 'kubernetes', 'aws', 'azure', 'gcp', 'git', 'github', 'gitlab', 'tailwind', 'tailwindcss', 'django', 'flask', 'express', 'vue', 'angular', 'sql', 'html', 'css', 'rust', 'go', 'c#', 'c++', 'linux', 'openai', 'vercel', 'supabase', 'firebase', 'redis', 'mongodb', 'graphql', 'jest', 'playwright', 'selenium', 'stable', 'diffusion', 'pytorch', 'tensorflow', 'ai', 'api', 'apis', 'the', 'a', 'an', 'my', 'our']);
+const TECH = new Set(['next.js', 'nextjs', 'next', 'react', 'node.js', 'nodejs', 'node', 'python', 'java', 'javascript', 'typescript', 'postgresql', 'postgres', 'mysql', 'sqlite', 'prisma', 'docker', 'kubernetes', 'aws', 'azure', 'gcp', 'git', 'github', 'gitlab', 'tailwind', 'django', 'flask', 'express', 'vue', 'angular', 'svelte', 'sveltekit', 'bootstrap', 'nuxt', 'laravel', 'rails', 'ruby', 'php', 'spring', 'fastapi', 'nest', 'astro', 'remix', 'gatsby', 'jquery', 'redux', 'webpack', 'vite', 'sql', 'html', 'css', 'sass', 'rust', 'go', 'kotlin', 'swift', 'flutter', 'linux', 'openai', 'vercel', 'netlify', 'heroku', 'supabase', 'firebase', 'redis', 'mongodb', 'graphql', 'jest', 'playwright', 'selenium', 'cypress', 'pytorch', 'tensorflow', 'numpy', 'pandas', 'nmap', 'wireshark', 'metasploit', 'burp', 'ai']);
+// Words that follow "with" in ordinary prose ("with Great Care"); a name made of one of these is not a person.
+const COMMON = new Set(['great', 'good', 'care', 'passion', 'pride', 'love', 'focus', 'help', 'support', 'speed', 'ease', 'attention', 'effort', 'hard', 'deep', 'strong', 'full', 'high', 'much', 'little', 'creativity', 'confidence', 'enthusiasm', 'dedication', 'precision', 'determination', 'energy', 'skill', 'tools', 'tool', 'some', 'all', 'no', 'every', 'each', 'many', 'few', 'more', 'less', 'best', 'better', 'extra', 'real', 'total', 'complete', 'clean', 'simple', 'modern', 'open', 'free', 'open', 'new']);
+// A person is one plain name, optionally a plain surname ("Jude", "Jude Smith", "Jude's"): no dots, digits, "+", "#",
+// internal capitals (so not "Next.js", "PostgreSQL", "C++"), not a technology, not on the resume, not a common word.
 const withPerson = (sentence, lib) => {
-  for (const m of String(sentence).matchAll(/\bwith\s+([A-Z][\w.+#'-]*)/g)) {
-    const w = m[1].replace(/['.]+$/, '').toLowerCase();
-    if (!TECH.has(w) && !hasName(lib, plain(w))) return true;
+  for (const m of String(sentence).matchAll(/\bwith\s+([A-Z][^\s]*)(?:\s+([A-Z][^\s]*))?/g)) {
+    const words = [m[1], m[2]].filter(Boolean).map(w => w.replace(/[.,;:!?]+$/, '').replace(/['’]s$/, ''));
+    const first = words[0];
+    if (!/^[A-Z][a-z]{1,14}$/.test(first)) continue;
+    const lower = first.toLowerCase();
+    if (TECH.has(lower) || COMMON.has(lower) || hasName(lib, lower)) continue;
+    if (words[1] && (!/^[A-Z][a-z]{1,14}$/.test(words[1]) || COMMON.has(words[1].toLowerCase()))) continue;
+    return true;
   }
   return false;
 };
@@ -254,7 +266,8 @@ export function checkDraft(text, { library, employer, otherEmployers = [], maxle
       if (!hasName(s, name)) continue;
       const rest = ` ${s} `.split(` ${name} `).join(' ');
       const claims = OWN_VERB.test(s) || SOLE_WORDS.test(s) || s.includes(`my ${name}`) || MY_THING.test(s);
-      if (claims && !CO_AUTHOR.test(rest) && !withPerson(sentence, lib)) {
+      // A sole-credit phrase in the sentence outranks a name after "with": "by myself with Svelte" is a sole claim.
+      if (claims && !CO_AUTHOR.test(rest) && (SOLE_WORDS.test(s) || !withPerson(sentence, lib))) {
         return { ok: false, why: `The draft says you alone built ${projectName(e.heading)}, which you built jointly.` };
       }
     }

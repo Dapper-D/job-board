@@ -265,3 +265,29 @@ test('placeholders: __NAME__ and %NAME%', () => {
   assert.ok(refused('Dear %NAME%,'));
   assert.ok(passes('I cut load time by 40% and cost by 20%.'));
 });
+
+// ---- third review round ----
+test('shared project: a sole-credit phrase is not rescued by a name or technology after "with"', () => {
+  for (const t of ['I built Under50 by myself with Svelte.', 'I built Under50 entirely on my own with Bootstrap.',
+    'Under50 is my own project, made with Svelte.', 'I built Under50 with Great Care.', 'I built Under50 with Nuxt.',
+    'I built Under50 with Laravel.', 'I built Under50 solo with Jude watching.', 'I built Under50 with Next.js and PostgreSQL.',
+    'I built Under50 with Tailwind CSS.', 'I built Under50 with Great Care and Pride.'])
+    assert.ok(refused(t), t);
+  for (const t of ['I built Under50 with Jude.', "I built Under50 with Jude's help.", 'I built Under50 with Jude Smith.']) assert.ok(passes(t), t);
+});
+
+test('classify: "describe your <soft word>" asks for the fact and stays factual', () => {
+  for (const q of ['Describe your availability.', 'Describe your availability for interviews.', 'Describe your hybrid work preference.',
+    'Tell us about your commute.', 'Please explain your on-site flexibility.']) assert.equal(classify(q), 'factual', q);
+  for (const q of ['Describe a time you improved site availability.', 'Describe your experience improving site availability and uptime.'])
+    assert.equal(classify(q), 'draftable', q);
+});
+
+test('classify: "Do you have a car?" is factual', () => {
+  for (const q of ['Do you have a car?', 'Do you drive a car?', 'Do you have access to a car?']) assert.equal(classify(q), 'factual', q);
+});
+
+test('shared project: a common word or tech-shaped token after "with" is not a person', () => {
+  for (const t of ['I built Under50 with Passion.', 'I built Under50 with Pride.', 'I built Under50 with Zig.js.', 'I built Under50 with MongoDB2.', 'I built Under50 with ZxCvB.'])
+    assert.ok(refused(t), t);
+});
