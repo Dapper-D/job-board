@@ -20,6 +20,11 @@ import {
   AI_PROVIDERS,
 } from "./ai.mjs";
 import { createServer } from "./server.mjs";
+import { createSession } from "./apply/session.mjs";
+import { adapterFor } from "./apply/adapters/index.mjs";
+import { answerFor } from "./apply/draft.mjs";
+import { startChrome } from "./apply/chrome.mjs";
+import { writeAnswer } from "./apply/answers.mjs";
 import { extractText } from "./resume/extract.mjs";
 import { unsupported } from "./tailor/pdf.mjs";
 import {
@@ -286,6 +291,7 @@ export function createApp(
 
   async function prepareAll() {
     if (offline && !deps.allowOfflinePrep) return;
+    if (applyLive()) return; // the person's application has the machine; status() starts this again afterwards
     if (preparing?.running) {
       prepAgain = true; // new jobs or a new resume while it runs: go round once more when it's done
       return;
@@ -632,6 +638,89 @@ export function createApp(
       bytes: readFileSync(join(made.folder, made.files[kind])),
     };
   }
+
+  // Apply assistant: at most one session, and this is the only thing that makes it so. It fills a form in the
+  // person's own Chrome and stops before Submit; there is no submit here. Nothing in this block logs: an answer,
+  // a draft, a question or a `why` can ride in a session's state or in an error from the browser.
+  let session = null;
+  const ENDED_APPLY = new Set(["done", "failed", "cancelled"]);
+  const applyLive = () => !!session && !ENDED_APPLY.has(session.state().state);
+  // The tailored files for a job, or null when there are none for the CURRENT library (a moved stamp is "none",
+  // not an error, so the session makes them again).
+  function applyPaths(id) {
+    const made = readJson(join(dir, "documents", "index.json"), {})[id];
+    if (!made || made.stamp !== documentStamp() || !made.files?.resume) return null;
+    return {
+      resume: join(made.folder, made.files.resume),
+      letter: made.files.letter ? join(made.folder, made.files.letter) : null,
+    };
+  }
+  function startApply(id) {
+    const job = byId.get(id);
+    if (!job) throw err(404, "no such job");
+    if (state.refreshing)
+      throw err(409, "The job list is refreshing. Try again in a moment.");
+    if (applyLive())
+      throw err(409, "An application is already in progress. Finish or cancel it first.");
+    const adapter = adapterFor(job);
+    if (!adapter || !adapter.startUrl?.(job))
+      throw err(422, "This job can't be filled in from here. Use the posting link and apply in your own browser.");
+    session = createSession({
+      dir,
+      job,
+      adapter,
+      cdp: deps.cdp || (() => startChrome(dir)),
+      documents: {
+        paths: (j) => applyPaths(j.id),
+        make: async (j) => {
+          await makeDocuments(j.id, { useAi: false }); // never the AI: it would hold the browser back for minutes
+          return applyPaths(j.id);
+        },
+      },
+      draft: (question, { maxlength } = {}) =>
+        answerFor(question, {
+          dir,
+          library: ob.library(),
+          posting: job.description,
+          employer: job.company,
+          otherEmployers: Object.values(tracker()).map((e) => e?.company).filter(Boolean),
+          maxlength,
+          ask: (prompt) => (deps.ask || ask)(settings.ai, prompt),
+        }),
+    });
+    session.start().catch(() => {}); // start() never rejects; this keeps it that way
+    return session.state();
+  }
+  async function applyContinue() {
+    if (!session) throw err(409, "There is no application in progress.");
+    return session.continue();
+  }
+  function applyAnswer(key, value) {
+    if (session) {
+      try {
+        return session.answer(key, value);
+      } catch (e) {
+        throw err(400, refusal(e));
+      }
+    }
+    try {
+      writeAnswer(dir, key, value);
+    } catch (e) {
+      throw err(400, refusal(e));
+    }
+    return { state: "idle", jobId: null };
+  }
+  // A store refusal names the key at most, never the value; anything else is replaced by a fixed sentence.
+  const refusal = (e) =>
+    /^answers: /.test(e?.message || "") ? String(e.message).slice(0, 200) : "That answer was not saved.";
+  async function applyCancel() {
+    if (!session) return { state: "idle", jobId: null };
+    const s = session;
+    await s.cancel();
+    if (session === s) session = null;
+    return { state: "idle", jobId: null };
+  }
+  const applyState = () => (session ? session.state() : { state: "idle", jobId: null });
 
   // Tracker
   const trackerFile = join(dir, "tracker.json");
@@ -1385,6 +1474,10 @@ export function createApp(
     refresh,
     makeDocuments,
     documentFile,
+    startApply,
+    applyContinue,
+    applyAnswer,
+    applyCancel,
     paste,
     prep,
     prepareAll,
@@ -1432,13 +1525,14 @@ export function createApp(
       readJson(join(dir, "documents", "index.json"), {})[id] || null,
     status: async () => {
       // A new resume or new answers: make the board's documents again (the board asks for status every few seconds).
-      if (pool && !state.refreshing && !preparing?.running && prepStamp && documentStamp() !== prepStamp)
+      if (pool && !state.refreshing && !preparing?.running && !applyLive() && prepStamp && documentStamp() !== prepStamp)
         prepareAll().catch((e) => log(`preparing documents stopped: ${e.message}`));
       return {
       version: VERSION,
       ...state,
       update: updateInfo,
       preparing,
+      apply: applyState(),
       settings,
       newIdeas: newIdeas().length,
       pool: pool

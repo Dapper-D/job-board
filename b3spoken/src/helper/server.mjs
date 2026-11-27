@@ -23,6 +23,10 @@ async function readBody(req, max = 1e6) {
   try { return text ? JSON.parse(text) : {}; } catch { throw Object.assign(new Error('bad JSON'), { status: 400 }); }
 }
 
+// Errors from the apply session and the browser can carry a typed value in their message, so the message is never
+// logged: only the kind of error and where it happened.
+const logError = e => console.error(`helper error: ${e?.name || 'Error'}${e?.code ? ` (${e.code})` : ''}\n${String(e?.stack || '').split('\n').filter(l => /^\s+at /.test(l)).join('\n')}`);
+
 // app: { status(), jobs(), job(id), settings(), saveSettings(s), refresh() }
 export function createServer(app, { token = randomBytes(24).toString('base64url') } = {}) {
   let port = 0;
@@ -82,6 +86,12 @@ export function createServer(app, { token = randomBytes(24).toString('base64url'
       if (route === 'PUT /api/autostart') return send(res, 200, app.autostart((await readBody(req)).on));
       if (route === 'GET /api/health') return send(res, 200, await app.healthCheck());
       if (route === 'POST /api/jobbank/check') return send(res, 200, await app.checkJobBank());
+      // Apply assistant. Four routes and no more: nothing here submits an application.
+      const applyM = url.pathname.match(/^\/api\/jobs\/([^/]+)\/apply$/);
+      if (applyM && req.method === 'POST') return send(res, 202, app.startApply(decodeURIComponent(applyM[1])));
+      if (route === 'POST /api/apply/continue') return send(res, 200, await app.applyContinue());
+      if (route === 'POST /api/apply/answer') { const b = await readBody(req); return send(res, 200, app.applyAnswer(String(b.key ?? ''), b.value)); }
+      if (route === 'POST /api/apply/cancel') return send(res, 200, await app.applyCancel());
       if (route === 'POST /api/refresh') { const r = app.refresh(); r.catch?.(() => {}); return send(res, 202, { started: true }); }
       // Import from the old Job Hunt Kit
       if (route === 'GET /api/kit/find') return send(res, 200, { found: app.findKits() });
@@ -114,7 +124,7 @@ export function createServer(app, { token = randomBytes(24).toString('base64url'
       return send(res, 404, { error: 'not found' });
     } catch (e) {
       send(res, e.status || 500, { error: e.status ? e.message : 'something went wrong in the helper' });
-      if (!e.status) console.error(e);
+      if (!e.status) logError(e);
     }
   });
   return {
