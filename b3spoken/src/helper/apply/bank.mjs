@@ -125,6 +125,7 @@ function companyNames(text) {
   return out;
 }
 
+// The shared flag is set in setup (Task 11); until then this check is INERT on real data. Inert is not passing.
 // The shared marker. src/helper/resume/library.mjs has NO marker for a jointly built project (an entry holds only
 // id, kind, heading, dates, details, bullets, flagged), so this reads an explicit `shared: true` on the entry,
 // which a later task populates. Until then the check can never fire on real data.
@@ -133,7 +134,7 @@ const SOLE = /\bi\b|\bmy own\b|\bsingle-?handed\w*|\bsolely\b|\bon my own\b|\bby
 const TOGETHER = /\b(?:we|our|us|with|jointly|together|alongside|co|partner\w*|team\w*|collaborat\w*|pair\w*|group)\b/;
 const projectName = heading => String(heading ?? '').split(/\s+[-–—|:]\s+|\s*[(|:]/)[0].trim();
 
-export function checkDraft(text, { library, employer, maxlength } = {}) {
+export function checkDraft(text, { library, employer, otherEmployers = [], maxlength } = {}) {
   const draft = typeof text === 'string' ? text : '';
   if (!draft.trim()) return { ok: false, why: 'The draft is empty.' };
   if (!library || typeof library !== 'object') return { ok: false, why: 'There is no resume library to check the draft against.' };
@@ -145,10 +146,20 @@ export function checkDraft(text, { library, employer, maxlength } = {}) {
 
   const lib = plain(libraryText(library));
   const emp = plain(employer);
+  const sameAsEmployer = n => emp && (emp.includes(n) || n.includes(emp));
+  // First line: the caller knows every employer in the tracker; any of their names in the text is a reused
+  // paragraph, trigger word or not. The caller's knowledge is the limit of this check.
+  const padded = ` ${plain(draft)} `;
+  for (const other of Array.isArray(otherEmployers) ? otherEmployers : []) {
+    const n = plain(other);
+    if (!n || sameAsEmployer(n)) continue;
+    if (padded.includes(` ${n} `)) return { ok: false, why: `The draft names another company (${String(other).trim()}).` };
+  }
+  // Second line, a backstop for an employer the caller did not know about: a capitalised name after join / work at.
   for (const name of companyNames(draft)) {
     const n = plain(name);
     if (!n) continue;
-    if (emp && (emp.includes(n) || n.includes(emp))) continue;
+    if (sameAsEmployer(n)) continue;
     if (lib.includes(n)) continue;
     return { ok: false, why: `The draft names a company (${name}) that is neither this employer nor on the resume.` };
   }
