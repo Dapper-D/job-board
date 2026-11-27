@@ -6,8 +6,10 @@
 //  - a mouse event: the public send() REFUSES Input.dispatchMouseEvent. Only click() reaches it, through a sender
 //    private to the connect() closure, and click() runs the no-submit guard first on an element description it
 //    derives from the node itself (never one the caller hands it).
-//  - an Enter/Return key into a focused control submits its form: the public send() refuses any key event that is
-//    Enter, and type()/key() (the key() helper, which uses the private sender) refuses the same.
+//  - an Enter, Space or editing-command key event into a focused control can submit its form: the public send()
+//    refuses any such key event and so does key() (which uses the private sender). type() inserts text only; line
+//    breaks in it are text, not keystrokes.
+//  - Page.navigate takes only http: and https: URLs, checked in send().
 // METHODS stays the plain allowlist; the refusals live in send(). Nothing here logs or returns a value typed into
 // a page. Transport is Node 22's global WebSocket; the pipe transport arrives behind this same interface.
 //
@@ -27,12 +29,22 @@ export const METHODS = Object.freeze([
 const ALLOWED = new Set(METHODS);
 const NOT_ALLOWED = () => new Error('method not on the allowlist');
 
-// An Enter/Return keystroke, however it is spelled: key, code, either virtual-key field, or CR/LF text on a key event.
-function isEnterKey(p = {}) {
+// A keystroke that activates or submits: Enter/Return in any spelling (key, code, either virtual-key field, CR/LF
+// text), Space (a focused submit button is activated by it), or any editing command (a `commands` list such as
+// insertNewline reaches the same place without naming a key). Nothing in this feature needs any of them as a
+// key event; text goes through Input.insertText.
+function isActivationKey(p = {}) {
   const name = v => String(v ?? '').toLowerCase();
-  return ['enter', 'return', 'numpadenter'].includes(name(p.key)) || ['enter', 'return', 'numpadenter'].includes(name(p.code))
-    || p.windowsVirtualKeyCode === 13 || p.nativeVirtualKeyCode === 13
-    || /[\r\n]/.test(String(p.text ?? '') + String(p.unmodifiedText ?? ''));
+  const names = ['enter', 'return', 'numpadenter', ' ', 'space', 'spacebar'];
+  return names.includes(name(p.key)) || names.includes(name(p.code))
+    || [13, 32].includes(p.windowsVirtualKeyCode) || [13, 32].includes(p.nativeVirtualKeyCode)
+    || /[\r\n ]/.test(String(p.text ?? '') + String(p.unmodifiedText ?? ''))
+    || (p.commands !== undefined && p.commands !== null && !(Array.isArray(p.commands) && p.commands.length === 0));
+}
+
+// Only plain web pages may be navigated to: a script, data or file URL is a way to run text as code.
+function isWebUrl(u) {
+  try { const p = new URL(String(u)).protocol; return p === 'http:' || p === 'https:'; } catch { return false; }
 }
 
 export async function connect({ port, host = '127.0.0.1', timeoutMs = 10000, requestTimeoutMs = 15000 } = {}) {
@@ -105,7 +117,7 @@ export async function connect({ port, host = '127.0.0.1', timeoutMs = 10000, req
     // The control's OWN accessible name (never the question around it), read from the accessibility tree.
     await raw('Accessibility.enable');
     const { nodes } = await raw('Accessibility.getFullAXTree');
-    const ax = (nodes ?? []).find(n => n.backendDOMNodeId === node?.backendNodeId);
+    const ax = node?.backendNodeId === undefined ? undefined : (nodes ?? []).find(n => n.backendDOMNodeId === node.backendNodeId);
     if (!ax) throw new Error('no-submit guard [unreadable]: could not read the control\'s name, so it was not clicked');
     return {
       tag, type, label: String(ax.name?.value ?? ''), value: attrs.value ?? '', ariaLabel: attrs['aria-label'] ?? '',
@@ -116,7 +128,8 @@ export async function connect({ port, host = '127.0.0.1', timeoutMs = 10000, req
   const conn = {
     send(method, params = {}) {
       if (typeof method !== 'string' || !ALLOWED.has(method) || method === 'Input.dispatchMouseEvent') return Promise.reject(NOT_ALLOWED());
-      if (method === 'Input.dispatchKeyEvent' && isEnterKey(params)) return Promise.reject(NOT_ALLOWED());
+      if (method === 'Input.dispatchKeyEvent' && isActivationKey(params)) return Promise.reject(NOT_ALLOWED());
+      if (method === 'Page.navigate' && !isWebUrl(params?.url)) return Promise.reject(NOT_ALLOWED());
       return raw(method, params);
     },
     // Bind to a target: attach with flatten, then every later non-Target call carries the sessionId.
@@ -157,9 +170,9 @@ export async function connect({ port, host = '127.0.0.1', timeoutMs = 10000, req
       if (typeof text !== 'string') throw new TypeError('type() needs a string');
       await raw('Input.insertText', { text });
     },
-    // A non-Enter key (Tab, Backspace...). Enter, in any spelling, is refused here as in send().
+    // A non-activation key (Tab, Backspace...). Enter, Space and editing commands are refused here as in send().
     async key(params) {
-      if (isEnterKey(params)) throw NOT_ALLOWED();
+      if (isActivationKey(params)) throw NOT_ALLOWED();
       await raw('Input.dispatchKeyEvent', params);
     },
   };

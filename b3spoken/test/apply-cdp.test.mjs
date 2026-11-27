@@ -94,6 +94,22 @@ test('type() inserts a multi-line answer intact and dispatches no key event', ()
   assert.equal(fake.calls.filter(c => c.method === 'Input.dispatchKeyEvent').length, 0);
 }));
 
+test('Page.navigate takes only http and https', () => withFake({}, async (fake, conn) => {
+  for (const url of ['javascript:alert(1)', 'JaVaScRiPt:1', ' javascript:1', 'data:text/html,x', 'file:///etc/passwd', '/relative', '', undefined])
+    await assert.rejects(conn.send('Page.navigate', { url }), /allowlist/);
+  assert.deepEqual(fake.calls, []);
+  await conn.send('Page.navigate', { url: 'https://example.com/apply' });
+  await conn.send('Page.navigate', { url: 'http://example.com/' });
+  assert.equal(fake.calls.length, 2);
+}));
+
+test('click fails closed when the node has no backend id', () => withFake(
+  { ...page({ attrs: ['type', 'button'], name: 'Add' }), 'DOM.describeNode': { node: { nodeName: 'BUTTON', attributes: ['type', 'button'] } },
+    'Accessibility.getFullAXTree': { nodes: [{ name: { value: 'Submit' } }] } }, async (fake, conn) => {
+    await assert.rejects(conn.click(7), /no-submit guard/);
+    assert.equal(fake.calls.filter(c => c.method.startsWith('Input.')).length, 0);
+  }));
+
 test('the public send refuses the mouse method, so the guard cannot be skipped', () => withFake({}, async (fake, conn) => {
   await assert.rejects(conn.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 1, y: 1 }), /method not on the allowlist/);
   assert.deepEqual(fake.calls, []);
@@ -101,7 +117,9 @@ test('the public send refuses the mouse method, so the guard cannot be skipped',
 
 test('Enter in any spelling is refused by send and key; other keys and text pass', () => withFake({}, async (fake, conn) => {
   const enters = [{ type: 'keyDown', key: 'Enter' }, { type: 'keyDown', code: 'NumpadEnter' }, { type: 'keyDown', key: 'Return' },
-    { type: 'rawKeyDown', windowsVirtualKeyCode: 13 }, { type: 'char', text: '\r' }, { type: 'keyDown', key: 'enter' }];
+    { type: 'rawKeyDown', windowsVirtualKeyCode: 13 }, { type: 'char', text: '\r' }, { type: 'keyDown', key: 'enter' },
+    { type: 'rawKeyDown', key: 'a', commands: ['insertNewline'] }, { type: 'keyDown', key: ' ' }, { type: 'keyDown', code: 'Space' },
+    { type: 'keyDown', key: 'Spacebar' }, { type: 'char', text: ' ' }, { type: 'rawKeyDown', windowsVirtualKeyCode: 32 }];
   for (const e of enters) {
     await assert.rejects(conn.send('Input.dispatchKeyEvent', e), /allowlist/);
     await assert.rejects(conn.key(e), /allowlist/);
