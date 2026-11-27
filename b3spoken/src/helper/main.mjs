@@ -649,9 +649,10 @@ export function createApp(
   // person's own Chrome and stops before Submit; there is no submit here. Nothing in this block logs: an answer,
   // a draft, a question or a `why` can ride in a session's state or in an error from the browser.
   let session = null,
-    closing = false; // a cancel is still closing the browser: that session still counts
+    starting = null, // the session's start(): it settles only once any browser it was waiting on is dealt with
+    closing = null; // one shared promise while a cancel is still disposing of the browser: that session still counts
   const ENDED_APPLY = new Set(["done", "failed", "cancelled"]);
-  const applyLive = () => closing || (!!session && !ENDED_APPLY.has(session.state().state));
+  const applyLive = () => !!closing || (!!session && !ENDED_APPLY.has(session.state().state));
   // The tailored files for a job, or null when there are none for the CURRENT library (a moved stamp is "none",
   // not an error, so the session makes them again).
   function applyPaths(id) {
@@ -695,7 +696,7 @@ export function createApp(
           ask: (prompt) => (deps.ask || ask)(settings.ai, prompt),
         }),
     });
-    session.start().catch(() => {}); // start() never rejects; this keeps it that way
+    starting = session.start().catch(() => {}); // start() never rejects; this keeps it that way
     return session.state();
   }
   async function applyContinue() {
@@ -716,13 +717,16 @@ export function createApp(
   async function applyCancel() {
     if (!session) return { state: "idle", jobId: null };
     const s = session;
-    closing = true; // cancel() marks the session cancelled before it has finished closing Chrome
-    try {
-      await s.cancel();
-    } finally {
-      closing = false;
-      if (session === s) session = null;
-    }
+    // cancel() marks the session cancelled before it has finished closing Chrome, and returns at once while Chrome
+    // is still starting (start() closes it later). So the session is closed only when both have settled, and every
+    // cancel in the meantime waits on the same promise.
+    closing ??= Promise.all([s.cancel(), starting])
+      .catch(() => {})
+      .finally(() => {
+        closing = null;
+        if (session === s) session = null;
+      });
+    await closing;
     return { state: "idle", jobId: null };
   }
   const applyState = () => (session ? session.state() : { state: "idle", jobId: null });
