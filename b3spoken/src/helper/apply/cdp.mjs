@@ -11,7 +11,7 @@
 //    breaks in it are text, not keystrokes.
 //  - Page.navigate takes only http: and https: URLs, checked in send().
 // METHODS stays the plain allowlist; the refusals live in send(). Nothing here logs or returns a value typed into
-// a page. Transport is Node 22's global WebSocket; the pipe transport arrives behind this same interface.
+// a page. Transport is Node 22's global WebSocket (connect) or any {send, close, onmessage, onclose} object (connectTransport, used for the debugging pipe).
 //
 // WARNING for whoever edits this next: this file can never spell the forbidden page-script method names, not even
 // in a comment, because the static pin in test/apply-cdp.test.mjs scans every file in this directory for them.
@@ -65,14 +65,33 @@ export async function connect({ port, host = '127.0.0.1', timeoutMs = 10000, req
     ws.addEventListener('error', () => { clearTimeout(timer); reject(new Error('could not open the browser debugging socket')); }, { once: true });
   });
 
+  // The WebSocket is one transport; the browser's debugging pipe (chrome.mjs) is the other. Both feed the same
+  // connection below, so the allowlist and the refusals cannot differ between them.
+  const t = {
+    onmessage: null, onclose: null,
+    send: text => ws.send(text),
+    close: () => new Promise(resolve => {
+      const timer = setTimeout(resolve, 2000);
+      ws.addEventListener('close', () => { clearTimeout(timer); resolve(); }, { once: true });
+      ws.close();
+    }),
+  };
+  ws.addEventListener('message', ev => t.onmessage?.(String(ev.data)));
+  ws.addEventListener('close', () => t.onclose?.());
+  return connectTransport(t, { requestTimeoutMs });
+}
+
+// A transport is { send(text), close() -> Promise, onmessage, onclose }: the owner assigns the two handlers
+// (this function does), and calls them with one whole JSON message and with no argument.
+export function connectTransport(t, { requestTimeoutMs = 15000 } = {}) {
   let nextId = 1, closed = false, sessionId;
   const pending = new Map();
   const listeners = new Map();
   const failAll = err => { for (const p of pending.values()) { clearTimeout(p.timer); p.reject(err); } pending.clear(); };
 
-  ws.addEventListener('message', ev => {
+  t.onmessage = data => {
     let msg;
-    try { msg = JSON.parse(String(ev.data)); } catch { return; }
+    try { msg = JSON.parse(String(data)); } catch { return; }
     if (msg.id !== undefined) {
       const p = pending.get(msg.id);
       if (!p) return;
@@ -84,8 +103,8 @@ export async function connect({ port, host = '127.0.0.1', timeoutMs = 10000, req
       if (msg.sessionId !== undefined && msg.sessionId !== sessionId) return; // another target's event
       for (const fn of [...(listeners.get(msg.method) ?? [])]) { try { fn(msg.params ?? {}); } catch { /* a handler's bug must not take the process down */ } }
     }
-  });
-  ws.addEventListener('close', () => { closed = true; failAll(new Error('browser debugging socket closed')); });
+  };
+  t.onclose = () => { closed = true; failAll(new Error('browser debugging socket closed')); };
 
   // PRIVATE sender: allowlist only. Not reachable from outside this closure, so the refusals in send() cannot be
   // skipped by calling it, and click()/type()/key() are the only paths to the inputs send() refuses.
@@ -100,7 +119,7 @@ export async function connect({ port, host = '127.0.0.1', timeoutMs = 10000, req
       const timer = setTimeout(() => { pending.delete(id); reject(new Error(`browser did not answer ${method} in time`)); }, requestTimeoutMs);
       timer.unref?.();
       pending.set(id, { resolve, reject, timer });
-      try { ws.send(JSON.stringify(msg)); } catch { pending.delete(id); clearTimeout(timer); reject(new Error('could not write to the browser debugging socket')); }
+      try { t.send(JSON.stringify(msg)); } catch { pending.delete(id); clearTimeout(timer); reject(new Error('could not write to the browser debugging socket')); }
     });
   };
 
@@ -145,11 +164,7 @@ export async function connect({ port, host = '127.0.0.1', timeoutMs = 10000, req
     },
     async close() {
       if (closed) return;
-      await new Promise(resolve => {
-        const timer = setTimeout(resolve, 2000);
-        ws.addEventListener('close', () => { clearTimeout(timer); resolve(); }, { once: true });
-        ws.close();
-      });
+      await t.close();
     },
     // The one mouse path. The element is derived HERE from the node; a caller cannot vouch for a different one.
     async click(nodeId) {

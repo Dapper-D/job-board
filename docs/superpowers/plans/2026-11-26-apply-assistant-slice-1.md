@@ -291,4 +291,5 @@
 ## Needs a Windows run before this slice is done
 
 - The `--remote-debugging-pipe` handshake from the built `B3spoken.exe` (Task 6). If it fails, the port fallback ships and the design's stated residual risk applies.
+- Task 6 pipe details, same run: Chrome's pipe messages end with a NUL byte (the plan said newline; the reader accepts both, the writer sends NUL), and the extra inherited descriptors 3 and 4 from a Node SEA exe on Windows. Check `startChrome(...).transport` is `"pipe"` there, or `"port"` if the fallback was taken.
 - One real application on a Greenhouse or Ashby posting, filled and read but not submitted, to confirm the five boards' forms match the fixtures.
