@@ -408,5 +408,8 @@ test('the board is told which jobs Apply can drive, by the same test the apply r
     assert.equal(by[ok.id], true);
     assert.equal(by[wd.id], false);
     assert.equal(by[embedded.id], false);
+    const pj = async u => (await (await fetch(`http://127.0.0.1:${port}/api/paste`, { method: 'POST', headers: { 'x-b3spoken-token': 'tok' }, body: JSON.stringify({ url: u }) })).json());
+    const pasted = await pj(ok.url); // already in the list: the answer carries the job
+    assert.equal(pasted.job?.canApply, true);
   } finally { await srv.close(); }
 });

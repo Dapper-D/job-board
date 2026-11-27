@@ -43,7 +43,7 @@ const spec = [{ tag: 'iframe', src: 'https://www.google.com/recaptcha/api2/ancho
   ...FIX.map(n => ({ tag: n.tag, type: n.tag === 'input' ? n.type : '', id: n.id ?? '', name: n.name ?? '', automationId: n.automationId ?? '', label: n.label ?? '', autocomplete: n.autocomplete ?? '', required: !!n.required, maxlength: n.maxlength ?? null }))];
 const { api, script } = fakePage(spec);
 const fake = await startFakeCdp(script); api.fake = fake;
-const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => ({}), allowOfflinePrep: true, cdp: async () => ({ conn: await connect({ port: fake.port }), kill() {} }) } });
+const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => ({}), ask: async () => 'I like building small reliable services.', allowOfflinePrep: true, cdp: async () => ({ conn: await connect({ port: fake.port }), kill() {} }) } });
 app.uploadResume({ filename: 'r.docx', dataBase64: readFileSync(new URL('../test/fixtures/resume/sample-resume.docx', import.meta.url)).toString('base64') });
 app.saveProfile({ targetRoles: ['Software Developer'], province: 'BC', done: true });
 await app.refresh();
@@ -101,6 +101,9 @@ try {
   ok(/Written by you|Your saved answer/.test(text) && /Your file/.test(text), 'says where each one came from');
   ok(await panel.locator('.ap-flagged li').count() >= 1, 'lists what was left for the person, with the reason');
   { const t = await panel.locator('.ap-flagged li').first().innerText(); console.log('     flagged:', JSON.stringify(t)); ok(t.split('\n').length >= 2 && t.length > 20, 'a flagged box carries its why'); }
+  console.log('     sources:', await panel.locator('.ap-src').allInnerTexts());
+  ok(/Drafted for you/.test(text), 'a drafted answer is labelled "Drafted for you"');
+  ok(/left \d+ for you/.test(text), 'the opening note counts what is left for you');
   ok(await panel.getByText('Did you submit it?').count() === 1, 'asks "Did you submit it?"');
   ok(await page.getByRole('button', { name: /^submit$/i }).count() === 0, 'there is no Submit button on the board');
   ok(await page.evaluate(() => document.activeElement?.closest('.applypanel') !== null), 'keyboard focus is inside the panel');
@@ -113,6 +116,8 @@ try {
   await panel.getByRole('button', { name: 'Yes, I submitted it' }).click();
   for (let i = 0; i < 50 && (await trackerOf())[a.id]?.status !== 'applied'; i++) await wait(100);
   ok((await trackerOf())[a.id]?.status === 'applied', '"Yes" marks the job applied');
+  ok(!!(await trackerOf())[a.id]?.followUp, 'and keeps the follow-up date a week out');
+  ok(requests.filter(r => r === 'PUT /api/tracker/' + encodeURIComponent(a.id)).length === 1, 'with exactly one tracker save');
   ok(requests.some(r => r === 'PUT /api/tracker/' + encodeURIComponent(a.id)), 'through the existing tracker route');
   for (let i = 0; i < 50 && (await app.status()).apply.state !== 'done'; i++) await wait(100);
   ok((await app.status()).apply.state === 'done', 'and the session is released');
