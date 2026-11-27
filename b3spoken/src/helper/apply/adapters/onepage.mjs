@@ -15,8 +15,8 @@
 // why is one of: attestation | combobox | no-answer | draftable | parametrized | factual | unmatched.
 // Attestations are never filled, by any path: matchField refuses them and next() checks again before filling.
 import { matchField, FLOOR, isAttestation } from '../fields.mjs';
-import { valueFor } from '../answers.mjs';
-import { classify } from '../bank.mjs';
+import { valueFor } from '../keys.mjs';
+import { classify } from '../vocab.mjs';
 
 export const hosts = Object.freeze(['greenhouse.io', 'ashbyhq.com', 'lever.co', 'smartrecruiters.com', 'workable.com']);
 const SOURCES = Object.freeze(['greenhouse', 'ashby', 'lever', 'smartrecruiters', 'workable']);
@@ -29,7 +29,10 @@ export const map = Object.freeze({
 });
 
 export const hostOf = url => { try { const u = new URL(String(url)); return u.protocol === 'https:' ? u.hostname.toLowerCase() : null; } catch { return null; } };
-export const onBoard = host => !!host && hosts.some(h => host === h || host.endsWith(`.${h}`));
+// The hosts that serve a posting or its form, not the whole registrable domain: www.lever.co/pricing is a
+// marketing page, and /apply appended to it is a URL the session would then try to open.
+const BOARD_HOST = /^(?:(?:job-)?boards(?:\.eu)?\.greenhouse\.io|jobs\.ashbyhq\.com|jobs(?:\.eu)?\.lever\.co|jobs\.smartrecruiters\.com|apply\.workable\.com)$/;
+export const onBoard = host => !!host && BOARD_HOST.test(host);
 
 // The session reaches the form BY URL. The no-submit guard treats a bare "Apply" as a submit control, so a
 // job-page "Apply" button can never be clicked. Returns null when the posting is not on a board host (a company
@@ -39,6 +42,8 @@ export function startUrl(job) {
   if (!onBoard(host)) return null;
   const u = new URL(job.url);
   u.hash = '';
+  u.username = '';
+  u.password = '';
   const path = u.pathname.replace(/\/+$/, '');
   if (host.endsWith('greenhouse.io')) { u.hash = 'app'; return u.toString(); }       // the form is inline on the job page
   if (host.endsWith('ashbyhq.com')) u.pathname = /\/application$/.test(path) ? path : `${path}/application`;
@@ -88,6 +93,8 @@ export function next(snapshot, state = {}) {
 
   const filled = new Set(Array.isArray(state?.filled) ? state.filled : []);
   const nodes = nodesOf(snapshot).filter(n => n.selector && ['input', 'textarea', 'select'].includes(tag(n)) && type(n) !== 'hidden');
+  // A page that has not loaded (or a failed capture) has no form. That is not a finished form: say so.
+  if (!nodes.length) return { action: 'blocked', kind: 'empty' };
 
   const resume = nodes.find(isResume);
   if (resume && !filled.has(resume.selector)) return { action: 'upload', selector: resume.selector };
@@ -110,13 +117,22 @@ export function next(snapshot, state = {}) {
   return { action: 'done', needsPerson: left };
 }
 
+// Factual questions may be filled, but only from a key that answers them. A factual label matched to any other
+// key (an id or autocomplete saying "email" on a "do you know anyone who works here?" box) is the person's.
+const FACTUAL_KEYS = new Set(['payTarget', 'payFloor', 'noticePeriod', 'earliestStart', 'willRelocate']);
+// react-select renders its input with an id like react-select-3-input; a second line behind `role`.
+const REACT_SELECT = /^react-select-/i;
+
 // null means "fillable from the answer store". Anything else is why the person must act.
 function reason(n) {
-  if (isAttestation(n)) return 'attestation';
+  const kind = n.label ? classify(n.label) : 'draftable';
+  if (kind === 'attestation' || isAttestation(n)) return 'attestation';
   if (tag(n) !== 'input' || !TEXTY.has(type(n))) return soft(n);
-  if (isCombobox(n)) return 'combobox';
+  if (isCombobox(n) || REACT_SELECT.test(String(n.id ?? ''))) return 'combobox';
   const m = matchField(n, { map });
-  return m && m.confidence >= FLOOR ? null : soft(n);
+  if (!m || m.confidence < FLOOR) return soft(n);
+  if (kind === 'factual' && !FACTUAL_KEYS.has(m.key)) return 'factual';
+  return null;
 }
 const soft = n => {
   const c = n.label ? classify(n.label) : 'draftable';

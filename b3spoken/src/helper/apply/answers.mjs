@@ -11,25 +11,8 @@
 import { join } from 'node:path';
 import { ensureDir, readJson, writeJson } from '../paths.mjs';
 
-export const KEYS = Object.freeze([
-  'firstName', 'lastName', 'email', 'phone', 'addressLine', 'city', 'province', 'postalCode', 'country',
-  'linkedin', 'github', 'portfolio', 'noticePeriod', 'earliestStart', 'payFloor', 'payTarget', 'heardAbout', 'willRelocate',
-]);
-
-// Keys a form may ASK for but that are never stored: storing a full name beside its parts is how the two drift.
-// matchField may return one; writeAnswer refuses it (it is not in KEYS).
-export const DERIVED = Object.freeze({ fullName: Object.freeze(['firstName', 'lastName']) });
-
-// The text to type for `key`, from answers.fields ({key: {value}}): a stored value directly, or a derived one
-// composed from its parts joined by a single space. null when anything needed is missing.
-export function valueFor(fields, key) {
-  const get = k => { const v = fields && Object.hasOwn(fields, k) ? fields[k]?.value : undefined; return typeof v === 'string' && v.trim() ? v.trim() : null; };
-  if (Object.hasOwn(DERIVED, key)) {
-    const parts = DERIVED[key].map(get);
-    return parts.every(Boolean) ? parts.join(' ') : null;
-  }
-  return KEYS.includes(key) ? get(key) : null;
-}
+import { KEYS, DERIVED, valueFor } from './keys.mjs';
+export { KEYS, DERIVED, valueFor };
 
 export const NEVER_STORED = Object.freeze([
   'workAuth', 'sponsorship', 'criminalRecord', 'visa', 'references', 'nonCompete', 'reasonForLeaving',
