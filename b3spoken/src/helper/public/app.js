@@ -558,12 +558,13 @@ const APPLY_SOURCE = {
 
 async function startApply(j, li, link) {
   li.querySelector(".apply-err")?.remove();
-  applyOpener = link;
-  applyMarked = applyNotYet = "";
   try {
     const s = await api(`/api/jobs/${encodeURIComponent(j.id)}/apply`, {
       method: "POST",
     });
+    // Only now: a refused start (another job is live) must not touch that session's panel state.
+    applyOpener = link;
+    applyMarked = applyNotYet = "";
     applySeen = { ...s, jobId: j.id };
     drawApply(true);
     watchApply();
@@ -596,7 +597,10 @@ const applyButton = (act, label, go, cls) => {
     try {
       await go();
     } catch (e) {
-      applyBox.append(el("p", "problems", e.message));
+      applyBox.querySelector(".ap-err")?.remove();
+      const p = el("p", "problems ap-err", e.message);
+      p.setAttribute("role", "alert");
+      applyBox.append(p);
     }
     busy = false;
     b.removeAttribute("aria-busy");
@@ -611,20 +615,28 @@ const applyPost = async (path, body) => {
 
 // Reaching review is not evidence anything was submitted: only the person's own answer marks the job.
 async function markApplied(jobId) {
-  await api(`/api/tracker/${encodeURIComponent(jobId)}`, {
-    method: "PUT",
-    body: JSON.stringify({ status: "applied" }),
-  });
-  applyMarked = jobId;
   const li = [...document.querySelectorAll("li.job")].find((x) => x.dataset.job === jobId);
   const sel = li?.querySelector(".track select");
   if (sel) {
+    // The card's own save does the one PUT (and so the follow-up date it keeps): badge, counts, leaving this tab.
     sel.value = "applied";
-    sel.dispatchEvent(new Event("change")); // the card's own save: badge, counts, and leaving this tab
+    sel.dispatchEvent(new Event("change"));
+    // The save is async and reports its own failure nowhere; wait for the tracker to say so before releasing.
+    for (let i = 0; i < 25; i++) {
+      await new Promise((r) => setTimeout(r, 200));
+      const t = await api("/api/tracker");
+      if (t.entries?.[jobId]?.status === "applied") break;
+      if (i === 24) throw new Error("The job was not marked as applied. Try again.");
+    }
   } else {
+    await api(`/api/tracker/${encodeURIComponent(jobId)}`, {
+      method: "PUT",
+      body: JSON.stringify({ status: "applied" }),
+    });
     loadCounts();
     loadDue();
   }
+  applyMarked = jobId;
   await applyPost("/api/apply/continue");
 }
 
@@ -672,7 +684,7 @@ function drawApply(focus) {
       el(
         "p",
         "ap-note",
-        "The form is open in your Chrome window. B3spoken has filled what it could and has not sent anything, and it can't. Check each box below against the form, fix anything in Chrome, and press Submit there yourself.",
+        `The form is open in your Chrome window. B3spoken filled ${a.filled?.length || 0} ${a.filled?.length === 1 ? "box" : "boxes"} and left ${a.flagged?.length || 0} for you. It has not sent anything, and it can't. Check each box below against the form, fix anything in Chrome, and press Submit there yourself.`,
       ),
     );
     const ask = el("p", "ap-ask", "Did you submit it?");
