@@ -13,8 +13,11 @@
 //
 // `why` is fixed text. It never echoes the URL: it came from a page, and nothing logs a URL that came from a page.
 //
-// Known limit: this reads the name in the URL. A public name whose DNS answer is a private address is not caught
-// here; Chrome does the lookup. Task 8 should not rely on this alone for that case.
+// Known limit, NOT accepted: this reads the name in the URL. A public name that resolves to a private address
+// (127.0.0.1.nip.io, localtest.me) passes every string rule here and could point Chrome at the board's own UI and
+// its API token. That cannot be solved in this module. Task 8 OWNS the defence: on every navigation response it
+// must check the resolved remoteIPAddress against the blocked-address predicate and end the session when it is
+// private or loopback.
 //
 // The blocked-address check below is a COPY of isBlockedIp in the scan side's HTTP module (this tree must not import that
 // module). test/apply-allowed.test.mjs asserts the two agree over a fixture list. Change one, change both.
@@ -50,17 +53,26 @@ export function isBlockedIp(ip) {
   return true;
 }
 
-// ---- known hiring systems: registrable domains ----
+// ---- known hiring systems ----
 // Mirrors the systems the scan side knows (src/scan/sources) and the ATS pattern in src/helper/contacts.mjs.
-// Deliberately NOT here: google.com, apple.com, amazon.jobs and the job aggregators; those are not shared hiring
-// systems, and an employer on them is covered by the posting's own domain or an adapter's hosts.
+// Deliberately NOT here: google.com, apple.com, amazon.jobs and the job aggregators (not shared hiring systems), nor
+// whole corporate or product domains (workday.com, ukg.com, jazz.co, neogov.com, bare oraclecloud.com / rippling.com).
+// Two kinds of entry:
+//  - HIRING_SYSTEMS: registrable domains that exist to host tenants' career pages, allowed whole.
+//  - HIRING_HOSTS: the ATS host SHAPE on a bigger domain. Only a host matching the pattern is allowed, not the domain.
 export const HIRING_SYSTEMS = Object.freeze([
-  'greenhouse.io', 'lever.co', 'ashbyhq.com', 'myworkdayjobs.com', 'myworkdaysite.com', 'workday.com', 'smartrecruiters.com',
-  'workable.com', 'apply.workable.com', 'bamboohr.com', 'breezy.hr', 'pinpointhq.com', 'teamtailor.com', 'oraclecloud.com',
-  'eightfold.ai', 'icims.com', 'successfactors.com', 'successfactors.eu', 'sapsf.com', 'sapsf.eu', 'taleo.net',
-  'jobvite.com', 'rippling.com', 'rippling-ats.com', 'phenompeople.com', 'avature.net', 'recruitee.com', 'personio.com',
-  'personio.de', 'jazz.co', 'applytojob.com', 'ultipro.com', 'ukg.com', 'csod.com', 'pageuppeople.com', 'jibeapply.com',
-  'governmentjobs.com', 'neogov.com',
+  'greenhouse.io', 'lever.co', 'ashbyhq.com', 'myworkdayjobs.com', 'myworkdaysite.com', 'smartrecruiters.com',
+  'workable.com', 'bamboohr.com', 'breezy.hr', 'pinpointhq.com', 'teamtailor.com', 'eightfold.ai', 'icims.com',
+  'sapsf.com', 'sapsf.eu', 'taleo.net', 'jobvite.com', 'rippling-ats.com', 'phenompeople.com', 'avature.net',
+  'recruitee.com', 'applytojob.com', 'pageuppeople.com', 'jibeapply.com', 'governmentjobs.com',
+]);
+export const HIRING_HOSTS = Object.freeze([
+  /^[a-z0-9-]+\.fa\.(?:[a-z0-9-]+\.)*oraclecloud\.com$/,        // Oracle Recruiting Cloud: <tenant>.fa.<region>.oraclecloud.com, never object storage
+  /^ats\.rippling\.com$/,
+  /^recruiting\d*\.ultipro\.com$/,
+  /^[a-z0-9-]+\.csod\.com$/,                                       // Cornerstone career sites are one label per tenant
+  /^[a-z0-9-]+\.jobs\.personio\.(?:com|de)$/,
+  /^(?:career|jobs)\d*\.successfactors\.(?:com|eu)$/,
 ]);
 
 // ---- registrable domains ----
@@ -73,7 +85,8 @@ const SHARED_HOSTING = new Set([
   'blogspot.com', 'wordpress.com', 'azurewebsites.net', 'azurestaticapps.net', 'cloudfront.net', 'amazonaws.com', 's3.amazonaws.com',
   'appspot.com', 'onrender.com', 'fly.dev', 'glitch.me', 'repl.co', 'replit.app', 'wixsite.com', 'weebly.com', 'webflow.io',
   'carrd.co', 'notion.site', 'ngrok.io', 'ngrok-free.app', 'trycloudflare.com', 'myshopify.com', 'bubbleapps.io', 'surge.sh',
-  'framer.website', 'framer.app', 'ghost.io', 'my.canva.site', 'typedream.app', 'super.site', 'bitbucket.io', 'gitbook.io',
+  'framer.website', 'framer.app', 'eu.org', 'pythonanywhere.com', 'eu.pythonanywhere.com', 'compute.amazonaws.com', 'compute-1.amazonaws.com',
+  'blob.core.windows.net', 'storage.googleapis.com', 'cloudfunctions.net', 'run.app', 'r2.dev', 'elasticbeanstalk.com', 'digitaloceanspaces.com', 'now.sh', 'ghost.io', 'my.canva.site', 'typedream.app', 'super.site', 'bitbucket.io', 'gitbook.io',
 ]);
 const COUNTRY_SECOND = new Set([
   'co.uk', 'org.uk', 'ac.uk', 'gov.uk', 'me.uk', 'ltd.uk', 'plc.uk', 'net.uk', 'sch.uk',
@@ -96,6 +109,21 @@ export function registrableDomain(host) {
     if (SHARED_HOSTING.has(tail(n)) || COUNTRY_SECOND.has(tail(n))) { suffixLen = n; break; }
   }
   if (suffixLen === 1 && labels.length >= 3 && GENERIC_SECOND.has(labels.at(-2)) && labels.at(-1).length === 2) suffixLen = 2;
+  // blogspot.com and its country twins (blogspot.co.uk, blogspot.de ...): every blog is its own site.
+  const bs = labels.lastIndexOf('blogspot');
+  if (bs >= 0 && labels.length - bs <= 3) suffixLen = Math.max(suffixLen, labels.length - bs);
+  // AWS: <name>.<region>.amazonaws.com and <bucket>.s3.<region>.amazonaws.com; the region (and s3) belong to the suffix.
+  if (tail(2) === 'amazonaws.com') {
+    const r = labels.findIndex(l => /^[a-z]{2}(?:-gov|-iso[a-z]?)?-[a-z]+-\d$/.test(l));
+    if (r >= 0) suffixLen = Math.max(suffixLen, labels.length - (/^s3(?:-website)?$|^dualstack$/.test(labels[r - 1] ?? '') ? r - 1 : r));
+  }
+  // US locality and school names: a.k12.ma.us, a.pvt.k12.ma.us, town.ma.us. Any x.<state>.us is treated as a suffix.
+  if (labels.at(-1) === 'us' && labels.length >= 3 && labels.at(-2).length === 2) {
+    suffixLen = Math.max(suffixLen, 2);
+    const k = labels.length - 3;
+    if (['k12', 'cc', 'lib', 'tec', 'pvt', 'chtr', 'paroch', 'mus'].includes(labels[k])) suffixLen = Math.max(suffixLen, 3);
+    if (labels[k] === 'k12' && ['pvt', 'chtr', 'paroch'].includes(labels[k - 1])) suffixLen = Math.max(suffixLen, 4);
+  }
   if (labels.length <= suffixLen) return null;
   return labels.slice(-(suffixLen + 1)).join('.');
 }
@@ -123,7 +151,7 @@ function parseWeb(raw) {
   const labels = host.split('.');
   const tld = labels.at(-1);
   if (labels.length < 2) return refuse('internal or single-label host name');
-  if (INTERNAL_TLDS.has(tld) || (labels.length >= 2 && labels.at(-2) === 'home' && tld === 'arpa')) return refuse('internal or reserved host name');
+  if (INTERNAL_TLDS.has(tld)) return refuse('internal or reserved host name');
   if (/^[0-9]+$/.test(tld) || /^0x[0-9a-f]*$/.test(tld)) return refuse('malformed host name');
   return { host };
 }
@@ -138,6 +166,8 @@ const domainOfHostEntry = h => {
   const bare = h.replace(/^\*\./, '');
   return domainOf(/^[a-z][a-z0-9+.-]*:\/\//i.test(bare) ? bare : `https://${bare}/`);
 };
+
+const KNOWN_DOMAINS = new Set(HIRING_SYSTEMS.map(h => domainOfHostEntry(h)));
 
 /**
  * @param {string} url  the destination (top document or subframe)
@@ -154,8 +184,8 @@ export function allowedNavigation(url, ctx) {
   if (!destDomain) return refuse('host is a public suffix, not a site');
   const postingDomain = domainOf(posting);
   if (!postingDomain) return refuse('the posting address is not a usable web address');
-  const allow = new Set([postingDomain, ...HIRING_SYSTEMS.map(domainOfHostEntry), ...adapterHosts.map(domainOfHostEntry)]);
-  if (allow.has(destDomain)) return true;
+  if (destDomain === postingDomain || KNOWN_DOMAINS.has(destDomain) || HIRING_HOSTS.some(re => re.test(dest.host))) return true;
+  if (adapterHosts.some(h => domainOfHostEntry(h) === destDomain)) return true;
   if (!frame && hops === 1) return true; // the one recorded hop from the posting
   return refuse(frame ? 'subframe is outside the allowed sites' : hops >= 2 ? 'second redirect leads outside the allowed sites' : 'outside the allowed sites');
 }
