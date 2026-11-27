@@ -21,7 +21,10 @@ const PARAM = /\bhow (?:many|much|long)\b|\brate (?:your|yourself)\b|\bscale of\
 // A question for a fact the app may already hold (answers.json) or must ask the person: there is no resume
 // evidence to check an invented start date or salary against, so these are never drafted. The caller fills them
 // from the answer store when a key exists and pauses otherwise.
-const FACTUAL = /\b(?:salary|compensation|pay|wage|rate)\s+(?:expectations?|requirements?|range|target)|\b(?:expected|desired|target|minimum)\s+(?:salary|compensation|pay|wage|rate)|\bwhen (?:can|could|are) you (?:start|begin|join|available)|\bstart date\b|\b(?:earliest|available) (?:start|to start)|\bavailab(?:le|ility)\b|\bnotice period\b|\brelocat\w*|\bon-?site\b|\bin[- ]?(?:the )?office\b|\bhybrid\b|\bcommut\w*|\b(?:previously|formerly) (?:worked|employed)|\bworked (?:for|at|with) us\b|\bformer employee\b|\bcurrent employee\b|\brelatives?\b|\bfamily members?\b|\brelated to\b|\bemployed by\b|\baccommodations?\b|\bdriver'?s?'? ?licen[cs]e\b|\bdriving licen[cs]e\b|\bvalid licen[cs]e\b|\bown (?:a )?(?:car|vehicle)\b/;
+const FACTUAL_HARD = /\b(?:salary|compensation|pay|wage|rate)\s+(?:expectations?|requirements?|range|target)|\b(?:expected|desired|target|minimum)\s+(?:salary|compensation|pay|wage|rate)|\bsalary\b|\bhourly\b|^\s*(?:compensation|pay|rate)\s*[?:]?\s*$|\bwhen (?:can|could|are) you (?:start|begin|join|available)|\bhow soon (?:can|could) you\b|\bstart date\b|\b(?:earliest|available) (?:start|to start)\b|\bnotice period\b|\b(?:previously|formerly) (?:worked|employed)|\bworked (?:for|at|with) us\b|\bformer employee\b|\bcurrent employee\b|\brelatives?\b|\bfamily members?\b|\bknow anyone\b|\banyone (?:who )?(?:works?|working|employed)\b|\bemployed by\b|\bdriver'?s?'? ?licen[cs]e\b|\bdriving licen[cs]e\b|\bvalid licen[cs]e\b|\bvehicle\b|\bown (?:a )?car\b|\b(?:able|willing|ready) to travel\b|\btravel (?:required|requirement|percentage)|\brelocat\w*/;
+// Words that also turn up in ordinary behavioural prose ("improved site availability"): a prose cue beats these only.
+const FACTUAL_SOFT = /\bavailab(?:le|ility)\b|\bon-?site\b|\bin[- ]?(?:the )?office\b|\bhybrid\b|\bcommut\w*|\baccommodations?\b|\brelated to\b/;
+const PROSE_CUE = /^\s*(?:please\s+|can you\s+|could you\s+)?(?:describe|tell us|tell me|explain|why|what (?:interests|excites|motivates|attracts|draws)|share|give (?:us )?an example|walk us|talk about|discuss)\b/;
 
 // Order matters. "attestation" first and always: an attestation worded like a number or a fact question ("how
 // many years have you been authorized to work", "are you 18 or older") is still an attestation. The vocabulary is
@@ -30,7 +33,7 @@ export function classify(question) {
   const q = String(question ?? '');
   if (isAttestation({ label: q })) return 'attestation';
   const f = fold(q).replace(/[\u2019]/g, "'");
-  if (FACTUAL.test(f)) return 'factual';
+  if (FACTUAL_HARD.test(f) || (FACTUAL_SOFT.test(f) && !PROSE_CUE.test(f))) return 'factual';
   if (PARAM.test(f)) return 'parametrized';
   return 'draftable';
 }
@@ -97,7 +100,7 @@ export function lookup(dir, question) {
 
 // Placeholder shapes: [x], {{x}}, <x>, (your name), ___, $NAME, ${x}, TODO/TBD/lorem/XXX.
 const PLACEHOLDER = /\[[^\]\n]{1,80}\]|\{\{[^}\n]*\}\}|<[A-Za-z][^>\n]{0,60}>|\((?:your|insert|enter|company|employer|name|date|position|role)\b[^)\n]*\)|_{3,}|\$\{[^}\n]*\}|\bTODO\b|\bTBD\b|\blorem ipsum\b|\bX{3,}\b/i;
-const DOLLAR_NAME = /\$[A-Z][A-Z_]+\b/;
+const DOLLAR_NAME = /\$[A-Z][A-Z_]+\b|__[A-Za-z]\w*__|%[A-Za-z_]{2,}%/;
 
 // Only what the person's own resume supports counts: a flagged (unverified) entry or bullet is not evidence.
 function libraryText(lib) {
@@ -149,12 +152,14 @@ function durationClaims(text) {
   }
   return out;
 }
+// A role or filler word is not a skill: "expert developer" must not be backed by a library that says "developer".
+const GENERIC = new Set(['developer', 'developers', 'engineer', 'engineers', 'software', 'skills', 'skill', 'experience', 'professional', 'specialist', 'programmer', 'programming', 'technical', 'technology', 'technologies', 'tech', 'it', 'computer', 'science', 'solutions', 'systems', 'applications', 'application']);
 const PROFICIENCY = /\b(?:expert(?:ise)?|proficien(?:t|cy)|fluen(?:t|cy)|mastery|extensive experience)\b/g;
 function proficiencyClaims(text) {
   const out = [];
   for (const seg of sentences(text)) {
     const s = fold(seg).replace(/[’']/g, '');
-    for (const m of s.matchAll(PROFICIENCY)) out.push(subjectOf('', s.slice(m.index + m[0].length)).slice(0, 2));
+    for (const m of s.matchAll(PROFICIENCY)) out.push(subjectOf('', s.slice(m.index + m[0].length)).slice(0, 2).filter(w => !GENERIC.has(w)));
   }
   return out;
 }
@@ -185,6 +190,16 @@ const OWN_VERB = /\b(?:built|build|created|developed|designed|wrote|made|enginee
 const SOLE_WORDS = /\b(?:by me|by myself|my own|on my own|solely|single ?handed\w*|solo|alone|mine)\b/;
 const CO_AUTHOR = /\b(?:we|our|ours|us|jointly|joint|together|alongside|partners?|partnered|teammates?|colleagues?|classmates?|co ?(?:built|developed|created|authored|designed|wrote|founders?|authors?|owners?|led)|collaborat\w*|paired|pair programming|pairing|group project|team project|team effort|and i|and me|me and|(?:with|by|in) (?:a |an |my |our |the |another )?(?:partner|friend|friends|teammate|team|colleague|classmate|peer|developer|engineer|someone|group)|as (?:a|part of a) (?:team|group))\b/;
 const MY_THING = /\b(?:is|was) my\b|\bmy (?:own |personal |solo |side )?(?:project|app|application|tool|creation|product|site|website)\b/;
+// "with Jude": a capitalised word after "with" that is neither a known technology nor a word on the resume is a
+// person. Unknown technology names read as people here, which can let a sole claim through: the limit of this rule.
+const TECH = new Set(['next.js', 'nextjs', 'react', 'node.js', 'nodejs', 'python', 'java', 'javascript', 'typescript', 'postgresql', 'postgres', 'mysql', 'sqlite', 'prisma', 'docker', 'kubernetes', 'aws', 'azure', 'gcp', 'git', 'github', 'gitlab', 'tailwind', 'tailwindcss', 'django', 'flask', 'express', 'vue', 'angular', 'sql', 'html', 'css', 'rust', 'go', 'c#', 'c++', 'linux', 'openai', 'vercel', 'supabase', 'firebase', 'redis', 'mongodb', 'graphql', 'jest', 'playwright', 'selenium', 'stable', 'diffusion', 'pytorch', 'tensorflow', 'ai', 'api', 'apis', 'the', 'a', 'an', 'my', 'our']);
+const withPerson = (sentence, lib) => {
+  for (const m of String(sentence).matchAll(/\bwith\s+([A-Z][\w.+#'-]*)/g)) {
+    const w = m[1].replace(/['.]+$/, '').toLowerCase();
+    if (!TECH.has(w) && !hasName(lib, plain(w))) return true;
+  }
+  return false;
+};
 const projectName = heading => String(heading ?? '').split(/\s+[-–—|:]\s+|\s*[(|:]/)[0].trim();
 
 export function checkDraft(text, { library, employer, otherEmployers = [], maxlength } = {}) {
@@ -225,7 +240,7 @@ export function checkDraft(text, { library, employer, otherEmployers = [], maxle
     }
   }
   for (const subject of proficiencyClaims(draft)) {
-    if (!subject.length || !subject.some(w => hasName(lib, w))) {
+    if (!subject.length || !subject.every(w => hasName(lib, w))) {
       return { ok: false, why: `The draft claims expertise${subject.length ? ` in ${subject.join(' ')}` : ''} that the resume does not show.` };
     }
   }
@@ -239,7 +254,7 @@ export function checkDraft(text, { library, employer, otherEmployers = [], maxle
       if (!hasName(s, name)) continue;
       const rest = ` ${s} `.split(` ${name} `).join(' ');
       const claims = OWN_VERB.test(s) || SOLE_WORDS.test(s) || s.includes(`my ${name}`) || MY_THING.test(s);
-      if (claims && !CO_AUTHOR.test(rest)) {
+      if (claims && !CO_AUTHOR.test(rest) && !withPerson(sentence, lib)) {
         return { ok: false, why: `The draft says you alone built ${projectName(e.heading)}, which you built jointly.` };
       }
     }

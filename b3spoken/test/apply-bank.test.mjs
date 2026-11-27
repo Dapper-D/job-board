@@ -227,3 +227,41 @@ test('classify: factual questions are never drafted', () => {
   for (const q of ['Why do you want to work here?', 'Describe a time you handled conflict', 'Tell us about a project you are proud of']) assert.equal(classify(q), 'draftable', q);
   assert.throws(() => saveAnswer(tmp(), 'When can you start?', 'Monday'), /free-text/);
 });
+
+// ---- second review round ----
+test('proficiency: a generic role word does not back the claim', () => {
+  const dev = { ...library, summary: 'Software developer and engineer.' };
+  assert.ok(refused('Expert Rust developer.', { library: dev }));
+  assert.ok(refused('I am an expert developer.', { library: dev }));
+  assert.ok(refused('I am a proficient software engineer.', { library: dev }));
+  assert.ok(refused('I am an expert in Rust.', { library: dev }));
+  assert.ok(passes('Expert Python developer.', { library: dev }));
+});
+
+test('shared project: "with <Name>" is a co-author, "with <technology>" is not', () => {
+  assert.ok(passes('I built Under50 with Jude.'));
+  assert.ok(passes('I worked on Under50 with Jude.'));
+  assert.ok(passes('Built Under50 with Jude and Next.js.'));
+  assert.ok(refused('I built Under50 with Next.js.'));
+  assert.ok(refused('I built Under50 with PostgreSQL.'));
+  assert.ok(refused('I built Under50 with React and Prisma.'));
+});
+
+test('classify: a prose cue beats a soft factual word, not a hard one', () => {
+  for (const q of ['Describe a time you improved site availability.', 'Tell us about a hybrid team you worked in.', 'Please explain how you handled an on-site outage.'])
+    assert.equal(classify(q), 'draftable', q);
+  assert.equal(classify('What is your availability?'), 'factual');
+  assert.equal(classify('Describe your salary expectations.'), 'factual');
+});
+
+test('classify: pay, joining, travel, vehicle and knowing someone here are factual', () => {
+  for (const q of ['What is your hourly rate?', 'Salary?', 'Salary', 'Compensation:', 'How soon can you join?', 'Are you able to travel?',
+    'Are you willing to travel up to 25%?', 'Do you have a vehicle?', 'Do you know anyone who works here?', 'What salary are you looking for?'])
+    assert.equal(classify(q), 'factual', q);
+});
+
+test('placeholders: __NAME__ and %NAME%', () => {
+  assert.ok(refused('Dear __NAME__,'));
+  assert.ok(refused('Dear %NAME%,'));
+  assert.ok(passes('I cut load time by 40% and cost by 20%.'));
+});
