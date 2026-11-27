@@ -54,8 +54,8 @@ const answerOnPipe = child => child.stdio[3].on('data', d => {
   }
 });
 
-const fsFake = (files = {}) => ({
-  exists: p => p in files, readFile: p => { if (!(p in files)) throw new Error('nope'); return files[p]; },
+const fsFake = (files = {}, dangling = {}) => ({
+  exists: p => p in files, lexists: p => p in files || p in dangling, readFile: p => { if (!(p in files)) throw new Error('nope'); return files[p]; },
   ensureDir: d => d, remove: () => {},
 });
 const base = (o = {}) => ({ env: { B3SPOKEN_HOME: '/data' }, platform: 'linux', fs: fsFake({ '/usr/bin/google-chrome': '' }), handshakeMs: 80, portWaitMs: 150, ...o });
@@ -97,7 +97,7 @@ test('pipe first: answered handshake gives transport "pipe" on fds 3 and 4, own 
 
 test('silent pipe falls back to the port: normal path, transport "port", first process killed', async () => {
   const connected = [];
-  const spawn = fakeSpawner((child, n) => { if (n === 2) {/* port mode: Chrome writes DevToolsActivePort */} });
+  const spawn = fakeSpawner(() => {});
   const files = { '/usr/bin/google-chrome': '', [join(PROFILE, 'DevToolsActivePort')]: '45123\n/devtools/browser/abc' };
   const fakeConn = { send() {}, close: async () => {} };
   const chrome = await startChrome('/data', base({ spawn, fs: fsFake(files), connect: async o => { connected.push(o); return fakeConn; } }));
@@ -136,12 +136,59 @@ test('never answers on either transport: did not start', async () => {
 
 test('profile already in use: Chrome hands off and exits while the profile is locked', async () => {
   const spawn = fakeSpawner(c => setImmediate(() => c.emit('exit', 0, null)));
-  const files = { '/usr/bin/google-chrome': '', [join(PROFILE, 'SingletonLock')]: '' };
-  await assert.rejects(startChrome('/data', base({ spawn, fs: fsFake(files) })), e => e.code === 'profile-in-use' && /already/.test(e.message));
+  // A dangling symlink: exists() (follows links) says no, lexists() (lstat) says yes.
+  const dangling = { [join(PROFILE, 'SingletonLock')]: true };
+  await assert.rejects(startChrome('/data', base({ spawn, fs: fsFake({ '/usr/bin/google-chrome': '' }, dangling) })), e => e.code === 'profile-in-use' && /already/.test(e.message));
   assert.equal(spawn.calls.length, 1, 'does not retry on the port when the profile is in use');
 });
 
 test('messages never carry the profile path or a person name', async () => {
   const spawn = fakeSpawner(c => setImmediate(() => c.emit('exit', 1, null)));
   await assert.rejects(startChrome('/data/Jane Doe', base({ spawn, env: { B3SPOKEN_HOME: '/data/Jane Doe' } })), e => !/Jane|chrome-profile|\/data/.test(e.message));
+});
+
+// A fake Chrome on the pipe that answers each method from a script, so the shared guards can be driven over it.
+const scriptedPipe = (script, calls) => child => child.stdio[3].on('data', d => {
+  for (const m of String(d).split('\0').filter(Boolean)) {
+    const msg = JSON.parse(m); calls.push(msg.method);
+    const r = msg.method === 'Browser.getVersion' ? {} : (typeof script[msg.method] === 'function' ? script[msg.method](msg.params) : script[msg.method] ?? {});
+    child.stdio[4].write(JSON.stringify({ id: msg.id, result: r }) + '\0');
+  }
+});
+const withPipe = async (script, fn) => {
+  const calls = [];
+  const chrome = await startChrome('/data', base({ spawn: fakeSpawner(scriptedPipe(script, calls)) }));
+  try { assert.equal(chrome.transport, 'pipe'); await fn(chrome.conn, calls); } finally { chrome.kill(); }
+};
+const submitNode = {
+  'DOM.describeNode': { node: { nodeName: 'BUTTON', backendNodeId: 5, attributes: ['type', 'submit'] } },
+  'Accessibility.getFullAXTree': { nodes: [{ backendDOMNodeId: 5, name: { value: 'Submit application' } }] },
+  'DOM.getBoxModel': { model: { content: [0, 0, 10, 0, 10, 10, 0, 10] } },
+};
+
+test('pipe: the guards hold on this transport too', async () => withPipe(submitNode, async (conn, calls) => {
+  await assert.rejects(conn.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 1, y: 1 }), /allowlist/);
+  await assert.rejects(conn.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter' }), /allowlist/);
+  await assert.rejects(conn.key({ type: 'keyDown', key: ' ' }), /allowlist/);
+  for (const url of ['javascript:alert(1)', 'file:///etc/passwd', 'data:text/html,x']) await assert.rejects(conn.send('Page.navigate', { url }), /allowlist/);
+  await assert.rejects(conn.click(7), /no-submit guard/);
+  assert.ok(!calls.includes('Input.dispatchMouseEvent'), 'nothing reached the browser');
+  assert.ok(!calls.includes('Page.navigate'));
+}));
+
+test('pipe: a multibyte character split across two chunks arrives intact', async () => {
+  const name = 'Envoyer la candidature \u00e9\u4e2d\ud83d\ude00';
+  const script = { 'Accessibility.getFullAXTree': { nodes: [{ backendDOMNodeId: 1, name: { value: name } }] } };
+  const spawn = fakeSpawner(child => child.stdio[3].on('data', d => {
+    for (const m of String(d).split('\0').filter(Boolean)) {
+      const { id, method } = JSON.parse(m);
+      const out = Buffer.from(JSON.stringify({ id, result: script[method] ?? {} }) + '\0');
+      if (method !== 'Accessibility.getFullAXTree') { child.stdio[4].write(out); continue; }
+      const at = out.indexOf(Buffer.from('\u4e2d')) + 1; // inside the 3-byte character
+      child.stdio[4].write(out.subarray(0, at));
+      setImmediate(() => child.stdio[4].write(out.subarray(at)));
+    }
+  }));
+  const chrome = await startChrome('/data', base({ spawn }));
+  try { assert.deepEqual((await chrome.conn.send('Accessibility.getFullAXTree')).nodes[0].name.value, name); } finally { chrome.kill(); }
 });
