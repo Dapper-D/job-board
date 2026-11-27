@@ -9,6 +9,11 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { queryJobs, PROVINCES, VIEWS, viewCounts, DEFAULT_AGE_DAYS } from './jobs.mjs';
 
 import { readAsset } from './assets.mjs';
+import { adapterFor } from './apply/adapters/index.mjs';
+
+// Whether Apply can drive this job's form: the same test startApply makes, so the board never offers a button
+// the helper would answer with a 422.
+const canApply = j => { const a = adapterFor(j); return !!(a && a.startUrl?.(j)); };
 const page = f => readAsset(`src/helper/public/${f}`);
 const STATIC = { '/app.js': 'text/javascript; charset=utf-8', '/roles.js': 'text/javascript; charset=utf-8', '/app.css': 'text/css; charset=utf-8', '/setup.js': 'text/javascript; charset=utf-8' };
 const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/setup': 'setup.html' };
@@ -63,7 +68,7 @@ export function createServer(app, { token = randomBytes(24).toString('base64url'
         const p = Object.fromEntries(url.searchParams);
         const province = PROVINCES.includes(p.province) ? p.province : '';
         const page = queryJobs(app.jobs(), { q: String(p.q || '').slice(0, 200), province, remote: p.remote, source: p.source, maxAgeDays: Number(p.maxAgeDays) || DEFAULT_AGE_DAYS, offset: Math.max(0, Number(p.offset) || 0), limit: Math.max(1, Number(p.limit) || 50), sort: p.sort === 'date' ? 'date' : 'score', view: VIEWS.includes(p.view) ? p.view : '', minLabel: ['Good', 'Strong'].includes(p.minLabel) ? p.minLabel : '' });
-        return send(res, 200, { ...page, jobs: page.jobs.map(j => { const r = app.reviewOf?.(j.id); return r ? { ...j, review: r } : j; }), counts: viewCounts(app.jobs()) }); // AI traps are found when jobs are scored (see main.mjs)
+        return send(res, 200, { ...page, jobs: page.jobs.map(j => { const r = app.reviewOf?.(j.id); return { ...j, canApply: canApply(j), ...(r ? { review: r } : {}) }; }), counts: viewCounts(app.jobs()) }); // AI traps are found when jobs are scored (see main.mjs)
       }
       const conM = url.pathname.match(/^\/api\/jobs\/(.+)\/contacts$/);
       if (conM && req.method === 'POST') return send(res, 200, await app.contacts(decodeURIComponent(conM[1]), { refresh: (await readBody(req)).refresh === true }));
@@ -113,7 +118,7 @@ export function createServer(app, { token = randomBytes(24).toString('base64url'
       // Board: tracker, pasted links, documents already made.
       if (route === 'GET /api/tracker') return send(res, 200, { entries: app.tracker(), due: app.dueCount(), documents: app.documentIndex() });
       if (req.method === 'PUT' && url.pathname.startsWith('/api/tracker/')) return send(res, 200, app.track(decodeURIComponent(url.pathname.slice('/api/tracker/'.length)), await readBody(req)));
-      if (route === 'POST /api/paste') return send(res, 200, await app.paste(String((await readBody(req)).url || '').slice(0, 2000)));
+      if (route === 'POST /api/paste') { const r = await app.paste(String((await readBody(req)).url || '').slice(0, 2000)); return send(res, 200, r?.job ? { ...r, job: { ...r.job, canApply: canApply(r.job) } } : r); }
       // Onboarding: resume, library, roles and answers.
       if (route === 'POST /api/resume') return send(res, 200, app.uploadResume(await readBody(req, 15e6)));
       if (route === 'POST /api/resume/ai') { const b = await readBody(req, 4e6); return send(res, 200, await app.resumeWithAi(b.provider, b.answers)); }

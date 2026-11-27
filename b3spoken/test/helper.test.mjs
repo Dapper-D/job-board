@@ -388,3 +388,25 @@ test('apply: a cancel while Chrome is still starting waits for that Chrome to be
     start(); await app.applyCancel();
   } finally { start(); await fake.stop(); }
 });
+
+test('the board is told which jobs Apply can drive, by the same test the apply route makes', async () => {
+  const dir = tmp();
+  const day = new Date(Date.now() - 864e5).toISOString();
+  const mk = (source, n, url) => makeJob({ source, company: 'Acme', nativeId: n, title: `Developer ${n}`, url, location: 'Vancouver, BC', postedAt: day, description: 'Build things' });
+  const ok = mk('greenhouse', 1, 'https://boards.greenhouse.io/acme/jobs/1');
+  const wd = mk('workday', 2, 'https://beta.wd1.myworkdayjobs.com/en/job/2');
+  const embedded = mk('greenhouse', 3, 'https://careers.acme.com/jobs?gh_jid=3'); // a company page embedding a board: no form URL
+  const { gz, meta } = makePool([ok, wd, embedded]);
+  writeFileSync(join(dir, 'pool.json.gz'), gz); writeFileSync(join(dir, 'pool-meta.json'), JSON.stringify(meta));
+  const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => ({}) } });
+  await app.refresh();
+  const srv = createServer(app, { token: 'tok' });
+  const port = await srv.listen(0);
+  try {
+    const r = await (await fetch(`http://127.0.0.1:${port}/api/jobs?province=BC&remote=no`, { headers: { 'x-b3spoken-token': 'tok' } })).json();
+    const by = Object.fromEntries(r.jobs.map(j => [j.id, j.canApply]));
+    assert.equal(by[ok.id], true);
+    assert.equal(by[wd.id], false);
+    assert.equal(by[embedded.id], false);
+  } finally { await srv.close(); }
+});
