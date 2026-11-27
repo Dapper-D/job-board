@@ -204,3 +204,64 @@ test('a card shows the employer’s own words, with a bare "About us" heading dr
   // the snippet reaches the board even when the scorer already has reasons to show
   assert.ok(queryJobs([j('We monitor alerts.')], {}).jobs[0].snippet.length);
 });
+
+test('apply: one session at a time, refused during a refresh, cancel goes back to idle, no submit route, nothing typed in a log', async (t) => {
+  const dir = tmp();
+  const ok = makeJob({ source: 'greenhouse', company: 'Acme', nativeId: 1, title: 'Developer', url: 'https://boards.greenhouse.io/acme/jobs/1', location: 'Vancouver, BC', postedAt: new Date(Date.now() - 864e5).toISOString(), description: 'Build things' });
+  const other = makeJob({ source: 'greenhouse', company: 'Acme', nativeId: 2, title: 'Analyst', url: 'https://boards.greenhouse.io/acme/jobs/2', location: 'Vancouver, BC', postedAt: new Date(Date.now() - 864e5).toISOString(), description: 'Build things' });
+  const wd = makeJob({ source: 'workday', company: 'Beta', nativeId: 3, title: 'Dev', url: 'https://beta.wd1.myworkdayjobs.com/en/job/3', location: 'Vancouver, BC', postedAt: new Date(Date.now() - 864e5).toISOString(), description: 'Build things' });
+  const { gz, meta } = makePool([ok, other, wd]);
+  writeFileSync(join(dir, 'pool.json.gz'), gz); writeFileSync(join(dir, 'pool-meta.json'), JSON.stringify(meta));
+  let opened = 0, gate = null;
+  const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => { await gate; return {}; }, cdp: () => { opened++; return new Promise(() => {}); } } }); // Chrome never answers: the session stays live
+  await app.refresh();
+  const srv = createServer(app, { token: 'tok' });
+  const port = await srv.listen(0);
+  const base = `http://127.0.0.1:${port}`, h = { 'x-b3spoken-token': 'tok' };
+  const post = (p, body = {}) => fetch(`${base}${p}`, { method: 'POST', headers: h, body: JSON.stringify(body) });
+  const status = async () => (await (await fetch(`${base}/api/status`, { headers: h })).json()).apply;
+  const id = encodeURIComponent(ok.id);
+  try {
+    assert.equal((await status()).state, 'idle');
+    assert.equal((await post('/api/apply/continue')).status, 409); // nothing to continue
+    // a job with no adapter is refused cleanly, and nothing was opened
+    assert.equal((await post(`/api/jobs/${encodeURIComponent(wd.id)}/apply`)).status, 422);
+    assert.equal(opened, 0);
+    assert.equal((await post(`/api/jobs/${encodeURIComponent('nope')}/apply`)).status, 404);
+    // apply starts, and the board can watch it
+    const first = await post(`/api/jobs/${id}/apply`);
+    assert.equal(first.status, 202);
+    const s1 = await status();
+    assert.equal(s1.jobId, ok.id);
+    assert.notEqual(s1.state, 'idle');
+    // a second one, for the same job or another, is refused and the first is untouched
+    assert.equal((await post(`/api/jobs/${id}/apply`)).status, 409);
+    assert.equal((await post(`/api/jobs/${encodeURIComponent(other.id)}/apply`)).status, 409);
+    assert.equal(opened, 1);
+    assert.equal((await status()).jobId, ok.id);
+    // no route submits
+    assert.equal((await post('/api/apply/submit')).status, 404);
+    assert.equal((await post(`/api/jobs/${id}/apply/submit`)).status, 404);
+    // an answer the store refuses is a 400 and the message carries no value
+    const refused = await post('/api/apply/answer', { key: 'workAuthorization', value: 'SECRET-VALUE-123' });
+    assert.equal(refused.status, 400);
+    assert.doesNotMatch(await refused.text(), /SECRET-VALUE-123/);
+    // cancel goes back to idle, and then another can start
+    assert.equal((await post('/api/apply/cancel')).status, 200);
+    assert.equal((await status()).state, 'idle');
+    assert.equal((await post(`/api/jobs/${encodeURIComponent(other.id)}/apply`)).status, 202);
+    await post('/api/apply/cancel');
+    // refused while a refresh is running
+    let release; gate = new Promise(r => { release = r; });
+    const running = app.refresh();
+    assert.equal((await post(`/api/jobs/${id}/apply`)).status, 409);
+    release(); await running; gate = null;
+    // an error that carries a typed value is never logged with it
+    const logged = [];
+    t.mock.method(console, 'error', (...a) => logged.push(a.map(x => (x instanceof Error ? `${x.message}\n${x.stack}` : String(x))).join(' ')));
+    app.applyAnswer = () => { throw new Error('boom SECRET-VALUE-456'); };
+    assert.equal((await post('/api/apply/answer', { key: 'phone', value: 'x' })).status, 500);
+    assert.ok(logged.length > 0);
+    assert.doesNotMatch(logged.join('\n'), /SECRET-VALUE-456/);
+  } finally { await srv.close(); }
+});
