@@ -11,7 +11,7 @@
   "options": [],
   "required": true,
   "maxlength": null,
-  "expectNone": true
+  "expectKey": "fullName"
  },
  {
   "selector": "[id=\"_systemfield_email\"]",

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { matchField, FLOOR } from '../src/helper/apply/fields.mjs';
-import { KEYS, NEVER_STORED } from '../src/helper/apply/answers.mjs';
+import { matchField, FLOOR, isAttestation } from '../src/helper/apply/fields.mjs';
+import { KEYS, NEVER_STORED, DERIVED } from '../src/helper/apply/answers.mjs';
 
 const load = n => JSON.parse(readFileSync(new URL(`./fixtures/apply/${n}-form.json`, import.meta.url), 'utf8'));
 const node = (o) => ({ tag: 'input', type: 'text', name: '', id: '', automationId: '', autocomplete: '', label: '', options: [], required: false, maxlength: null, ...o });
@@ -39,7 +39,7 @@ test('"Phone (optional)" is phone, and required markers are ignored', () => {
   assert.equal(keyOf(node({ label: 'First Name*' })), 'firstName');
 });
 test('"Preferred name" is not firstName', () => {
-  for (const l of ['Preferred name', 'Preferred First Name', 'Nickname', 'Full name', 'Name']) assert.equal(keyOf(node({ label: l })), null, l);
+  for (const l of ['Preferred name', 'Preferred First Name', 'Nickname']) assert.equal(keyOf(node({ label: l })), null, l);
 });
 test('attestations return null, even with a helpful autocomplete or map', () => {
   for (const l of ['Do you require sponsorship?', 'Are you legally authorized to work in Canada?', 'Have you ever been convicted of a crime?', 'Do you need a visa?', 'Please provide two references', 'Gender', 'Race', 'Veteran status', 'Disability status', 'Social Insurance Number', 'Date of birth', 'What is your current salary?', 'Salary history']) {
@@ -86,11 +86,39 @@ test('common labels map to the right key', () => {
 test('every key returned is in KEYS and never in NEVER_STORED', () => {
   for (const board of ['greenhouse', 'ashby', 'lever']) for (const n of load(board)) {
     const m = matchField(n, {});
-    if (m) { assert.ok(KEYS.includes(m.key)); assert.ok(!NEVER_STORED.includes(m.key)); }
+    if (m) { assert.ok(KEYS.includes(m.key) || m.key in DERIVED); assert.ok(!NEVER_STORED.includes(m.key)); }
   }
 });
 test('junk input does not throw', () => {
   assert.equal(matchField(null, {}), null);
   assert.equal(matchField({}, undefined), null);
   assert.ok(FLOOR > 0.5 && FLOOR < 1);
+});
+
+test('"Full name" and "Name" match the derived fullName key; Lever and Ashby fixtures exercise it', () => {
+  assert.equal(keyOf(node({ label: 'Full name' })), 'fullName');
+  assert.equal(keyOf(node({ label: 'Name *' })), 'fullName');
+  assert.ok(load('lever').some(n => n.expectKey === 'fullName'));
+  assert.ok(load('ashby').some(n => n.expectKey === 'fullName'));
+  assert.ok(!load('greenhouse').some(n => n.expectKey === 'fullName'));
+});
+test('permission/status phrasings are attestations, not a loose country or city guess', () => {
+  for (const l of ['Do you have permission to work in this country?', 'Are you a permanent resident?', 'Are you legally able to work in Canada?', 'Employment eligibility', 'Residency status', 'Nationality', 'Country of citizenship', 'What is your work status in this country?']) {
+    assert.equal(matchField(node({ label: l }), {}), null, l);
+  }
+  assert.equal(isAttestation(node({ label: 'Do you have permission to work in this country?' })), true);
+  assert.equal(isAttestation(node({ label: 'Phone' })), false);
+  assert.equal(isAttestation(null), false);
+});
+test('name-only and id-only attestations are caught', () => {
+  for (const f of ['name', 'id', 'automationId']) for (const v of ['workAuth', 'work_authorization', 'workauthorization', 'requires_sponsorship', 'eeo[gender]', 'criminalRecord']) {
+    const n = node({ label: 'Please answer', [f]: v });
+    assert.equal(isAttestation(n), true, `${f}=${v}`);
+    assert.equal(matchField(n, { map: { [v]: 'phone' } }), null, `${f}=${v}`);
+  }
+});
+test('"Start date" and "Availability" are loose, "Earliest start date" stays anchored', () => {
+  for (const l of ['Start date', 'Availability', 'Hours of availability per week']) assert.equal(keyOf(node({ label: l })), null, l);
+  assert.equal(keyOf(node({ label: 'Earliest start date' })), 'earliestStart');
+  assert.equal(keyOf(node({ label: 'Notice period' })), 'noticePeriod');
 });
