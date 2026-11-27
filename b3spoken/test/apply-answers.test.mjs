@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { KEYS, NEVER_STORED, cleanAnswers, readAnswers, writeAnswer, clearAnswer } from '../src/helper/apply/answers.mjs';
+import { KEYS, NEVER_STORED, cleanAnswers, readAnswers, writeAnswer, clearAnswer, DERIVED, valueFor } from '../src/helper/apply/answers.mjs';
 
 const entry = value => ({ value, updatedAt: '2026-11-26T00:00:00.000Z', source: 'test' });
 const tmp = () => mkdtempSync(join(tmpdir(), 'b3-answers-'));
@@ -129,4 +129,21 @@ test('a hand-edited file holding a never-stored key is cleaned on read', () => {
     writeFileSync(f, JSON.stringify(j));
     assert.deepEqual(Object.keys(readAnswers(dir).fields), ['email']);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('fullName is derived: matchable, composed by valueFor, never storable', () => {
+  assert.ok(!KEYS.includes('fullName'));
+  assert.ok(Object.isFrozen(DERIVED));
+  const dir = mkdtempSync(join(tmpdir(), 'ans-'));
+  try {
+    assert.throws(() => writeAnswer(dir, 'fullName', 'Ada Lovelace', 'form'), /unknown key/);
+    assert.throws(() => clearAnswer(dir, 'fullName'), /unknown key/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  const f = { firstName: { value: ' Ada ' }, lastName: { value: 'Lovelace' }, city: { value: 'Burnaby' } };
+  assert.equal(valueFor(f, 'fullName'), 'Ada Lovelace');
+  assert.equal(valueFor(f, 'city'), 'Burnaby');
+  assert.equal(valueFor({ firstName: { value: 'Ada' } }, 'fullName'), null);
+  assert.equal(valueFor({ lastName: { value: 'Lovelace' } }, 'fullName'), null);
+  assert.equal(valueFor({}, 'phone'), null);
+  assert.equal(valueFor(f, 'workAuth'), null);
 });

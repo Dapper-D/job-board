@@ -25,7 +25,7 @@
   "options": [],
   "required": true,
   "maxlength": null,
-  "expectNone": true
+  "expectKey": "fullName"
  },
  {
   "selector": "input[name=\"email\"]",
