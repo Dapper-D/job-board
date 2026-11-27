@@ -18,12 +18,20 @@ const fold = t => String(t ?? '').normalize('NFKC').replace(/\p{Cf}/gu, '').norm
 // A question that asks for a number or a rating: the answer is a form value, never prose to draft.
 const PARAM = /\bhow (?:many|much|long)\b|\brate (?:your|yourself)\b|\bscale of\b|\bon a scale\b|\b\d\s*(?:-|to|\/)\s*\d{1,2}\b|\bproficiency\b|\blevel of (?:experience|proficiency|expertise)\b|\byears? of (?:experience|work)\b|\bnumber of years\b|\bself[- ]?(?:rate|assess)\w*/;
 
-// "attestation" first and always: an attestation worded like a number question ("how many years have you been
-// authorized to work") is still an attestation. The vocabulary is isAttestation's; there is no second list here.
+// A question for a fact the app may already hold (answers.json) or must ask the person: there is no resume
+// evidence to check an invented start date or salary against, so these are never drafted. The caller fills them
+// from the answer store when a key exists and pauses otherwise.
+const FACTUAL = /\b(?:salary|compensation|pay|wage|rate)\s+(?:expectations?|requirements?|range|target)|\b(?:expected|desired|target|minimum)\s+(?:salary|compensation|pay|wage|rate)|\bwhen (?:can|could|are) you (?:start|begin|join|available)|\bstart date\b|\b(?:earliest|available) (?:start|to start)|\bavailab(?:le|ility)\b|\bnotice period\b|\brelocat\w*|\bon-?site\b|\bin[- ]?(?:the )?office\b|\bhybrid\b|\bcommut\w*|\b(?:previously|formerly) (?:worked|employed)|\bworked (?:for|at|with) us\b|\bformer employee\b|\bcurrent employee\b|\brelatives?\b|\bfamily members?\b|\brelated to\b|\bemployed by\b|\baccommodations?\b|\bdriver'?s?'? ?licen[cs]e\b|\bdriving licen[cs]e\b|\bvalid licen[cs]e\b|\bown (?:a )?(?:car|vehicle)\b/;
+
+// Order matters. "attestation" first and always: an attestation worded like a number or a fact question ("how
+// many years have you been authorized to work", "are you 18 or older") is still an attestation. The vocabulary is
+// isAttestation's; there is no second attestation list here. Then "factual", then "parametrized", else "draftable".
 export function classify(question) {
   const q = String(question ?? '');
   if (isAttestation({ label: q })) return 'attestation';
-  if (PARAM.test(fold(q))) return 'parametrized';
+  const f = fold(q).replace(/[\u2019]/g, "'");
+  if (FACTUAL.test(f)) return 'factual';
+  if (PARAM.test(f)) return 'parametrized';
   return 'draftable';
 }
 
@@ -85,8 +93,11 @@ export function lookup(dir, question) {
 }
 
 // ---- checkDraft ------------------------------------------------------------------------------------------
+// Each check refuses when it is unsure, never the other way: a blank box is visible, a wrong claim is not.
 
-const PLACEHOLDER = /\[[^\]\n]{1,80}\]|\{\{[^}\n]*\}\}|<[A-Za-z][^>\n]{0,60}>|\bTODO\b|\bTBD\b|\blorem ipsum\b|\bX{3,}\b/i;
+// Placeholder shapes: [x], {{x}}, <x>, (your name), ___, $NAME, ${x}, TODO/TBD/lorem/XXX.
+const PLACEHOLDER = /\[[^\]\n]{1,80}\]|\{\{[^}\n]*\}\}|<[A-Za-z][^>\n]{0,60}>|\((?:your|insert|enter|company|employer|name|date|position|role)\b[^)\n]*\)|_{3,}|\$\{[^}\n]*\}|\bTODO\b|\bTBD\b|\blorem ipsum\b|\bX{3,}\b/i;
+const DOLLAR_NAME = /\$[A-Z][A-Z_]+\b/;
 
 // Only what the person's own resume supports counts: a flagged (unverified) entry or bullet is not evidence.
 function libraryText(lib) {
@@ -101,15 +112,54 @@ function libraryText(lib) {
 }
 const plain = t => fold(t).replace(/[^\p{L}\p{N}+#.]+/gu, ' ').replace(/\.(?=\s|$)/g, '').replace(/\s+/g, ' ').trim();
 
-const WORDNUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20 };
-const YEARS = new RegExp(
-  String.raw`\b(\d{1,2}(?:\.\d)?|${Object.keys(WORDNUM).join('|')})\+?\s*(?:years?|yrs?)(?:\s+of)?\s+(?:(?:hands-on|professional|commercial|practical|working|work)\s+)?(?:experience\s+(?:with|in|using|of)\s+)?([a-z0-9#+.]+)`, 'gi');
-function yearClaims(text) {
+// Names are compared whole-word on folded text, with legal suffixes dropped from both sides, so "Meta" is not
+// inside "metadata", "Apple" is not inside "Pineapple", and "Palo Alto Networks, Inc." is "Palo Alto Networks".
+const LEGAL = /\s(?:inc|incorporated|ltd|llc|corp|corporation|limited|plc|gmbh|co)$/;
+const nameKey = t => { let n = plain(t); for (let i = 0; i < 3; i++) n = n.replace(LEGAL, ''); return n; };
+const hasName = (hay, n) => !!n && ` ${hay} `.includes(` ${n} `);
+const sameName = (a, b) => !!a && !!b && (hasName(a, b) || hasName(b, a));
+const sentences = t => String(t).split(/(?<=[.!?])\s+|\n+|;/).map(x => x.trim()).filter(Boolean);
+
+// ---- durations and proficiency ----
+const NUMW = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30 };
+const NUM = String.raw`\d{1,2}(?:\.\d)?|${Object.keys(NUMW).join('|')}`;
+// Any "N years" (also "N-year", "N+ years", "3 years'"), vague lengths, and "since <year>", wherever they sit.
+const DURATIONS = [
+  [new RegExp(String.raw`\b(${NUM})\s*(?:\+|plus)?[\s-]*(years?|yrs?|decades?)\b`, 'g'), m => `${NUMW[m[1]] ?? Number(m[1])}${m[2][0] === 'd' ? ' decades' : ' years'}`],
+  [/\b(?:(?:a couple of|a few|several|many|multiple|numerous|countless|dozens of)\s+(?:years|decades)|a decade|decades)\b/g, m => m[0]],
+  [/\bsince\s+(?:early |late |mid )?((?:19|20)\d{2})\b/g, m => `since ${m[1]}`],
+];
+const FILLER = new Set(['of', 'experience', 'experienced', 'with', 'in', 'using', 'used', 'use', 'for', 'a', 'an', 'the', 'i', 'my', 'have', 'has', 'had', 'am', 'is', 'was', 'been', 'at', 'on', 'to', 'as', 'work', 'working', 'worked', 'professional', 'professionally', 'hands', 'on', 'commercial', 'practical', 'solid', 'strong', 'over', 'more', 'than', 'about', 'around', 'nearly', 'almost', 'roughly', 'total', 'combined', 'plus', 'year', 'years', 'yrs', 'yr', 'decade', 'decades', 'since', 'also', 'now', 'proficient', 'expert', 'fluent', 'well', 'very', 'also', 'comfortable', 'skilled', 'background', 'knowledge']);
+const BREAK = /,|\b(?:and|but|while|which|that|because|so|then)\b/;
+const content = piece => (piece.match(/[a-z0-9#+.]+/g) ?? []).map(w => w.replace(/\.+$/, '')).filter(w => w && !FILLER.has(w));
+// What the claim is ABOUT: the content words right after it, else the ones right before it.
+function subjectOf(before, after) {
+  const a = content(after.split(BREAK)[0]).slice(0, 3);
+  if (a.length) return a;
+  const pieces = before.split(BREAK);
+  return content(pieces[pieces.length - 1]).slice(-3);
+}
+function durationClaims(text) {
   const out = [];
-  for (const m of fold(text).matchAll(YEARS)) out.push(`${WORDNUM[m[1]] ?? Number(m[1])}|${m[2].replace(/\.$/, '')}`);
+  for (const seg of sentences(text)) {
+    const s = fold(seg).replace(/[’']/g, '');
+    for (const [re, key] of DURATIONS) {
+      for (const m of s.matchAll(re)) out.push({ key: key(m), subject: subjectOf(s.slice(0, m.index), s.slice(m.index + m[0].length)) });
+    }
+  }
+  return out;
+}
+const PROFICIENCY = /\b(?:expert(?:ise)?|proficien(?:t|cy)|fluen(?:t|cy)|mastery|extensive experience)\b/g;
+function proficiencyClaims(text) {
+  const out = [];
+  for (const seg of sentences(text)) {
+    const s = fold(seg).replace(/[’']/g, '');
+    for (const m of s.matchAll(PROFICIENCY)) out.push(subjectOf('', s.slice(m.index + m[0].length)).slice(0, 2));
+  }
   return out;
 }
 
+// ---- other company names ----
 const NAME_WORD = String.raw`[A-Z][\w&.'-]*`;
 const COMPANY = new RegExp(String.raw`(?:\b[Jj]oin(?:ing)?|\b[Ww]ork(?:ing|ed)?\s+(?:at|for)|\b[Aa]t)\s+(${NAME_WORD}(?:\s+(?:${NAME_WORD}|&|of|and)(?=\s+${NAME_WORD}|\b))*)`, 'g');
 const NOT_NAMES = new Set(['i', 'my', 'our', 'the', 'this', 'that', 'we', 'a', 'an', 'in', 'it', 'as', 'and', 'but', 'your', 'its', 'their', 'home', 'work', 'school', 'times']);
@@ -125,13 +175,16 @@ function companyNames(text) {
   return out;
 }
 
+// ---- shared (jointly built) projects ----
 // The shared flag is set in setup (Task 11); until then this check is INERT on real data. Inert is not passing.
-// The shared marker. src/helper/resume/library.mjs has NO marker for a jointly built project (an entry holds only
-// id, kind, heading, dates, details, bullets, flagged), so this reads an explicit `shared: true` on the entry,
-// which a later task populates. Until then the check can never fire on real data.
-const OWN_VERB = /\b(?:built|created|developed|designed|wrote|made|engineered|architected|implemented|launched|authored|coded)\b/;
-const SOLE = /\bi\b|\bmy own\b|\bsingle-?handed\w*|\bsolely\b|\bon my own\b|\bby myself\b/;
-const TOGETHER = /\b(?:we|our|us|with|jointly|together|alongside|co|partner\w*|team\w*|collaborat\w*|pair\w*|group)\b/;
+// src/helper/resume/library.mjs has no shared/joint marker of its own, so this reads an explicit `shared: true`.
+// A sentence that names a shared project and claims it (an ownership verb, "by me", "my <project>", "solo") with
+// no co-author marker is refused, with or without an "I". "with Next.js" is not a co-author: "with" counts only
+// when a person follows it, so an honest "with Jude" is refused too (unsure means blank).
+const OWN_VERB = /\b(?:built|build|created|developed|designed|wrote|made|engineered|architected|implemented|launched|authored|coded|shipped|led|owned|deployed|delivered|founded|started)\b/;
+const SOLE_WORDS = /\b(?:by me|by myself|my own|on my own|solely|single ?handed\w*|solo|alone|mine)\b/;
+const CO_AUTHOR = /\b(?:we|our|ours|us|jointly|joint|together|alongside|partners?|partnered|teammates?|colleagues?|classmates?|co ?(?:built|developed|created|authored|designed|wrote|founders?|authors?|owners?|led)|collaborat\w*|paired|pair programming|pairing|group project|team project|team effort|and i|and me|me and|(?:with|by|in) (?:a |an |my |our |the |another )?(?:partner|friend|friends|teammate|team|colleague|classmate|peer|developer|engineer|someone|group)|as (?:a|part of a) (?:team|group))\b/;
+const MY_THING = /\b(?:is|was) my\b|\bmy (?:own |personal |solo |side )?(?:project|app|application|tool|creation|product|site|website)\b/;
 const projectName = heading => String(heading ?? '').split(/\s+[-–—|:]\s+|\s*[(|:]/)[0].trim();
 
 export function checkDraft(text, { library, employer, otherEmployers = [], maxlength } = {}) {
@@ -139,46 +192,54 @@ export function checkDraft(text, { library, employer, otherEmployers = [], maxle
   if (!draft.trim()) return { ok: false, why: 'The draft is empty.' };
   if (!library || typeof library !== 'object') return { ok: false, why: 'There is no resume library to check the draft against.' };
 
-  if (PLACEHOLDER.test(draft)) return { ok: false, why: 'The draft still contains placeholder text.' };
+  if (PLACEHOLDER.test(draft) || DOLLAR_NAME.test(draft)) return { ok: false, why: 'The draft still contains placeholder text.' };
 
   const limit = Number(maxlength);
   if (Number.isFinite(limit) && limit > 0 && draft.length > limit) return { ok: false, why: `The draft is ${draft.length} characters; the box allows ${limit}.` };
 
   const lib = plain(libraryText(library));
-  const emp = plain(employer);
-  const sameAsEmployer = n => emp && (emp.includes(n) || n.includes(emp));
+  const emp = nameKey(employer);
+  const draftPlain = plain(draft);
   // First line: the caller knows every employer in the tracker; any of their names in the text is a reused
   // paragraph, trigger word or not. The caller's knowledge is the limit of this check.
-  const padded = ` ${plain(draft)} `;
   for (const other of Array.isArray(otherEmployers) ? otherEmployers : []) {
-    const n = plain(other);
-    if (!n || sameAsEmployer(n)) continue;
-    if (padded.includes(` ${n} `)) return { ok: false, why: `The draft names another company (${String(other).trim()}).` };
+    const n = nameKey(other);
+    if (!n || sameName(n, emp)) continue;
+    if (hasName(draftPlain, n)) return { ok: false, why: `The draft names another company (${String(other).trim()}).` };
   }
   // Second line, a backstop for an employer the caller did not know about: a capitalised name after join / work at.
   for (const name of companyNames(draft)) {
-    const n = plain(name);
-    if (!n) continue;
-    if (sameAsEmployer(n)) continue;
-    if (lib.includes(n)) continue;
+    const n = nameKey(name);
+    if (!n || sameName(n, emp) || hasName(lib, n)) continue;
     return { ok: false, why: `The draft names a company (${name}) that is neither this employer nor on the resume.` };
   }
 
-  const supported = new Set(yearClaims(libraryText(library)));
-  for (const claim of yearClaims(draft)) {
-    if (!supported.has(claim)) {
-      const [yrs, what] = claim.split('|');
-      return { ok: false, why: `The draft claims ${yrs} years of ${what}, which the resume does not state.` };
+  // A duration is refused unless the resume states the same length for a matching subject; one whose subject
+  // cannot be identified is refused too.
+  const stated = durationClaims(libraryText(library));
+  for (const c of durationClaims(draft)) {
+    const what = c.subject.join(' ');
+    if (!c.subject.length) return { ok: false, why: `The draft claims ${c.key} of experience without saying of what, so the resume cannot back it.` };
+    if (!stated.some(l => l.key === c.key && l.subject.some(w => c.subject.includes(w)))) {
+      return { ok: false, why: `The draft claims ${c.key} of ${what}, which the resume does not state.` };
+    }
+  }
+  for (const subject of proficiencyClaims(draft)) {
+    if (!subject.length || !subject.some(w => hasName(lib, w))) {
+      return { ok: false, why: `The draft claims expertise${subject.length ? ` in ${subject.join(' ')}` : ''} that the resume does not show.` };
     }
   }
 
   for (const e of Array.isArray(library.entries) ? library.entries : []) {
     if (!e || e.shared !== true) continue;
-    const name = plain(projectName(e.heading));
+    const name = nameKey(projectName(e.heading));
     if (name.length < 3) continue;
-    for (const sentence of draft.split(/(?<=[.!?])\s+|\n+/)) {
+    for (const sentence of sentences(draft)) {
       const s = plain(sentence);
-      if (s.includes(name) && OWN_VERB.test(s) && SOLE.test(s) && !TOGETHER.test(s.replace(name, ' '))) {
+      if (!hasName(s, name)) continue;
+      const rest = ` ${s} `.split(` ${name} `).join(' ');
+      const claims = OWN_VERB.test(s) || SOLE_WORDS.test(s) || s.includes(`my ${name}`) || MY_THING.test(s);
+      if (claims && !CO_AUTHOR.test(rest)) {
         return { ok: false, why: `The draft says you alone built ${projectName(e.heading)}, which you built jointly.` };
       }
     }

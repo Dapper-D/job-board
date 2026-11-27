@@ -151,3 +151,79 @@ test('checkDraft: a known other employer is refused wherever it appears; the cal
   assert.equal(checkDraft('Fortinetics is great.', { ...ctx, otherEmployers: ['Fortinet'] }).ok, true);
   assert.equal(checkDraft('Acme Corp is great.', { ...ctx, otherEmployers: ['Acme Corp', 'Acme'] }).ok, true);
 });
+
+// ---- review fixes: each of these returned ok:true before ----
+const refused = (t, extra = {}) => checkDraft(t, { ...ctx, ...extra }).ok === false;
+const passes = (t, extra = {}) => checkDraft(t, { ...ctx, ...extra }).ok === true;
+
+test('shared project: "with <technology>" is not a co-author', () => {
+  assert.ok(refused('I built Under50 with Next.js.'));
+  assert.ok(refused('I built Under50 with PostgreSQL and Prisma.'));
+  assert.ok(passes('I built Under50 with a friend.'));
+  assert.ok(passes('I built Under50 with my teammate.'));
+});
+
+test('shared project: no subject, passive, "by me", other verbs, "my project"', () => {
+  for (const t of ['Built Under50 end to end.', 'Under50 was built by me.', 'I shipped Under50.', 'Under50 is my project.',
+    'I led Under50.', 'I owned Under50 from start to finish.', 'I deployed Under50 to production.', 'I delivered Under50 on my own.',
+    'Delivered Under50.', 'My Under50 app tracks spending. I built Under50 and Under50 again.']) assert.ok(refused(t), t);
+});
+
+test('shared project: plural and co-author wording passes, even when the name appears twice', () => {
+  for (const t of ['We shipped Under50.', 'Under50 was built by my partner and me.', 'Jude and I built Under50.', 'Under50 was a team project.',
+    'I co-built Under50.', 'Under50 uses PostgreSQL.', 'I built Under50 together with a classmate, and Under50 is hosted on Vercel.']) assert.ok(passes(t), t);
+  assert.ok(refused('I built Under50 together with a classmate. I built Under50 again, alone.'));
+});
+
+test('company names compare whole-word', () => {
+  const metaLib = { ...library, summary: 'Handled metadata for a support team.' };
+  assert.ok(refused('I want to join Meta.', { library: metaLib }));
+  assert.ok(refused('I admire Meta.', { employer: 'Metaverse Labs', otherEmployers: ['Meta'] }));
+  assert.ok(refused('I admire Pineapple.', { employer: 'Apple', otherEmployers: ['Pineapple'] }));
+  assert.ok(passes('I admire Apple.', { employer: 'Apple', otherEmployers: ['Pineapple'] }));
+});
+
+test('company names ignore legal suffixes on either side', () => {
+  assert.ok(refused('I admire Palo Alto Networks.', { otherEmployers: ['Palo Alto Networks, Inc.'] }));
+  assert.ok(refused('I admire Palo Alto Networks Inc.', { otherEmployers: ['Palo Alto Networks'] }));
+  assert.ok(passes('I am excited about Acme.', { employer: 'Acme Corp.' }));
+  assert.ok(passes('Acme Corporation builds things.', { employer: 'Acme Corp', otherEmployers: ['Acme Ltd'] }));
+});
+
+test('durations: ordinary shapes are all caught', () => {
+  for (const t of ['I have used Python for 3 years.', 'Python for five years.', "I have 3 years' experience in Go.",
+    'I have thirteen years of Go.', 'Experienced in Kubernetes since 2021.', 'A 3-year track record with Rust.',
+    'I have 4+ years of Rust.', 'I have a decade of Rust.', 'I have several years of Rust.', 'I have 5 years of experience.',
+    'I have two decades of Java.']) assert.ok(refused(t), t);
+});
+
+test('durations: the same length for the same subject is backed by the resume', () => {
+  const lib2 = { ...library, summary: 'Used Python for 3 years. Worked in Go since 2021.' };
+  assert.ok(passes('I have used Python for 3 years.', { library: lib2 }));
+  assert.ok(passes('I have 3 years of Python.', { library: lib2 }));
+  assert.ok(passes('Experienced in Go since 2021.', { library: lib2 }));
+  assert.ok(refused('I have 4 years of Python.', { library: lib2 }));
+  assert.ok(refused('I have 3 years of Kubernetes.', { library: lib2 }));
+});
+
+test('proficiency: expertise the resume does not show is refused', () => {
+  assert.ok(refused('I am an expert in Rust.'));
+  assert.ok(refused('I am proficient.'));
+  assert.ok(passes('I am proficient in Python.'));
+});
+
+test('placeholders: underscores, (your name), $NAME', () => {
+  for (const t of ['Sincerely, ___', 'Dear (your name),', 'Hello $NAME,', 'Hello ${name},']) assert.ok(refused(t), t);
+  assert.ok(passes('I saved $100 a month.'));
+});
+
+test('classify: factual questions are never drafted', () => {
+  for (const q of ['What are your salary expectations?', 'When can you start?', 'Are you willing to relocate?',
+    'What is your notice period?', 'How many days a week are you able to work on-site?', 'Have you previously worked for us?',
+    'Do you have any relatives employed here?', 'Do you require any accommodations?', "Do you have a driver's licence?",
+    'What is your desired salary?']) assert.equal(classify(q), 'factual', q);
+  for (const q of ['Do you have a security clearance?', 'Are you 18 or older?', 'Please confirm the information above is accurate',
+    'I certify that the above is true and complete']) assert.equal(classify(q), 'attestation', q);
+  for (const q of ['Why do you want to work here?', 'Describe a time you handled conflict', 'Tell us about a project you are proud of']) assert.equal(classify(q), 'draftable', q);
+  assert.throws(() => saveAnswer(tmp(), 'When can you start?', 'Monday'), /free-text/);
+});
