@@ -37,7 +37,7 @@ function parse(buf) {
 export async function startFakeCdp(script = {}) {
   const calls = [];
   const sockets = new Set();
-  let live = null;
+  let live = null, closes = 0;
   const server = createServer((req, res) => {
     if (req.url === '/json/version') {
       const { port } = server.address();
@@ -49,13 +49,15 @@ export async function startFakeCdp(script = {}) {
     const accept = createHash('sha1').update(req.headers['sec-websocket-key'] + GUID).digest('base64');
     socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
     sockets.add(socket); live = socket;
-    socket.on('close', () => { sockets.delete(socket); if (live === socket) live = null; });
+    let gone = false;
+    const markClosed = () => { if (!gone) { gone = true; closes++; } };
+    socket.on('close', () => { markClosed(); sockets.delete(socket); if (live === socket) live = null; });
     socket.on('error', () => {});
     let buf = Buffer.alloc(0);
     socket.on('data', chunk => {
       let frames; [frames, buf] = parse(Buffer.concat([buf, chunk]));
       for (const f of frames) {
-        if (f.opcode === 8) { socket.end(frame(8, f.data.subarray(0, 2))); continue; }
+        if (f.opcode === 8) { markClosed(); socket.end(frame(8, f.data.subarray(0, 2))); continue; }
         if (f.opcode === 9) { socket.write(frame(10, f.data)); continue; }
         if (f.opcode !== 1) continue;
         const msg = JSON.parse(f.data.toString());
@@ -72,6 +74,7 @@ export async function startFakeCdp(script = {}) {
   return {
     port: server.address().port,
     calls,
+    get closes() { return closes; },
     emit(method, params) { live?.write(frame(1, Buffer.from(JSON.stringify({ method, params })))); },
     async stop() {
       for (const s of sockets) s.destroy();
