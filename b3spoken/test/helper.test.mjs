@@ -212,13 +212,14 @@ test('apply: one session at a time, refused during a refresh, cancel goes back t
   const wd = makeJob({ source: 'workday', company: 'Beta', nativeId: 3, title: 'Dev', url: 'https://beta.wd1.myworkdayjobs.com/en/job/3', location: 'Vancouver, BC', postedAt: new Date(Date.now() - 864e5).toISOString(), description: 'Build things' });
   const { gz, meta } = makePool([ok, other, wd]);
   writeFileSync(join(dir, 'pool.json.gz'), gz); writeFileSync(join(dir, 'pool-meta.json'), JSON.stringify(meta));
-  let opened = 0, gate = null;
-  const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => { await gate; return {}; }, cdp: () => { opened++; return new Promise(() => {}); } } }); // Chrome never answers: the session stays live
+  let opened = 0, gate = null, chrome = null;
+  const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => { await gate; return {}; }, cdp: () => { opened++; return new Promise((_, no) => { chrome = no; }); } } }); // Chrome is slow to answer: the session stays live until we say it gave up
   await app.refresh();
   const srv = createServer(app, { token: 'tok' });
   const port = await srv.listen(0);
   const base = `http://127.0.0.1:${port}`, h = { 'x-b3spoken-token': 'tok' };
   const post = (p, body = {}) => fetch(`${base}${p}`, { method: 'POST', headers: h, body: JSON.stringify(body) });
+  const cancel = async () => { const p = post('/api/apply/cancel'); await new Promise(r => setTimeout(r, 20)); chrome?.(new Error('no chrome')); return p; }; // a cancel waits for the pending browser start
   const status = async () => (await (await fetch(`${base}/api/status`, { headers: h })).json()).apply;
   const id = encodeURIComponent(ok.id);
   try {
@@ -252,11 +253,11 @@ test('apply: one session at a time, refused during a refresh, cancel goes back t
       assert.doesNotMatch(await refused.text(), /SECRET-VALUE-123/);
     }
     // cancel goes back to idle, and then another can start
-    assert.equal((await post('/api/apply/cancel')).status, 200);
+    assert.equal((await cancel()).status, 200);
     assert.equal((await status()).state, 'idle');
     assert.equal((await post('/api/apply/answer', { key: 'phone', value: '604-555-0100' })).status, 409); // no session: the setup panel owns writing answers
     assert.equal((await post(`/api/jobs/${encodeURIComponent(other.id)}/apply`)).status, 202);
-    await post('/api/apply/cancel');
+    await cancel();
     // refused while a refresh is running
     let release; gate = new Promise(r => { release = r; });
     const running = app.refresh();
@@ -296,13 +297,17 @@ test('apply: a cancel still closing Chrome still counts as the live session', as
   for (let i = 0; i < 200 && (await app.status()).preparing?.running !== false; i++) await new Promise(r => setTimeout(r, 20));
   try {
     app.startApply(a.id);
-    for (let i = 0; i < 300 && app.status && (await app.status()).apply.state !== 'blocked'; i++) await new Promise(r => setTimeout(r, 20));
+    for (let i = 0; i < 750 && (await app.status()).apply.state !== 'blocked'; i++) await new Promise(r => setTimeout(r, 20));
     assert.equal((await app.status()).apply.state, 'blocked');
     const cancelling = app.applyCancel(); // marks the session cancelled, then waits on the browser to close
+    const again = app.applyCancel(); // a double click must not release the lock early
     await new Promise(r => setTimeout(r, 20));
     assert.throws(() => app.startApply(b.id), { status: 409 });
     assert.equal(opened, 1);
-    release(); await cancelling;
+    await Promise.race([again, new Promise(r => setTimeout(r, 50))]);
+    assert.throws(() => app.startApply(b.id), { status: 409 }); // still closing, whatever the second cancel did
+    assert.equal(opened, 1);
+    release(); await Promise.all([cancelling, again]);
     assert.equal((await app.status()).apply.state, 'idle');
     closing = Promise.resolve();
     app.startApply(b.id); // now it may
@@ -333,7 +338,7 @@ test('apply: review counts as live, an answer and a continue work with a live se
   try {
     const started = app.startApply(a.id);
     assert.equal(started.jobId, a.id);
-    for (let i = 0; i < 400 && (await app.status()).apply.state !== 'review'; i++) await new Promise(r => setTimeout(r, 25));
+    for (let i = 0; i < 750 && (await app.status()).apply.state !== 'review'; i++) await new Promise(r => setTimeout(r, 25));
     const at = (await app.status()).apply;
     assert.equal(at.state, 'review', at.reason || at.step);
     assert.throws(() => app.startApply(b.id), { status: 409 }); // review is still live: the window is the person's
@@ -350,4 +355,36 @@ test('apply: review counts as live, an answer and a continue work with a live se
     app.startApply(b.id); // finished: the next one may start
     await app.applyCancel();
   } finally { await fake.stop(); }
+});
+
+test('apply: a cancel while Chrome is still starting waits for that Chrome to be closed', async () => {
+  const { fakePage } = await import('./helpers/fake-page.mjs');
+  const { startFakeCdp } = await import('./helpers/fake-cdp.mjs');
+  const { connect } = await import('../src/helper/apply/cdp.mjs');
+  const dir = tmp();
+  const j = (n) => makeJob({ source: 'greenhouse', company: 'Acme', nativeId: n, title: `Developer ${n}`, url: `https://boards.greenhouse.io/acme/jobs/${n}`, location: 'Vancouver, BC', postedAt: new Date(Date.now() - 864e5).toISOString(), description: 'Build things' });
+  const a = j(1), b = j(2);
+  const { gz, meta } = makePool([a, b]);
+  writeFileSync(join(dir, 'pool.json.gz'), gz); writeFileSync(join(dir, 'pool-meta.json'), JSON.stringify(meta));
+  const { api, script } = fakePage([]);
+  const fake = await startFakeCdp(script); api.fake = fake;
+  let start, started = new Promise(r => { start = r; }), killed = 0, opened = 0;
+  const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => ({}), cdp: async () => {
+    opened++;
+    await started; // Chrome takes a while to come up
+    return { conn: await connect({ port: fake.port }), kill() { killed++; } };
+  } } });
+  await app.refresh();
+  try {
+    app.startApply(a.id);
+    const cancelling = app.applyCancel(); // resolves at once inside the session: Chrome does not exist yet
+    await new Promise(r => setTimeout(r, 30));
+    assert.throws(() => app.startApply(b.id), { status: 409 });
+    assert.equal(killed, 0);
+    start(); await cancelling; // Chrome came up, and was closed before the lock let go
+    assert.equal(killed, 1);
+    assert.equal((await app.status()).apply.state, 'idle');
+    app.startApply(b.id); assert.equal(opened, 2);
+    start(); await app.applyCancel();
+  } finally { start(); await fake.stop(); }
 });
