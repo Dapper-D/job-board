@@ -140,3 +140,14 @@ test('checkDraft returns the first failure only', () => {
   assert.equal(r.ok, false);
   assert.deepEqual(Object.keys(r).sort(), ['ok', 'why']);
 });
+
+test('checkDraft: a known other employer is refused wherever it appears; the caller knowledge is the limit', () => {
+  const r = checkDraft('Fortinet is great.', { ...ctx, otherEmployers: ['Fortinet', 'Globex'] });
+  assert.equal(r.ok, false);
+  assert.match(r.why, /Fortinet/);
+  assert.equal(checkDraft('I admire fortinet.', { ...ctx, otherEmployers: ['Fortinet'] }).ok, false);
+  assert.equal(checkDraft('Fortinet is great.', { ...ctx, otherEmployers: [] }).ok, true);
+  assert.equal(checkDraft('I use Python at scale.', { ...ctx, otherEmployers: ['Fortinet'] }).ok, true);
+  assert.equal(checkDraft('Fortinetics is great.', { ...ctx, otherEmployers: ['Fortinet'] }).ok, true);
+  assert.equal(checkDraft('Acme Corp is great.', { ...ctx, otherEmployers: ['Acme Corp', 'Acme'] }).ok, true);
+});
