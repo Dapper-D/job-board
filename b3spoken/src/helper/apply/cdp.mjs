@@ -7,7 +7,7 @@
 //    private to the connect() closure, and click() runs the no-submit guard first on an element description it
 //    derives from the node itself (never one the caller hands it).
 //  - an Enter/Return key into a focused control submits its form: the public send() refuses any key event that is
-//    Enter, and type()/key() (the typing helpers, which use the private sender) refuse the same.
+//    Enter, and type()/key() (the key() helper, which uses the private sender) refuses the same.
 // METHODS stays the plain allowlist; the refusals live in send(). Nothing here logs or returns a value typed into
 // a page. Transport is Node 22's global WebSocket; the pipe transport arrives behind this same interface.
 //
@@ -27,7 +27,7 @@ export const METHODS = Object.freeze([
 const ALLOWED = new Set(METHODS);
 const NOT_ALLOWED = () => new Error('method not on the allowlist');
 
-// An Enter/Return keystroke, however it is spelled: key, code, either virtual-key field, or a CR/LF text.
+// An Enter/Return keystroke, however it is spelled: key, code, either virtual-key field, or CR/LF text on a key event.
 function isEnterKey(p = {}) {
   const name = v => String(v ?? '').toLowerCase();
   return ['enter', 'return', 'numpadenter'].includes(name(p.key)) || ['enter', 'return', 'numpadenter'].includes(name(p.code))
@@ -150,9 +150,11 @@ export async function connect({ port, host = '127.0.0.1', timeoutMs = 10000, req
       await raw('Input.dispatchMouseEvent', { ...base, type: 'mousePressed' });
       await raw('Input.dispatchMouseEvent', { ...base, type: 'mouseReleased' });
     },
-    // Text into the focused control. Refuses a line break: Enter into a field is a second route to submitting.
+    // Text into the focused control, line breaks included. Input.insertText inserts text; it synthesises no key
+    // event, so a newline in a textarea is not a Return keypress and cannot submit a form. The Enter refusal
+    // belongs to the key-event route only (send and key).
     async type(text) {
-      if (typeof text !== 'string' || /[\r\n]/.test(text)) throw NOT_ALLOWED();
+      if (typeof text !== 'string') throw new TypeError('type() needs a string');
       await raw('Input.insertText', { text });
     },
     // A non-Enter key (Tab, Backspace...). Enter, in any spelling, is refused here as in send().
