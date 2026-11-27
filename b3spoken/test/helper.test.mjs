@@ -231,6 +231,9 @@ test('apply: one session at a time, refused during a refresh, cancel goes back t
     // apply starts, and the board can watch it
     const first = await post(`/api/jobs/${id}/apply`);
     assert.equal(first.status, 202);
+    const body = await first.json();
+    assert.equal(body.jobId, ok.id);
+    assert.ok(['attaching', 'documents', 'navigating'].includes(body.state), body.state);
     const s1 = await status();
     assert.equal(s1.jobId, ok.id);
     assert.notEqual(s1.state, 'idle');
@@ -243,12 +246,15 @@ test('apply: one session at a time, refused during a refresh, cancel goes back t
     assert.equal((await post('/api/apply/submit')).status, 404);
     assert.equal((await post(`/api/jobs/${id}/apply/submit`)).status, 404);
     // an answer the store refuses is a 400 and the message carries no value
-    const refused = await post('/api/apply/answer', { key: 'workAuthorization', value: 'SECRET-VALUE-123' });
-    assert.equal(refused.status, 400);
-    assert.doesNotMatch(await refused.text(), /SECRET-VALUE-123/);
+    for (const key of ['workAuth', 'notAKey']) { // a never-stored key, and an unknown one
+      const refused = await post('/api/apply/answer', { key, value: 'SECRET-VALUE-123' });
+      assert.equal(refused.status, 400, key);
+      assert.doesNotMatch(await refused.text(), /SECRET-VALUE-123/);
+    }
     // cancel goes back to idle, and then another can start
     assert.equal((await post('/api/apply/cancel')).status, 200);
     assert.equal((await status()).state, 'idle');
+    assert.equal((await post('/api/apply/answer', { key: 'phone', value: '604-555-0100' })).status, 409); // no session: the setup panel owns writing answers
     assert.equal((await post(`/api/jobs/${encodeURIComponent(other.id)}/apply`)).status, 202);
     await post('/api/apply/cancel');
     // refused while a refresh is running
@@ -259,9 +265,89 @@ test('apply: one session at a time, refused during a refresh, cancel goes back t
     // an error that carries a typed value is never logged with it
     const logged = [];
     t.mock.method(console, 'error', (...a) => logged.push(a.map(x => (x instanceof Error ? `${x.message}\n${x.stack}` : String(x))).join(' ')));
-    app.applyAnswer = () => { throw new Error('boom SECRET-VALUE-456'); };
+    app.applyAnswer = () => { throw Object.assign(new Error('boom SECRET-VALUE-456\n    at SECRET-VALUE-789 (x.js:1:1)'), { code: 'EBOOM', syscall: 'read' }); };
     assert.equal((await post('/api/apply/answer', { key: 'phone', value: 'x' })).status, 500);
     assert.ok(logged.length > 0);
-    assert.doesNotMatch(logged.join('\n'), /SECRET-VALUE-456/);
+    assert.doesNotMatch(logged.join('\n'), /SECRET-VALUE/);
+    assert.match(logged.join('\n'), /code=EBOOM syscall=read/);
   } finally { await srv.close(); }
+});
+
+test('apply: a cancel still closing Chrome still counts as the live session', async () => {
+  const { fakePage, PAGE_URL } = await import('./helpers/fake-page.mjs');
+  const { startFakeCdp } = await import('./helpers/fake-cdp.mjs');
+  const { connect } = await import('../src/helper/apply/cdp.mjs');
+  const dir = tmp();
+  const j = (n) => makeJob({ source: 'greenhouse', company: 'Acme', nativeId: n, title: `Developer ${n}`, url: `https://boards.greenhouse.io/acme/jobs/${n}`, location: 'Vancouver, BC', postedAt: new Date(Date.now() - 864e5).toISOString(), description: 'Python, Flask, REST APIs, pytest, Docker.' });
+  const a = j(1), b = j(2);
+  const { gz, meta } = makePool([a, b]);
+  writeFileSync(join(dir, 'pool.json.gz'), gz); writeFileSync(join(dir, 'pool-meta.json'), JSON.stringify(meta));
+  const { api, script } = fakePage([]); // no form on the page: the session pauses with its channel open
+  const fake = await startFakeCdp(script); api.fake = fake;
+  let release, closing = new Promise(r => { release = r; }), opened = 0;
+  const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => ({}), cdp: async () => {
+    opened++;
+    const conn = await connect({ port: fake.port });
+    return { conn: new Proxy(conn, { get: (t, k) => k === 'close' ? async () => { await closing; await t.close(); } : Reflect.get(t, k) }), kill() {} };
+  }, allowOfflinePrep: true } });
+  app.uploadResume({ filename: 'r.docx', dataBase64: readFileSync(new URL('./fixtures/resume/sample-resume.docx', import.meta.url)).toString('base64') });
+  app.saveProfile({ targetRoles: ['Developer'], province: 'BC', done: true });
+  await app.refresh();
+  for (let i = 0; i < 200 && (await app.status()).preparing?.running !== false; i++) await new Promise(r => setTimeout(r, 20));
+  try {
+    app.startApply(a.id);
+    for (let i = 0; i < 300 && app.status && (await app.status()).apply.state !== 'blocked'; i++) await new Promise(r => setTimeout(r, 20));
+    assert.equal((await app.status()).apply.state, 'blocked');
+    const cancelling = app.applyCancel(); // marks the session cancelled, then waits on the browser to close
+    await new Promise(r => setTimeout(r, 20));
+    assert.throws(() => app.startApply(b.id), { status: 409 });
+    assert.equal(opened, 1);
+    release(); await cancelling;
+    assert.equal((await app.status()).apply.state, 'idle');
+    closing = Promise.resolve();
+    app.startApply(b.id); // now it may
+    assert.equal(opened, 2);
+    await app.applyCancel();
+  } finally { release(); await fake.stop(); }
+});
+
+test('apply: review counts as live, an answer and a continue work with a live session, and documents are not prepared meanwhile', async () => {
+  const { fakePage } = await import('./helpers/fake-page.mjs');
+  const { startFakeCdp } = await import('./helpers/fake-cdp.mjs');
+  const { connect } = await import('../src/helper/apply/cdp.mjs');
+  const { writeAnswer, readAnswers } = await import('../src/helper/apply/answers.mjs');
+  const dir = tmp();
+  const j = (n) => makeJob({ source: 'greenhouse', company: 'Acme', nativeId: n, title: n === 4242 ? 'Software Developer' : 'Python Developer', url: `https://boards.greenhouse.io/acme/jobs/${n}`, location: 'Vancouver, BC', postedAt: new Date(Date.now() - 864e5).toISOString(), description: 'Python, Flask, REST APIs, pytest, Docker.' });
+  const a = j(4242), b = j(4243);
+  const { gz, meta } = makePool([a, b]);
+  writeFileSync(join(dir, 'pool.json.gz'), gz); writeFileSync(join(dir, 'pool-meta.json'), JSON.stringify(meta));
+  for (const [k, v] of Object.entries({ firstName: 'Jordan', lastName: 'Lee', email: 'me@example.com', phone: '604-555-0142' })) writeAnswer(dir, k, v);
+  const FIX = JSON.parse(readFileSync(new URL('./fixtures/apply/greenhouse-form.json', import.meta.url), 'utf8'));
+  const { api, script } = fakePage(FIX.map(n => ({ tag: n.tag, type: n.tag === 'input' ? n.type : '', id: n.id ?? '', name: n.name ?? '', automationId: n.automationId ?? '', label: n.label ?? '', autocomplete: n.autocomplete ?? '', required: !!n.required, maxlength: n.maxlength ?? null })));
+  const fake = await startFakeCdp(script); api.fake = fake;
+  const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => ({}), allowOfflinePrep: true, cdp: async () => ({ conn: await connect({ port: fake.port }), kill() {} }) } });
+  app.uploadResume({ filename: 'r.docx', dataBase64: readFileSync(new URL('./fixtures/resume/sample-resume.docx', import.meta.url)).toString('base64') });
+  app.saveProfile({ targetRoles: ['Software Developer'], province: 'BC', done: true });
+  await app.refresh();
+  for (let i = 0; i < 200 && (await app.status()).preparing?.running !== false; i++) await new Promise(r => setTimeout(r, 20));
+  try {
+    const started = app.startApply(a.id);
+    assert.equal(started.jobId, a.id);
+    for (let i = 0; i < 400 && (await app.status()).apply.state !== 'review'; i++) await new Promise(r => setTimeout(r, 25));
+    const at = (await app.status()).apply;
+    assert.equal(at.state, 'review', at.reason || at.step);
+    assert.throws(() => app.startApply(b.id), { status: 409 }); // review is still live: the window is the person's
+    // documents are not prepared while a session is live
+    const before = (await app.status()).preparing;
+    await app.prepareAll();
+    assert.deepEqual((await app.status()).preparing, before);
+    // an answer with a live session is stored, and the response is the session state
+    const r = app.applyAnswer('phone', '604-555-0199');
+    assert.equal(r.jobId, a.id);
+    assert.equal(readAnswers(dir).fields.phone.value, '604-555-0199');
+    assert.equal((await app.applyContinue()).state, 'done');
+    assert.equal(api.typed.some(t => /SECRET/.test(t)), false);
+    app.startApply(b.id); // finished: the next one may start
+    await app.applyCancel();
+  } finally { await fake.stop(); }
 });
