@@ -215,7 +215,7 @@ export function createSession({
   const S = { state: 'idle', step: 'ready', blocked: null, reason: '', filled: [], flagged: [] };
 
   let conn = null, killer = null, mainFrame = null, docs = null;
-  let running = false, reachedFilling = false, detached = false;
+  let running = false, reachedFilling = false, detached = false, pendingRelease = null;
   let hops = 0, confirmedAddress = false, tripped = null, loadWaiter = null, blockedAt = 0, coverDone = false;
   const filledSelectors = new Set();
   const drafted = new Set();
@@ -236,8 +236,17 @@ export function createSession({
       jobId: job.id, state: S.state, step: S.step, reason: S.reason,
       blocked: S.blocked ? { ...S.blocked } : null,
       filled: S.filled.map(f => ({ ...f })),
-      flagged: S.flagged.map(f => ({ ...f })),
+      flagged: S.flagged.map(f => ({ label: f.label, why: f.why })),
     };
+  }
+  // Nothing may move a session the person ended, and no step may set a state on top of it. Every transition
+  // below goes through stage(), and every point the run can be interrupted goes through checkStop(), so a
+  // cancel that lands mid-await ends the run at its next step instead of being overwritten by it.
+  const halted = () => ENDED.has(S.state);
+  function stage(to, label) {
+    if (halted()) throw stop(S.reason || 'The session was stopped.');
+    S.state = to;
+    S.step = label;
   }
   function end(to, reason = '') {
     S.state = to;
@@ -249,9 +258,14 @@ export function createSession({
   // Close the channel. At `review` this is the whole point: the window is the person's and they need it to
   // submit. The browser is killed in the one case the design allows - the session started it and never got as
   // far as filling anything, so there is nothing on screen worth keeping.
+  // A release asked for before cdp() has handed anything over cannot close or kill a browser that does not
+  // exist yet, so it is remembered and attach() honours it the moment one does - otherwise a cancel during
+  // start-up would leave a browser running with no session left to close it.
   async function release({ kill }) {
     if (detached) return;
+    if (!conn && typeof killer !== 'function') { pendingRelease = { kill: kill || !!pendingRelease?.kill }; return; }
     detached = true;
+    pendingRelease = null;
     try {
       if (kill && typeof killer === 'function') killer();
       else await conn?.close();
@@ -273,13 +287,20 @@ export function createSession({
     loadWaiter?.();
     if (!running) void fail(reason);
   }
-  const checkTripped = () => { if (tripped) throw stop(tripped); };
+  const checkStop = () => {
+    if (tripped) throw stop(tripped);
+    if (halted()) throw stop(S.reason || 'The session was stopped.');
+  };
 
   function watch() {
     // The address Chrome actually reached. A name rule cannot see this, which is the whole reason it is here.
     conn.on('Network.responseReceived', p => {
       if (p?.frameId !== mainFrame || String(p?.type) !== 'Document') return;
-      const ip = String(p?.response?.remoteIPAddress ?? '');
+      // Chrome reports an IPv6 address in brackets ("[2606:4700::1111]"), and the blocked-address predicate
+      // takes a bare address: an unstripped bracket is neither IPv4 nor IPv6 to it, so every IPv6 site - most
+      // of them, on a dual-stack machine - would read as blocked and stop a healthy session.
+      const raw = String(p?.response?.remoteIPAddress ?? '').trim();
+      const ip = /^\[.*\]$/.test(raw) ? raw.slice(1, -1) : raw;
       if (!ip) return trip('The session could not confirm the address the application page came from, so it stopped before filling anything in.');
       if (isBlockedIp(ip)) return trip('The application page came from a private or local address, not the public site it names, so the session stopped before filling anything in.');
       confirmedAddress = true;
@@ -316,11 +337,15 @@ export function createSession({
   // ---- the steps ----
 
   async function attach() {
-    S.state = 'attaching';
-    S.step = 'opening Chrome';
+    stage('attaching', 'opening Chrome');
     const started = await cdp({ dir, job });
     conn = started?.conn ?? null;
     killer = typeof started?.kill === 'function' ? started.kill : null;
+    // The person may have cancelled while Chrome was starting. Now that there is something to close, close it.
+    if (pendingRelease || halted()) {
+      await release(pendingRelease ?? { kill: !reachedFilling });
+      throw stop(S.reason || 'The session was stopped before the form was opened.');
+    }
     if (!conn) throw stop('Chrome did not give the session a way to drive it, so nothing was opened.');
     const { targetInfos = [] } = await conn.send('Target.getTargets');
     const page = targetInfos.find(t => t?.type === 'page');
@@ -339,16 +364,14 @@ export function createSession({
   async function makeDocuments() {
     docs = (typeof documents?.paths === 'function' ? documents.paths(job) : null) ?? null;
     if (!docs?.resume) {
-      S.state = 'documents';
-      S.step = 'making your resume and cover letter for this job';
+      stage('documents', 'making your resume and cover letter for this job');
       docs = (typeof documents?.make === 'function' ? await documents.make(job) : null) ?? null;
     }
     if (!docs?.resume) throw stop('There is no tailored resume to attach to this application, so the session stopped before opening the form.');
   }
 
   async function navigate() {
-    S.state = 'navigating';
-    S.step = 'opening the application form';
+    stage('navigating', 'opening the application form');
     const target = typeof adapter.startUrl === 'function' ? adapter.startUrl(job) : null;
     if (!target) throw stop('This posting does not give a form address the session can open, so nothing was opened. Use the posting link and apply in your own browser.');
     const verdict = allowedNavigation(target, { posting, adapterHosts, hops: 0 });
@@ -357,7 +380,7 @@ export function createSession({
     const r = await conn.send('Page.navigate', { url: target });
     if (r?.errorText) throw stop('Chrome could not open the application form, so the session stopped.');
     await loaded;
-    checkTripped();
+    checkStop();
     if (!confirmedAddress) throw stop('The session could not confirm the address the application page came from, so it stopped before filling anything in.');
   }
 
@@ -439,6 +462,7 @@ export function createSession({
   }
 
   function toReview(step) {
+    if (halted()) return;
     S.state = 'review';
     S.step = step;
     S.blocked = null;
@@ -451,6 +475,15 @@ export function createSession({
       if (own) S.flagged.push({ label: text(p.label, 200), why: own, code: 'draftable', required: !!p.required, selector: p.selector });
       else flag(p.label, p.why, p);
     }
+    // A document the form takes but the session could not put on: say so, rather than let it go quietly.
+    if (snap.nodes.some(n => n.type === 'file')) {
+      if (docs?.resume && !S.filled.some(f => f.key === 'resume')) {
+        S.flagged.push({ label: 'Resume', why: 'Your tailored resume was not attached: there was no resume box on this form the session could use. Attach it yourself in the Chrome window.', code: 'no-upload', required: true, selector: null });
+      }
+      if (docs?.letter && !coverDone) {
+        S.flagged.push({ label: 'Cover letter', why: 'Your cover letter was not attached: there was no cover-letter box on this form the session could use. Attach it yourself in the Chrome window if they want one.', code: 'no-upload', required: false, selector: null });
+      }
+    }
     // A box with no selector never reaches the adapter, so it would otherwise be silently missing from the list.
     for (const n of snap.nodes) {
       if (n.selector || n.visible === false) continue;
@@ -461,6 +494,7 @@ export function createSession({
   }
 
   function pause(kind) {
+    if (halted()) return;
     S.state = 'blocked';
     S.step = 'waiting for you';
     S.blocked = { kind: String(kind ?? 'unknown-answer'), prompt: prompt(kind), field: null };
@@ -468,16 +502,16 @@ export function createSession({
   }
 
   async function loop() {
-    S.state = 'filling';
+    stage('filling', 'reading the form');
     reachedFilling = true;
     let passes = 0, emptyTries = 0;
     for (;;) {
-      checkTripped();
+      checkStop();
       if (SETTLED.has(S.state)) return;
       if (++passes > maxPasses) throw stop('The form kept changing as it was being filled, so the session stopped rather than keep going.');
       S.step = 'reading the form';
       const snap = await capture(conn);
-      checkTripped();
+      checkStop();
       if (typeof adapter.isReviewPage === 'function' && adapter.isReviewPage(snap)) {
         return toReview('This page has no form left on it. Read it in the Chrome window.');
       }
@@ -485,7 +519,10 @@ export function createSession({
       // The adapter asks for the resume and nothing else; the cover letter is the session's own job, taken up
       // once the resume is in so the two go on in the order the person would expect.
       if (docs.letter && !coverDone && decision?.action !== 'upload') {
-        const cover = snap.nodes.find(n => n.visible !== false && n.selector && n.type === 'file'
+        // Visibility is deliberately NOT required here: a file input is routinely hidden behind a styled
+        // label, and DOM.setFileInputFiles sets one without a click. A box with no selector is skipped, and
+        // finish() reports any document that never went on.
+        const cover = snap.nodes.find(n => n.selector && n.type === 'file'
           && !filledSelectors.has(n.selector) && COVER.test([n.label, n.name, n.id].join(' ')));
         if (cover) {
           coverDone = true;
@@ -506,7 +543,7 @@ export function createSession({
           const fields = Array.isArray(decision.fields) ? decision.fields : [];
           S.step = `filling ${fields.length} ${fields.length === 1 ? 'box' : 'boxes'}`;
           for (const f of fields) {
-            checkTripped();
+            checkStop();
             const node = nodeFor(snap, f.selector);
             if (!node) throw stop('The page changed while it was being read, so the session stopped.');
             await fillOne(node, f.value, { key: f.key, source: 'stored' });
@@ -522,7 +559,7 @@ export function createSession({
           const todo = typeof draft === 'function' ? left.filter(p => p.why === 'draftable' && p.selector && !drafted.has(p.selector)) : [];
           if (todo.length) {
             S.step = 'writing the free-text answers';
-            for (const entry of todo) { checkTripped(); await draftInto(entry, snap); }
+            for (const entry of todo) { checkStop(); await draftInto(entry, snap); }
             break;
           }
           return finish(left, snap);
@@ -564,15 +601,16 @@ export function createSession({
     continue() {
       tick();
       if (S.state === 'review') { end('done', ''); S.step = 'finished'; return Promise.resolve(state()); }
-      if (S.state !== 'blocked') return Promise.resolve(state());
+      if (S.state !== 'blocked' || running) return Promise.resolve(state());
       S.blocked = null;
       return drive(loop);
     },
     // A missing answer, supplied by the person. The store refuses a key it is not allowed to hold (work
     // authorization, EEO and the rest), so that refusal happens here too, by construction.
     answer(key, value) {
+      tick();
       writeAnswer(dir, key, value);
-      if (S.state === 'blocked' && S.blocked?.kind === 'unknown-answer') { S.blocked = null; void drive(loop); }
+      if (S.state === 'blocked' && !running && S.blocked?.kind === 'unknown-answer') { S.blocked = null; void drive(loop); }
       return state();
     },
     async cancel() {

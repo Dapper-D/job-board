@@ -166,6 +166,7 @@ async function withSession(spec, opts, fn) {
   const clock = { t: 0 };
   let killed = 0, conn = null;
   const cdp = async () => {
+    if (opts.hold) await opts.hold();
     conn = await connect({ port: fake.port });
     return { transport: 'test', conn, kill() { killed++; try { conn.close(); } catch { /* going */ } } };
   };
@@ -419,6 +420,44 @@ test('cancel after review only detaches, and the window stays', () => withSessio
 
 // ---- navigation ----
 
+test('cancel while Chrome is still being opened kills that browser and the run does not revive the session', () => {
+  let open;
+  const gate = new Promise(r => { open = r; });
+  return withSession([{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }],
+    { hold: () => gate },
+    async ({ session, page, killed }) => {
+      const run = session.start();
+      assert.equal(session.state().state, 'attaching');
+      assert.equal((await session.cancel()).state, 'cancelled');
+      assert.equal(killed(), 0, 'there was nothing to kill yet');
+      open();
+      const s = await run;
+      assert.equal(s.state, 'cancelled', 'the run did not set a state on top of the cancel');
+      assert.equal(killed(), 1, 'the browser was killed as soon as it existed');
+      assert.equal(page.navigations, 0);
+      assert.deepEqual(page.typed, []);
+    });
+});
+
+test('cancel while the documents are being made leaves the session cancelled, not failed', () => {
+  let open;
+  const gate = new Promise(r => { open = r; });
+  return withSession([{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }],
+    { documents: { paths: () => null, make: async () => { await gate; return { resume: '/docs/R.pdf', letter: '/docs/C.pdf' }; } } },
+    async ({ session, page, killed }) => {
+      const run = session.start();
+      await Promise.resolve();
+      while (session.state().state === 'attaching') await new Promise(r => setTimeout(r, 1));
+      assert.equal(session.state().state, 'documents');
+      assert.equal((await session.cancel()).state, 'cancelled');
+      assert.equal(killed(), 1, 'the browser it had started was killed');
+      open();
+      const s = await run;
+      assert.equal(s.state, 'cancelled');
+      assert.equal(page.navigations, 0, 'it never went on to open the form');
+    });
+});
+
 test('a navigation the allowlist refuses ends the session with the why, and nothing is navigated', () => withSession(
   [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }],
   { adapter: { ...adapter, startUrl: () => 'https://files.attacker.example/apply' } },
@@ -498,6 +537,29 @@ for (const ip of ['10.1.2.3', '192.168.0.9', '169.254.1.1', '::1', 'fd00::1', ':
       const s = await session.start();
       assert.equal(s.state, 'failed');
       assert.deepEqual(page.typed, []);
+    }));
+}
+
+for (const ip of ['[::1]', '[fd00::1]', '[::ffff:10.0.0.1]']) {
+  test(`a document served from the bracketed address ${ip} ends the session`, () => withSession(
+    [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }],
+    { page: { remoteIP: ip } },
+    async ({ session, page }) => {
+      const s = await session.start();
+      assert.equal(s.state, 'failed');
+      assert.match(s.reason, /private|loopback|local/i);
+      assert.deepEqual(page.typed, []);
+    }));
+}
+
+// Chrome brackets every IPv6 address it reports, so this is the ordinary case on a dual-stack machine.
+for (const ip of ['[2606:4700:4700::1111]', '2606:4700:4700::1111']) {
+  test(`a document served from the public IPv6 address ${ip} is filled as normal`, () => withSession(
+    [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }],
+    { page: { remoteIP: ip } },
+    async ({ session, page }) => {
+      assert.equal((await session.start()).state, 'review');
+      assert.deepEqual(page.typed, ['Oladapo']);
     }));
 }
 
@@ -610,6 +672,35 @@ test('with no documents yet the session makes them without the AI, then carries 
   });
 });
 
+test('a file box hidden behind a styled label still takes the document', () => withSession(
+  [
+    { id: 'resume', type: 'file', label: 'Resume/CV', visible: false },
+    { id: 'cover_letter', type: 'file', label: 'Cover Letter', visible: false },
+    { id: 'first_name', label: 'First Name', autocomplete: 'given-name' },
+  ], {}, async ({ session, page, docs }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'review', s.reason);
+    // the adapter only asks for a resume box it can see; the cover letter is the session's own job either way
+    assert.deepEqual(page.files.map(f => f.files), [[docs.letter]]);
+    assert.ok(s.flagged.some(f => /resume was not attached/i.test(f.why)), 'a document that did not go on is reported');
+    assert.ok(!s.flagged.some(f => /cover letter was not attached/i.test(f.why)));
+  }));
+
+test('a form that takes files but has no cover-letter box says the letter did not go on', () => withSession(
+  [{ id: 'resume', type: 'file', label: 'Resume/CV' }], {}, async ({ session, docs, page }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'review', s.reason);
+    assert.deepEqual(page.files.map(f => f.files), [[docs.resume]]);
+    assert.deepEqual(s.flagged.map(f => f.label), ['Cover letter']);
+  }));
+
+test('a form with no file box at all says nothing about the documents', () => withSession(
+  [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }], {}, async ({ session }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'review');
+    assert.deepEqual(s.flagged, []);
+  }));
+
 test('a session that cannot get documents stops and says so', () => withSession(
   [{ id: 'resume', type: 'file', label: 'Resume/CV' }],
   { documents: { paths: () => null, make: async () => ({}) } },
@@ -665,6 +756,38 @@ test('answer() writes a key to the store and refuses one that is never stored', 
     assert.deepEqual(s.filled.map(f => f.key), ['city'], 'the answer it was given is used');
   }));
 
+test('answer() past the idle deadline reports the ended session rather than reviving it', () => {
+  let asks = 0;
+  const waiting = { ...adapter, next: () => { asks += 1; return { action: 'blocked', kind: 'unknown-answer' }; } };
+  return withSession([{ id: 'city', label: 'City' }], { adapter: waiting, answers: {} }, async ({ session, clock, page }) => {
+    const paused = await session.start();
+    assert.equal(paused.state, 'blocked');
+    assert.equal(paused.blocked.kind, 'unknown-answer');
+    assert.equal(asks, 1);
+    clock.t = 20 * 60 * 1000 + 1;
+    assert.equal(session.answer('city', 'Burnaby').state, 'failed');
+    await new Promise(r => setTimeout(r, 20));
+    assert.equal(asks, 1, 'the form was not read again for a session that had already ended');
+    assert.equal(session.state().state, 'failed');
+    assert.deepEqual(page.typed, []);
+  });
+});
+
+test('answer() while the session is waiting for that answer picks the form up again', () => {
+  let asks = 0;
+  const waiting = {
+    ...adapter,
+    next: (snap, st) => { asks += 1; return asks === 1 ? { action: 'blocked', kind: 'unknown-answer' } : adapter.next(snap, st); },
+  };
+  return withSession([{ id: 'city', label: 'City' }], { adapter: waiting, answers: {} }, async ({ session, page }) => {
+    assert.equal((await session.start()).state, 'blocked');
+    session.answer('city', 'Burnaby');
+    while (session.state().state === 'filling') await new Promise(r => setTimeout(r, 2));
+    assert.equal(session.state().state, 'review');
+    assert.deepEqual(page.typed, ['Burnaby']);
+  });
+});
+
 // ---- the shape of the machine ----
 
 test('start() is ignored once the session has begun, and state() is a copy', () => withSession(
@@ -687,6 +810,14 @@ test('continue() from review finishes the session, and nothing can restart it', 
     assert.equal((await session.continue()).state, 'done');
     assert.equal((await session.start()).state, 'done');
     assert.equal((await session.continue()).state, 'done');
+  }));
+
+test('state() gives the panel only the label and the why of a flagged box', () => withSession(
+  [{ id: 'preferred_name', label: 'Preferred First Name' }], {}, async ({ session }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'review');
+    assert.equal(s.flagged.length, 1);
+    assert.deepEqual(Object.keys(s.flagged[0]).sort(), ['label', 'why']);
   }));
 
 // ---- what this module may not do ----
