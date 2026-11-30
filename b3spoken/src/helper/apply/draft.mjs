@@ -9,7 +9,7 @@
 //
 // ctx = { dir, library, posting, employer, otherEmployers, maxlength, ask }
 //   ask(prompt) -> Promise<string>: injected; the caller binds the provider (ai.mjs ask(provider, prompt)).
-import { classify, lookup, checkDraft } from './bank.mjs';
+import { classify, lookup, checkDraft, employerNames } from './bank.mjs';
 import { fold } from '../tailor/guard.mjs';
 
 const BLANK = {
@@ -65,7 +65,10 @@ export async function answerFor(question, ctx = {}) {
     // A letter answer is the person's own words about an earlier employer: approving it is not a claim that it
     // fits this one, so it is checked like a draft (the employer it was written for counts as "another" one here).
     if (own.source === 'letter') {
-      const verdict = checkDraft(own.text, { library: ctx.library, employer, otherEmployers: [...(Array.isArray(otherEmployers) ? otherEmployers : []), own.employer], maxlength });
+      // checkDraft never reads the entry's own flag: the refusal comes from naming the company it was written for.
+      // With no company on file nothing can be compared, so the answer is not used at all.
+      if (!employerNames(own.employer).length) return { blank: true, why: 'Your answer from an old cover letter has no company on file, so B3spoken cannot tell whether it names the wrong one. Open setup and say which company it was written for.' };
+      const verdict = checkDraft(own.text, { library: ctx.library, employer, otherEmployers: [...(Array.isArray(otherEmployers) ? otherEmployers : []), ...employerNames(own.employer)], maxlength });
       if (!verdict.ok) return { blank: true, why: `Your answer from an old cover letter does not fit this form: ${verdict.why}` };
     }
     return { text: own.text, source: 'written' };

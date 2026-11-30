@@ -13,6 +13,7 @@
 // employer is kept but `flagged`; checkDraft refuses it for any other employer.
 //
 // Nothing here logs, and no error message carries a letter, a question or an answer.
+import { createHash } from 'node:crypto';
 import { extractText } from '../resume/extract.mjs';
 import { normalise, readBank, writeEntry, namesEmployer } from './bank.mjs';
 
@@ -49,6 +50,7 @@ function candidates(text) {
   return out;
 }
 
+const originOf = t => createHash('sha256').update(String(t).replace(/\s+/g, ' ').trim()).digest('hex').slice(0, 32);
 const same = (a, b) => String(a).replace(/\s+/g, ' ').trim() === String(b).replace(/\s+/g, ' ').trim();
 const employerOf = v => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 120);
 
@@ -63,13 +65,16 @@ export function seedFromLetters(dir, letters) {
     const employer = employerOf(l.employer);
     for (const c of candidates(l.text)) {
       const bank = readBank(dir).answers;
-      if (Object.values(bank).some(e => same(e.text, c.text))) { skipped++; continue; }
+      // The letter's own identity (a hash of the paragraph as written) is what is compared, so an answer the
+      // person has since edited still counts as this paragraph already seeded.
+      const origin = originOf(c.text);
+      if (Object.values(bank).some(e => e.origin === origin || same(e.text, c.text))) { skipped++; continue; }
       // First wording not taken by anything (a hand-written answer included). Never overwrites.
       const question = WORDINGS[c.kind].find(q => !Object.hasOwn(bank, normalise(q)));
       if (!question) { skipped++; continue; }
       writeEntry(dir, normalise(question), {
         text: c.text, writtenAt: new Date().toISOString(), uses: 0, lastSentTo: '',
-        source: 'letter', approved: false, employer, question,
+        source: 'letter', approved: false, employer, question, origin,
         // No employer on file means no way to tell whether the old one is still named: treated as flagged.
         flagged: !employer || namesEmployer(c.text, employer),
       });
@@ -88,7 +93,7 @@ export function reviewList(dir) {
 
 // The person has read these words and accepts them, optionally after changing them. Still source "letter", so
 // answerFor keeps checking it.
-export function approveAnswer(dir, key, text) {
+export function approveAnswer(dir, key, text, employer) {
   const e = typeof key === 'string' && Object.hasOwn(readBank(dir).answers, key) ? readBank(dir).answers[key] : null;
   if (!e || e.source !== 'letter') throw new Error('seed: no such answer');
   let t = e.text;
@@ -96,7 +101,10 @@ export function approveAnswer(dir, key, text) {
     t = typeof text === 'string' ? text.trim().slice(0, 8000) : '';
     if (!t) throw new Error('seed: an approved answer needs text');
   }
-  writeEntry(dir, key, { ...e, text: t, approved: true, flagged: !e.employer || namesEmployer(t, e.employer) });
+  // The company is how the answer is kept off other companies' forms, so it cannot be approved without one.
+  const emp = employer === undefined || employer === '' ? e.employer : employerOf(employer);
+  if (!emp) throw new Error('seed: say which company this letter was written for');
+  writeEntry(dir, key, { ...e, text: t, employer: emp, approved: true, flagged: namesEmployer(t, emp) });
 }
 
 // "Oladapo Omoworare - Cover Letter - Electronic Arts - Full-Stack Software Engineer.docx" -> "Electronic Arts".
