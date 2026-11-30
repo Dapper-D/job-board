@@ -734,7 +734,10 @@ export function coverLetter(
     const did = iDid(firstClause(b.text));
     points.push(
       e.kind === "projects"
-        ? `In my ${name} project, ${did}.`
+        ? // A project the person built with someone else is "our" project: "my" would claim it alone.
+          e.shared === true
+          ? `In our ${name} project, ${did}.`
+          : `In my ${name} project, ${did}.`
         : place
           ? `As ${article(role)} ${role} in ${place}, ${did}.`
           : org

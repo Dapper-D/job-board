@@ -824,3 +824,38 @@ test('a combined resume-or-cover-letter box gets the resume; the letter is said 
     const note = s.flagged.find(f => f.label === 'Cover letter');
     assert.ok(note && /no cover-letter box/i.test(note.why) && !/not attached\b.*\bmiss/i.test(note.why), JSON.stringify(note));
   }));
+
+test('a factual box is filled from the answers the caller supplies, not only the stored ones', () => withSession(
+  [{ id: 'sal', label: 'Desired salary', type: 'text' }, { id: 'notice', label: 'Notice period', type: 'text' }],
+  { session: { answers: () => ({ fields: { payTarget: { value: '100000' }, noticePeriod: { value: '2 weeks' } } }) } },
+  async ({ session, page }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'review', s.reason);
+    assert.deepEqual(page.typed.sort(), ['100000', '2 weeks']);
+    assert.equal(s.flagged.length, 0, JSON.stringify(s.flagged));
+  }));
+
+test('a document the caller held back says why, in the list, and nothing is attached in its place', () => {
+  const caution = 'Your cover letter says you alone built Under50, which you built with someone else, so it was not attached.';
+  const tmpd = mkdtempSync(join(tmpdir(), 'b3-docs-'));
+  const resume = join(tmpd, 'Resume.pdf');
+  writeFileSync(resume, 'resume');
+  return withSession(
+    [{ id: 'resume', type: 'file', label: 'Resume/CV' }, { id: 'cover', type: 'file', label: 'Cover letter' }],
+    { documents: { paths: () => ({ resume, letter: null, caution }) } },
+    async ({ session, page }) => {
+      const s = await session.start();
+      assert.equal(s.state, 'review', s.reason);
+      assert.deepEqual(page.files.map(f => f.files), [[resume]], 'only the resume went on');
+      assert.ok(s.flagged.some(f => f.label === 'Cover letter' && /alone built Under50/.test(f.why)), JSON.stringify(s.flagged));
+    });
+});
+
+test('each filled box carries the limit the field itself declares, for the panel\'s character count', () => withSession(
+  [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name', maxlength: 40 }, { id: 'email', label: 'Email', autocomplete: 'email' }], {},
+  async ({ session }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'review', s.reason);
+    assert.equal(s.filled.find(f => f.key === 'firstName').maxlength, 40);
+    assert.equal(s.filled.find(f => f.key === 'email').maxlength, null);
+  }));

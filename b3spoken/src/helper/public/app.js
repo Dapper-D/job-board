@@ -320,6 +320,7 @@ function card(j) {
       el("p", "snippet", j.snippet + (j.snippet.length >= 280 ? "…" : "")),
     );
   const row = el("div", "row");
+  let needsChrome = null;
   const href = safeLink(j.applyUrl || j.url);
   if (href) {
     // Some sources give the application form; others only the posting. Say which this is.
@@ -344,6 +345,9 @@ function card(j) {
       });
     }
     row.append(a);
+    // The posting is one a form could be filled for, but there is no Chrome here: the link stays what it was.
+    if (j.applyNeedsChrome && !j.canApply)
+      needsChrome = el("p", "tip", "B3spoken can fill in this form for you once Google Chrome is installed on this computer. Until then, the link opens it as usual.");
   }
   if (j.source === "jobbank")
     row.append(el("span", "badge ok", "Job Bank (Government of Canada)"));
@@ -519,7 +523,7 @@ function card(j) {
   else cardFiles.set(j.id, ready);
   if (j.moreLocations)
     row.append(el("span", "badge", `+${j.moreLocations} more locations`));
-  li.append(row, revBox, ansBox, prepBox, conBox, helpBox, trackerControls(j));
+  li.append(row, ...(needsChrome ? [needsChrome] : []), revBox, ansBox, prepBox, conBox, helpBox, trackerControls(j));
   drawStatusBadge(li, j.track?.status);
   if (applySeen?.jobId === j.id) row.after(applyBox);
   return li;
@@ -640,6 +644,11 @@ async function markApplied(jobId) {
   await applyPost("/api/apply/continue");
 }
 
+// Chrome could not be driven over its private pipe, so it was started with a debugging port instead. That port has
+// no password and stays open for as long as the window does.
+const portNote = () =>
+  el("p", "ap-note", "Chrome was opened in a mode that keeps a local debugging connection open. Anything on this computer could use it while the window is open, so close the B3spoken Chrome window as soon as you have submitted.");
+
 function applyList(title, cls, items, row) {
   if (!items?.length) return null;
   const box = el("div", cls);
@@ -658,7 +667,7 @@ function drawApply(focus) {
     applySig = "";
     return;
   }
-  const sig = JSON.stringify([a.jobId, a.state, a.step, a.reason, a.blocked, a.filled, a.flagged, applyMarked, applyNotYet]);
+  const sig = JSON.stringify([a.jobId, a.state, a.step, a.reason, a.transport, a.blocked, a.filled, a.flagged, applyMarked, applyNotYet]);
   placeApply();
   if (sig === applySig) return;
   applySig = sig;
@@ -678,15 +687,23 @@ function drawApply(focus) {
     const p = el("p", "problems", a.blocked?.prompt || "Look at the Chrome window, then press Continue.");
     p.setAttribute("role", "status");
     kids.push(p);
+    if (a.transport === "port") kids.push(portNote());
     actions.append(applyButton("continue", "Continue", () => applyPost("/api/apply/continue"), "small primary"), stop());
   } else if (a.state === "review") {
     kids.push(
       el(
         "p",
         "ap-note",
-        `The form is open in your Chrome window. B3spoken filled ${a.filled?.length || 0} ${a.filled?.length === 1 ? "box" : "boxes"} and left ${a.flagged?.length || 0} for you. It has not sent anything, and it can't. Check each box below against the form, fix anything in Chrome, and press Submit there yourself.`,
+        `The form is open in your Chrome window. B3spoken filled ${a.filled?.length || 0} ${a.filled?.length === 1 ? "box" : "boxes"} and left ${a.flagged?.length || 0} for you. It has not sent anything, and it can't. Check each box below against the form. B3spoken does not change a box once it is filled, so if one is wrong, correct it in the form in Chrome, then press Submit there yourself.`,
       ),
+      // The attached files are listed by name only. They were written from your resume, and the only thing
+      // checked on them is a project you built with someone else being claimed as yours alone.
+      el("p", "ap-note", "The resume and cover letter that went on are in the list by file name only. Open them and read them too: apart from a project you built with someone else, B3spoken has not checked what they say against this form."),
+      // Per-box provenance and highlighting names the AI introduced are deferred; for now the source badge and the
+      // character count are what the list shows.
+      el("p", "ap-note", "When you are finished with it, close the B3spoken Chrome window. The next application cannot open until you do."),
     );
+    if (a.transport === "port") kids.push(portNote());
     const ask = el("p", "ap-ask", "Did you submit it?");
     kids.push(ask);
     actions.append(
@@ -703,7 +720,9 @@ function drawApply(focus) {
   } else if (a.state === "done") {
     kids.push(
       el("p", "ap-note", applyMarked === a.jobId ? "Marked as applied." : "Nothing was marked as applied."),
+      el("p", "ap-note", "Close the B3spoken Chrome window if it is still open. The next application cannot open until you do."),
     );
+    if (a.transport === "port") kids.push(portNote());
     actions.append(applyButton("close", "Close", () => applyPost("/api/apply/cancel")));
   } else if (a.state === "failed" || a.state === "cancelled") {
     const p = el("p", a.state === "failed" ? "trap" : "ap-note", a.reason || "The session stopped.");
@@ -719,6 +738,11 @@ function drawApply(focus) {
       el("span", `badge ap-src ${f.source}`, APPLY_SOURCE[f.source] || "From your answers"),
     );
     li.append(head, el("div", "ap-text", f.text));
+    // The box's own limit, so a long answer is seen to fit before it is submitted.
+    if (f.maxlength) {
+      const n = [...String(f.text)].length;
+      li.append(el("div", n > f.maxlength ? "ap-why problems" : "ap-why", `${n} of ${f.maxlength} characters`));
+    }
     return li;
   });
   const flagged = applyList("Left for you", "ap-flagged", a.flagged, (f) => {

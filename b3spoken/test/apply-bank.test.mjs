@@ -304,3 +304,11 @@ test('durations: months are a length of time too', () => {
   const lib2 = { ...library, summary: 'Used Python for 18 months.' };
   assert.ok(passes('I have used Python for 18 months.', { library: lib2 }));
 });
+
+test('soleClaim names the joint project a text claims alone, and is quiet otherwise', async () => {
+  const { soleClaim } = await import('../src/helper/apply/bank.mjs');
+  assert.equal(soleClaim('In my Under50 project, I built the whole thing.', library), 'Under50');
+  assert.equal(soleClaim('In our Under50 project, I built the pricing page.', library), null);
+  assert.equal(soleClaim('I enjoy building tools.', library), null);
+  assert.equal(soleClaim('In my Under50 project, I built it.', { entries: [] }), null);
+});

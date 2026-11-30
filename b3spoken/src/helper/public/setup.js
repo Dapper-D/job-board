@@ -592,7 +592,7 @@ async function drawKit() {
 }
 
 // ---- Applying from B3spoken: contact fields, projects built with someone else, old cover letters ----
-const CONTACT = ["firstName", "lastName", "email", "phone", "addressLine", "city", "province", "postalCode", "country", "linkedin", "github", "portfolio"];
+const CONTACT = ["firstName", "lastName", "email", "phone", "addressLine", "city", "province", "postalCode", "country", "linkedin", "github", "portfolio", "noticePeriod", "earliestStart", "heardAbout", "willRelocate"];
 const say = (id, text) => { $(id).textContent = text || ""; };
 let sharedBox = [];
 

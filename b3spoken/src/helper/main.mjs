@@ -27,6 +27,7 @@ import { startChrome, findChrome } from "./apply/chrome.mjs";
 import { writeAnswer, clearAnswer, readAnswers } from "./apply/answers.mjs";
 import { seedFromLetters, lettersFromFiles, reviewList, approveAnswer } from "./apply/seed.mjs";
 import { markShared, projectList, withShared, sharedStatus } from "./apply/shared.mjs";
+import { soleClaim } from "./apply/bank.mjs";
 import { extractText } from "./resume/extract.mjs";
 import { unsupported } from "./tailor/pdf.mjs";
 import {
@@ -37,7 +38,7 @@ import {
 import { readResume, rulesWarnings } from "./resume/aireader.mjs";
 import { chromePlan } from "./resume/chromeread.mjs";
 import { suggestRoles, checkTarget } from "./roles.mjs";
-import { cleanProfile, searchRoles } from "./profile.mjs";
+import { cleanProfile, searchRoles, yearly } from "./profile.mjs";
 import { ask } from "./ai.mjs";
 import {
   readFileSync,
@@ -521,7 +522,7 @@ export function createApp(
   async function makeDocuments(id, { useAi = true, stamp = "" } = {}) {
     const job = byId.get(id);
     if (!job) throw err(404, "no such job");
-    const lib = ob.library(),
+    const lib = withShared(dir, ob.library()), // the person's "built with someone else" ticks reach the letter's wording
       prof = ob.profile();
     if (!lib?.entries) throw err(409, "finish setup first: upload your resume");
     requireResumeContent(lib);
@@ -654,14 +655,33 @@ export function createApp(
   function applyPaths(id) {
     const made = readJson(join(dir, "documents", "index.json"), {})[id];
     if (!made || made.stamp !== documentStamp() || !made.files?.resume) return null;
+    // The letter is read against the person's CURRENT ticks for projects built with someone else (they may have
+    // ticked after it was made, and an AI-written letter can say "I built" about a joint project). One that claims
+    // such a project alone is not attached: a sentence nobody asked for, in the person's name, is worse than none.
+    const claimed = made.files.letter ? soleClaim((made.letter || []).join("\n"), applyLibrary()) : null;
     return {
       resume: join(made.folder, made.files.resume),
-      letter: made.files.letter ? join(made.folder, made.files.letter) : null,
+      letter: made.files.letter && !claimed ? join(made.folder, made.files.letter) : null,
+      ...(claimed
+        ? { caution: `Your cover letter says you alone built ${claimed}, which you built with someone else, so it was not attached. Fix that sentence, make the documents again, and attach it yourself.` }
+        : {}),
     };
   }
   // The library as the apply flow sees it: the person's ticks for projects built with someone else are laid on,
   // because checkDraft and the draft prompt only know a project is joint from `shared: true`.
   const applyLibrary = () => withShared(dir, ob.library());
+  // The stored answers with the profile's own figures laid underneath: pay (a yearly figure, as the board shows
+  // everywhere else) and the earliest start date. A stored answer always wins; nothing is written back.
+  function applyAnswers() {
+    const stored = readAnswers(dir);
+    const p = ob.profile() || {};
+    const fields = { ...stored.fields };
+    const lay = (key, value) => { if (!fields[key] && value) fields[key] = { value: String(value), updatedAt: new Date(0).toISOString(), source: "profile" }; };
+    lay("payFloor", yearly(p.payFloor, p.payFloorUnit));
+    lay("payTarget", yearly(p.payGoal, p.payGoalUnit));
+    lay("earliestStart", p.startDate);
+    return { fields };
+  }
   function startApply(id) {
     const job = byId.get(id);
     if (!job) throw err(404, "no such job");
@@ -679,6 +699,7 @@ export function createApp(
       dir,
       job,
       adapter,
+      answers: applyAnswers,
       cdp: deps.cdp || (() => startChrome(dir)),
       documents: {
         paths: (j) => applyPaths(j.id),
@@ -733,7 +754,9 @@ export function createApp(
   }
   // Setup panel: the answers typed into every form, the answer bank seeded from old letters, and which projects
   // were built with someone else. Nothing here logs; a refusal names a key at most, never a value or a letter.
-  const PANEL_KEYS = ["firstName", "lastName", "email", "phone", "addressLine", "city", "province", "postalCode", "country", "linkedin", "github", "portfolio"];
+  // Every key in apply/keys.mjs has a writer: these twelve plus four here, and the pay figures and start date, which
+  // come from the profile questions above (applyAnswers), so they are stated once.
+  const PANEL_KEYS = ["firstName", "lastName", "email", "phone", "addressLine", "city", "province", "postalCode", "country", "linkedin", "github", "portfolio", "noticePeriod", "earliestStart", "heardAbout", "willRelocate"];
   const fixedRefusal = (e) => {
     throw err(400, /^(?:answers|seed|shared|bank): /.test(e?.message || "") ? String(e.message).slice(0, 200) : "That was not saved.");
   };
@@ -1539,6 +1562,8 @@ export function createApp(
     documentFile,
     startApply,
     chromeFound,
+    applyAnswers,
+    applyPaths,
     applyContinue,
     applyAnswer,
     applyCancel,
