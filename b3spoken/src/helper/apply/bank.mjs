@@ -98,10 +98,13 @@ export function writeEntry(dir, key, entry) {
 // File names carry a team or product after the company ("Fortinet SOC", "Affirm IAM", "Delta Controls"), and a
 // letter says plain "Fortinet". So an employer is also known by its first word: a match on either counts. That
 // refuses a little more than needed ("Electronic" for "Electronic Arts"), which only ever blanks a box.
+// A generic first word ("The", "General", "Urban") would match ordinary prose, so such a name is known by its
+// full form only, which is what it was before the first-word match.
+const GENERIC_FIRST = new Set(['the', 'a', 'an', 'first', 'general', 'american', 'national', 'electronic', 'urban', 'new', 'global', 'united', 'international', 'canadian', 'royal', 'north', 'south', 'east', 'west', 'big', 'great', 'good', 'best', 'digital', 'data', 'tech', 'software', 'systems', 'advanced', 'applied']);
 export function employerNames(employer) {
   const full = nameKey(employer);
   const first = full.split(' ')[0];
-  return [...new Set([full, first.length >= 3 ? first : ''].filter(Boolean))];
+  return [...new Set([full, first.length >= 3 && !GENERIC_FIRST.has(first) ? first : ''].filter(Boolean))];
 }
 export function namesEmployer(text, employer) {
   const t = plain(text);
