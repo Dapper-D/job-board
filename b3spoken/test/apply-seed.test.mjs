@@ -353,3 +353,14 @@ test('shared: status tells first run from an unreadable file, and saving an empt
   assert.equal(app.sharedProjects().reviewed, true);
   assert.equal(app.saveSharedProjects({ shared: [], none: true }).reviewed, true);
 });
+
+test('employer: a generic first word is not a name; the full name always is', async () => {
+  const { employerNames, namesEmployer } = await import('../src/helper/apply/bank.mjs');
+  assert.deepEqual(employerNames('The Home Depot'), ['the home depot']);
+  assert.deepEqual(employerNames('Electronic Arts'), ['electronic arts']);
+  assert.deepEqual(employerNames('Fortinet SOC'), ['fortinet soc', 'fortinet']);
+  assert.equal(namesEmployer('I shop at the store and took a first pass at general review of electronic design.', 'The Home Depot'), false);
+  assert.equal(namesEmployer('I want to join the Home Depot because of its scale.', 'The Home Depot'), true);
+  assert.equal(namesEmployer('I am drawn to Fortinet because of its work.', 'Fortinet SOC'), true);
+  assert.equal(namesEmployer('the american approach to urban design', 'American Express'), false);
+});
