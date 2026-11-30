@@ -24,7 +24,7 @@
 //  4. NOTHING HERE LOGS. Not an answer, not a draft, not a question, not a typed value, not a `why`. Those
 //     strings are written for the person reading the panel and they reach it through state(), which is the only
 //     way out of this module. No logger is injected and none may be.
-import { allowedNavigation, isBlockedIp } from './allowed.mjs';
+import { allowedNavigation, isBlockedIp, challengeFrame } from './allowed.mjs';
 import { readAnswers, writeAnswer } from './answers.mjs';
 
 // Everything on a page that can hold or hide an answer: the form controls, plus iframes, because a CAPTCHA and
@@ -216,6 +216,7 @@ export function createSession({
 
   let conn = null, killer = null, mainFrame = null, docs = null;
   let running = false, reachedFilling = false, detached = false, pendingRelease = null;
+  let challengeSeen = false, challengeHandled = false, otherSiteFrame = false;
   let hops = 0, confirmedAddress = false, tripped = null, loadWaiter = null, blockedAt = 0, coverDone = false;
   const filledSelectors = new Set();
   const drafted = new Set();
@@ -318,7 +319,18 @@ export function createSession({
       const url = String(frame.url ?? '');
       if (!url || url === 'about:blank') return;
       const sub = frame.parentId !== undefined && frame.parentId !== null && frame.id !== mainFrame;
-      const verdict = allowedNavigation(url, { posting, adapterHosts, hops: sub ? 0 : hops, frame: sub });
+      if (sub) {
+        // A frame from another site (a CAPTCHA, a tag manager) is ordinary on a real application page, and it does
+        // not end the session: the session reads only the main document, so nothing in a third-party frame can
+        // put a value into a box it fills. It is noted instead - a challenge host is handed to the person to
+        // solve, anything else is mentioned once in the list for review.
+        if (allowedNavigation(url, { posting, adapterHosts, hops: 0, frame: true }) === true) return;
+        const kind = challengeFrame(url);
+        if (kind === 'challenge') challengeSeen = true;
+        else if (!kind) otherSiteFrame = true;
+        return;
+      }
+      const verdict = allowedNavigation(url, { posting, adapterHosts, hops, frame: false });
       if (verdict !== true) trip(verdict.why);
     });
   }
@@ -484,6 +496,9 @@ export function createSession({
         S.flagged.push({ label: 'Cover letter', why: 'Your cover letter was not attached: there was no cover-letter box on this form the session could use. Attach it yourself in the Chrome window if they want one.', code: 'no-upload', required: false, selector: null });
       }
     }
+    if (otherSiteFrame) {
+      S.flagged.push({ label: 'Content from another site', why: 'Part of this page is loaded from another site (a tracker or a widget). The session reads only the form itself and took nothing from it.', code: 'other-site', required: false, selector: null });
+    }
     // A box with no selector never reaches the adapter, so it would otherwise be silently missing from the list.
     for (const n of snap.nodes) {
       if (n.selector || n.visible === false) continue;
@@ -498,6 +513,7 @@ export function createSession({
     S.state = 'blocked';
     S.step = 'waiting for you';
     S.blocked = { kind: String(kind ?? 'unknown-answer'), prompt: prompt(kind), field: null };
+    if (kind === 'captcha') challengeHandled = true;
     blockedAt = now();
   }
 
@@ -562,6 +578,9 @@ export function createSession({
             for (const entry of todo) { checkStop(); await draftInto(entry, snap); }
             break;
           }
+          // A challenge frame the adapter could not see on the page (hidden or zero-size) is still the person's to
+          // solve before they submit: ask once, then carry on to review.
+          if (challengeSeen && !challengeHandled) return pause('captcha');
           return finish(left, snap);
         }
         default: throw stop('The session did not understand what to do with this form, so it stopped.');

@@ -192,3 +192,15 @@ test('hops given as a string or NaN fail closed', () => {
     assert.equal(r.refused, true, `hops ${String(hops)}`);
   }
 });
+
+test('challengeFrame tells a CAPTCHA from an invisible badge and from any other site', async () => {
+  const { challengeFrame } = await import('../src/helper/apply/allowed.mjs');
+  assert.equal(challengeFrame('https://www.google.com/recaptcha/api2/anchor?k=1'), 'challenge');
+  assert.equal(challengeFrame('https://www.google.com/recaptcha/api2/anchor?k=1&size=invisible'), 'badge');
+  assert.equal(challengeFrame('https://challenges.cloudflare.com/cdn-cgi/challenge-platform/x'), 'challenge');
+  assert.equal(challengeFrame('https://newassets.hcaptcha.com/captcha/v1/x'), 'challenge');
+  assert.equal(challengeFrame('https://www.google.com/maps/embed'), null);
+  assert.equal(challengeFrame('https://www.googletagmanager.com/ns.html'), null);
+  assert.equal(challengeFrame('http://www.google.com/recaptcha/api2/anchor'), null);
+  assert.equal(challengeFrame('not a url'), null);
+});
