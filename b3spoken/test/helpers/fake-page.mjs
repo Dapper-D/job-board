@@ -46,6 +46,13 @@ export function fakePage(spec, { url = PAGE_URL, frameId = 'F1', remoteIP = PUBL
           });
         }
         if (api.frameNavigated) api.fake?.emit('Page.frameNavigated', { frame: { id: api.frameId, url: api.url } });
+        // A real browser also reports every embedded frame it loads (a CAPTCHA, a tag manager), with its parent.
+        // The fixtures put an iframe in the page spec, so each one is reported here.
+        if (api.frameNavigated) {
+          els.filter(e => e.tag === 'iframe' && e.src).forEach((e, i) => {
+            api.fake?.emit('Page.frameNavigated', { frame: { id: `SF${i + 1}`, parentId: api.frameId, url: e.src } });
+          });
+        }
         api.fake?.emit('Page.loadEventFired', { timestamp: 1 });
       }, 0);
     },

@@ -189,3 +189,17 @@ export function allowedNavigation(url, ctx) {
   if (!frame && hops === 1) return true; // the one recorded hop from the posting
   return refuse(frame ? 'subframe is outside the allowed sites' : hops >= 2 ? 'second redirect leads outside the allowed sites' : 'outside the allowed sites');
 }
+
+// A page that embeds a CAPTCHA loads it from a challenge host in a subframe. This says what a subframe address is:
+// 'challenge' (the person has to solve it), 'badge' (an invisible reCAPTCHA badge, which nobody solves) or null
+// (anything else). Only an https address can be either.
+export function challengeFrame(url) {
+  let u;
+  try { u = new URL(String(url)); } catch { return null; }
+  if (u.protocol !== 'https:') return null;
+  const h = u.hostname.toLowerCase();
+  const kind = () => (/[?&]size=invisible\b/i.test(u.search) ? 'badge' : 'challenge');
+  if (/(?:^|\.)hcaptcha\.com$/.test(h) || h === 'challenges.cloudflare.com') return kind();
+  if ((h === 'recaptcha.net' || h === 'www.recaptcha.net' || h === 'google.com' || h === 'www.google.com') && /^\/recaptcha\//i.test(u.pathname)) return kind();
+  return null;
+}

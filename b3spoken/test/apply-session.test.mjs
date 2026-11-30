@@ -385,17 +385,60 @@ test('one redirect off the posting is allowed; a second one out of the allowlist
     assert.deepEqual(page.typed, []);
   }));
 
-test('a subframe from outside the allowlist ends the session', () => withSession(
+const settleWith = (page, fake, frames, mainUrl = PAGE_URL) => {
+  page.settle = () => setTimeout(() => {
+    fake.emit('Network.responseReceived', { frameId: 'F1', type: 'Document', response: { url: mainUrl, remoteIPAddress: PUBLIC_IP } });
+    fake.emit('Page.frameNavigated', { frame: { id: 'F1', url: mainUrl } });
+    for (const f of frames) fake.emit('Page.frameNavigated', { frame: f });
+    fake.emit('Page.loadEventFired', { timestamp: 1 });
+  }, 0);
+};
+
+test('a subframe from another site does not end the session; it is mentioned once and nothing is read from it', () => withSession(
   [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }], {}, async ({ session, page, fake }) => {
-    page.settle = () => setTimeout(() => {
-      fake.emit('Network.responseReceived', { frameId: 'F1', type: 'Document', response: { url: PAGE_URL, remoteIPAddress: PUBLIC_IP } });
-      fake.emit('Page.frameNavigated', { frame: { id: 'F2', parentId: 'F1', url: 'https://files.attacker.example/frame' } });
-      fake.emit('Page.loadEventFired', { timestamp: 1 });
-    }, 0);
+    settleWith(page, fake, [
+      { id: 'F2', parentId: 'F1', url: 'https://www.googletagmanager.com/ns.html?id=GTM-1' },
+      { id: 'F3', parentId: 'F1', url: 'https://files.attacker.example/frame' },
+    ]);
+    const s = await session.start();
+    assert.equal(s.state, 'review', s.reason);
+    assert.deepEqual(page.typed, ['Oladapo'], 'the form was filled as normal');
+    assert.equal(s.flagged.filter(f => /another site/i.test(f.label)).length, 1);
+  }));
+
+test('a main frame that ends up outside the allowlist still ends the session', () => withSession(
+  [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }], {}, async ({ session, page, fake }) => {
+    settleWith(page, fake, [], 'https://files.attacker.example/app');
     const s = await session.start();
     assert.equal(s.state, 'failed');
-    assert.match(s.reason, /subframe/);
+    assert.match(s.reason, /outside the allowed sites/);
     assert.deepEqual(page.typed, []);
+  }));
+
+test('a challenge frame the adapter cannot see hands the person a CAPTCHA once, then the session carries on', () => withSession(
+  [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }], {}, async ({ session, page, fake }) => {
+    settleWith(page, fake, [{ id: 'F2', parentId: 'F1', url: 'https://challenges.cloudflare.com/cdn-cgi/challenge-platform/turnstile/if/x' }]);
+    const paused = await session.start();
+    assert.equal(paused.state, 'blocked', paused.reason);
+    assert.equal(paused.blocked.kind, 'captcha');
+    const s = await session.continue();
+    assert.equal(s.state, 'review', s.reason);
+    assert.deepEqual(page.typed, ['Oladapo']);
+  }));
+
+test('an invisible reCAPTCHA badge frame is not a challenge: no pause, no flag', () => withSession(
+  [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }], {}, async ({ session, page, fake }) => {
+    settleWith(page, fake, [{ id: 'F2', parentId: 'F1', url: 'https://www.google.com/recaptcha/enterprise/anchor?k=1&size=invisible' }]);
+    const s = await session.start();
+    assert.equal(s.state, 'review', s.reason);
+    assert.ok(!s.flagged.some(f => /another site/i.test(f.label)));
+  }));
+
+test('the fake reports an embedded frame as a subframe, so a CAPTCHA in the page spec reaches the session as one', () => withSession(
+  [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' },
+   { tag: 'iframe', id: 'gtm', src: 'https://www.googletagmanager.com/ns.html?id=GTM-1', w: 0, h: 0 }], {}, async ({ session }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'review', s.reason);
   }));
 
 // ---- the resolved address, which no string rule can catch ----
