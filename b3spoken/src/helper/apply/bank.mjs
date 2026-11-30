@@ -33,9 +33,14 @@ function cleanBank(obj) {
   const answers = {};
   for (const [key, e] of Object.entries(src)) {
     if (key === '__proto__' || !e || typeof e !== 'object' || typeof e.text !== 'string' || !e.text.trim()) continue;
+    // An entry from before seeding has none of these and is the person's own, approved: written by hand.
+    // Anything that says it came from a letter stays unapproved unless the person approved it (approved === true).
+    const letter = e.source === 'letter';
     answers[key] = {
       text: e.text.slice(0, MAX), writtenAt: when(e.writtenAt),
       uses: Number.isInteger(e.uses) && e.uses > 0 ? e.uses : 0, lastSentTo: slotText(e.lastSentTo),
+      source: letter ? 'letter' : 'written', approved: letter ? e.approved === true : true,
+      ...(letter ? { employer: slotText(e.employer), flagged: e.flagged !== false, question: slotText(e.question) } : {}),
     };
   }
   return { answers };
@@ -60,17 +65,39 @@ export function saveAnswer(dir, question, text, { slot } = {}) {
   cur.answers[key] = {
     text: t, writtenAt: new Date().toISOString(),
     uses: (prev?.uses ?? 0) + (s ? 1 : 0), lastSentTo: s || prev?.lastSentTo || '',
+    source: 'written', approved: true, // the person typed or accepted these words themselves
   };
   ensureDir(dir);
   writeJson(bankFile(dir), cur);
 }
 
+// A seeded entry the person has not approved is invisible here: the person has never seen those words as an
+// answer, so they are not reused. (reviewList in seed.mjs is how they get seen.)
 export function lookup(dir, question) {
   const key = normalise(question);
   const { answers } = readBank(dir);
-  if (!key || !Object.hasOwn(answers, key)) return null;
-  const { text, writtenAt, uses, lastSentTo } = answers[key];
-  return { text, writtenAt, uses, lastSentTo };
+  if (!key || !Object.hasOwn(answers, key) || !answers[key].approved) return null;
+  const { text, writtenAt, uses, lastSentTo, source, employer } = answers[key];
+  return { text, writtenAt, uses, lastSentTo, source, employer: employer ?? '' };
+}
+
+// Seeding writes whole entries (source, approved, employer, flagged) that saveAnswer cannot express; cleanBank
+// still decides what is kept.
+export function writeEntry(dir, key, entry) {
+  need(dir);
+  if (typeof key !== 'string' || !key || key === '__proto__') throw new Error('bank: needs a key');
+  const cur = readBank(dir);
+  cur.answers[key] = entry;
+  const clean = cleanBank(cur);
+  if (!Object.hasOwn(clean.answers, key)) throw new Error('bank: needs a non-empty text answer');
+  ensureDir(dir);
+  writeJson(bankFile(dir), clean);
+}
+
+// Does `text` still name `employer`? Same whole-word, legal-suffix-blind comparison checkDraft uses.
+export function namesEmployer(text, employer) {
+  const n = nameKey(employer);
+  return !!n && hasName(plain(text), n);
 }
 
 // ---- checkDraft ------------------------------------------------------------------------------------------
@@ -96,7 +123,7 @@ const plain = t => fold(t).replace(/[^\p{L}\p{N}+#.]+/gu, ' ').replace(/\.(?=\s|
 // Names are compared whole-word on folded text, with legal suffixes dropped from both sides, so "Meta" is not
 // inside "metadata", "Apple" is not inside "Pineapple", and "Palo Alto Networks, Inc." is "Palo Alto Networks".
 const LEGAL = /\s(?:inc|incorporated|ltd|llc|corp|corporation|limited|plc|gmbh|co)$/;
-const nameKey = t => { let n = plain(t); for (let i = 0; i < 3; i++) n = n.replace(LEGAL, ''); return n; };
+export const nameKey = t => { let n = plain(t); for (let i = 0; i < 3; i++) n = n.replace(LEGAL, ''); return n; };
 const hasName = (hay, n) => !!n && ` ${hay} `.includes(` ${n} `);
 const sameName = (a, b) => !!a && !!b && (hasName(a, b) || hasName(b, a));
 const sentences = t => String(t).split(/(?<=[.!?])\s+|\n+|;/).map(x => x.trim()).filter(Boolean);
@@ -159,7 +186,8 @@ function companyNames(text) {
 }
 
 // ---- shared (jointly built) projects ----
-// The shared flag is set in setup (Task 11); until then this check is INERT on real data. Inert is not passing.
+// The shared flag is set in setup (shared.mjs: the person ticks the projects built with someone else, and
+// startApply passes the library through withShared). Without a tick this check is INERT. Inert is not passing.
 // src/helper/resume/library.mjs has no shared/joint marker of its own, so this reads an explicit `shared: true`.
 // A sentence that names a shared project and claims it (an ownership verb, "by me", "my <project>", "solo") with
 // no co-author marker is refused, with or without an "I". "with Next.js" is not a co-author: "with" counts only
@@ -187,7 +215,7 @@ const withPerson = (sentence, lib) => {
   }
   return false;
 };
-const projectName = heading => String(heading ?? '').split(/\s+[-–—|:]\s+|\s*[(|:]/)[0].trim();
+export const projectName = heading => String(heading ?? '').split(/\s+[-–—|:]\s+|\s*[(|:]/)[0].trim();
 
 export function checkDraft(text, { library, employer, otherEmployers = [], maxlength } = {}) {
   const draft = typeof text === 'string' ? text : '';

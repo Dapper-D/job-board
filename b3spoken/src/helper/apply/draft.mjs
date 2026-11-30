@@ -62,6 +62,12 @@ export async function answerFor(question, ctx = {}) {
     if (Number.isFinite(limit) && limit > 0 && own.text.length > limit) {
       return { blank: true, why: `Your saved answer is ${own.text.length} characters; the box allows ${limit}. Shorten it yourself.` };
     }
+    // A letter answer is the person's own words about an earlier employer: approving it is not a claim that it
+    // fits this one, so it is checked like a draft (the employer it was written for counts as "another" one here).
+    if (own.source === 'letter') {
+      const verdict = checkDraft(own.text, { library: ctx.library, employer, otherEmployers: [...(Array.isArray(otherEmployers) ? otherEmployers : []), own.employer], maxlength });
+      if (!verdict.ok) return { blank: true, why: `Your answer from an old cover letter does not fit this form: ${verdict.why}` };
+    }
     return { text: own.text, source: 'written' };
   }
 

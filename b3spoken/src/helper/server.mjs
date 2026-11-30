@@ -102,6 +102,14 @@ export function createServer(app, { token = randomBytes(24).toString('base64url'
       if (route === 'POST /api/apply/continue') return send(res, 200, await app.applyContinue());
       if (route === 'POST /api/apply/answer') { const b = await readBody(req); return send(res, 200, app.applyAnswer(String(b.key ?? ''), b.value)); }
       if (route === 'POST /api/apply/cancel') return send(res, 200, await app.applyCancel());
+      // Setup panel for the apply assistant: stored answers, the answer bank, and projects built with someone else.
+      if (route === 'GET /api/answers') return send(res, 200, app.contactAnswers());
+      if (route === 'PUT /api/answers') return send(res, 200, app.saveContactAnswers(await readBody(req)));
+      if (route === 'POST /api/bank/seed') return send(res, 200, app.seedLetters(await readBody(req, 40e6)));
+      if (route === 'GET /api/bank/review') return send(res, 200, app.bankReview());
+      if (route === 'POST /api/bank/approve') return send(res, 200, app.approveBank(await readBody(req)));
+      if (route === 'GET /api/shared') return send(res, 200, app.sharedProjects());
+      if (route === 'PUT /api/shared') return send(res, 200, app.saveSharedProjects(await readBody(req)));
       if (route === 'POST /api/refresh') { const r = app.refresh(); r.catch?.(() => {}); return send(res, 202, { started: true }); }
       // Import from the old Job Hunt Kit
       if (route === 'GET /api/kit/find') return send(res, 200, { found: app.findKits() });
