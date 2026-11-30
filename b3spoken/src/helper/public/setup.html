@@ -67,6 +67,7 @@
     <div id="applyPanel" class="kit">
       <h2>Applying from B3spoken</h2>
       <p class="note small">Used to fill application forms in your own Chrome. B3spoken stops before Submit; you press it. Stored on this computer only.</p>
+      <p class="note small">Apply opens Chrome with a profile of its own, kept in B3spoken&rsquo;s data folder (<code>chrome-profile</code>). It collects employer sign-ins the way any browser does: sign in to each employer once there, and never use it for personal email. Close that Chrome window when you finish an application, or the next one cannot open.</p>
       <div class="grid">
         <label>First name<input id="ac-firstName" type="text" autocomplete="given-name"></label>
         <label>Last name<input id="ac-lastName" type="text" autocomplete="family-name"></label>
@@ -80,7 +81,12 @@
         <label>LinkedIn link<input id="ac-linkedin" type="text"></label>
         <label>GitHub link<input id="ac-github" type="text"></label>
         <label>Portfolio link<input id="ac-portfolio" type="text"></label>
+        <label>Notice period<input id="ac-noticePeriod" type="text" placeholder="e.g. 2 weeks"></label>
+        <label>Earliest start date<input id="ac-earliestStart" type="text" placeholder="e.g. Immediately, or a date"></label>
+        <label>How you usually hear about jobs<input id="ac-heardAbout" type="text" placeholder="e.g. Company careers page"></label>
+        <label>Willing to relocate?<input id="ac-willRelocate" type="text" placeholder="e.g. Yes, within Canada"></label>
       </div>
+      <p class="note small">The lowest pay and the pay you are aiming for are taken from your answers above (as a yearly figure), and the start date there is used when this one is blank. Questions about work authorization, a criminal record and the like are never filled for you.</p>
       <div class="row"><button id="contactSave" type="button" class="small primary" disabled>Save these</button><span id="contactMsg" class="note small"></span></div>
 
       <h3>Projects you built with someone else</h3>

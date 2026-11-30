@@ -368,3 +368,13 @@ test("the work-authorization line is the person's own words, and absent unless t
   const said = planResume(lib, job, { profile: { workAuthLine: 'Eligible to work in Canada' } });
   assert.match(said.summary, /Eligible to work in Canada\.$/); // punctuated, at the end of the summary
 });
+
+test('a project marked as built with someone else is "our" project in the rules-only cover letter, not "my"', () => {
+  const j = job('Software Developer', 'Python, React and Node.js.');
+  const mine = coverLetter(planResume(lib, j), j, null, {}, new Date(2026, 10, 5)).paragraphs.join('\n');
+  assert.match(mine, /In my Shift Planner project, I /, 'unmarked: the person\'s own');
+  const shared = { ...lib, entries: lib.entries.map(e => (/Shift Planner/.test(e.heading) ? { ...e, shared: true } : e)) };
+  const ours = coverLetter(planResume(shared, j), j, null, {}, new Date(2026, 10, 5)).paragraphs.join('\n');
+  assert.match(ours, /In our Shift Planner project, I /);
+  assert.doesNotMatch(ours, /In my Shift Planner/);
+});

@@ -200,17 +200,20 @@ export async function capture(conn) {
  *
  *  cdp()        -> {conn, kill}            the transport, already started (chrome.mjs's startChrome shape)
  *  adapter                                 the pure decision maker (adapters/index.mjs)
- *  documents    {paths(job), make(job)}     the tailored resume and cover letter; make() is the no-AI path
+ *  documents    {paths(job), make(job)}     the tailored resume and cover letter; make() is the no-AI path. Either may
+ *                                           carry `caution`: a sentence to show the person (the letter was held back)
  *  now()        -> ms                       injected clock, for the idle timeout
+ *  answers()    -> {fields} (optional)       what to type from; the caller lays the profile's pay and start date
+ *                                           under the stored answers. Defaults to the stored answers alone.
  *  draft(question, {maxlength}) (optional)  a free-text answer: {text, source} | {blank, why} (apply/draft.mjs,
  *                                           bound by the caller to the person's library and AI). Without it,
  *                                           every free-text box is left blank and flagged.
  *
  * state() is a copy, and the only way anything leaves this module:
- *   {jobId, state, step, blocked, filled: [{question, key, text, source}], flagged: [{label, why}], reason}
+ *   {jobId, state, step, blocked, transport, filled: [{question, key, text, source, maxlength}], flagged: [{label, why}], reason}
  */
 export function createSession({
-  dir, job, cdp, adapter, documents, now = Date.now, draft,
+  dir, job, cdp, adapter, documents, now = Date.now, draft, answers,
   loadMs = 30000, settleMs = 1200, idleMs = IDLE_MS, maxPasses = MAX_PASSES,
 } = {}) {
   if (typeof dir !== 'string' || !dir) throw new Error('session: dir is required');
@@ -388,6 +391,9 @@ export function createSession({
       stage('documents', 'making your resume and cover letter for this job');
       docs = (typeof documents?.make === 'function' ? await documents.make(job) : null) ?? null;
     }
+    if (docs?.resume && typeof docs.caution === 'string' && docs.caution) {
+      S.flagged.push({ label: 'Cover letter', why: text(docs.caution, 400), code: 'document-check', required: false, selector: null });
+    }
     if (!docs?.resume) throw stop('There is no tailored resume to attach to this application, so the session stopped before opening the form.');
   }
 
@@ -461,7 +467,7 @@ export function createSession({
       throw stop(`What ended up in the box “${text(name, 60)}” was not what was typed into it, so the session stopped rather than carry on.`);
     }
     if (reformatted) flag(name, 'reformatted', node);
-    S.filled.push({ question: text(name, 200), key: key ?? null, text: value, source });
+    S.filled.push({ question: text(name, 200), key: key ?? null, text: value, source, maxlength: Number.isFinite(node.maxlength) && node.maxlength > 0 ? node.maxlength : null });
     filledSelectors.add(node.selector);
   }
 
@@ -549,7 +555,7 @@ export function createSession({
       if (typeof adapter.isReviewPage === 'function' && adapter.isReviewPage(snap)) {
         return toReview('This page has no form left on it. Read it in the Chrome window.');
       }
-      const decision = adapter.next(snap, { answers: readAnswers(dir), filled: [...filledSelectors] });
+      const decision = adapter.next(snap, { answers: typeof answers === 'function' ? answers() : readAnswers(dir), filled: [...filledSelectors] });
       // The adapter asks for the resume and nothing else; the cover letter is the session's own job, taken up
       // once the resume is in so the two go on in the order the person would expect.
       if (docs.letter && !coverDone && decision?.action !== 'upload') {

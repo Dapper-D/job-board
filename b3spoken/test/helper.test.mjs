@@ -469,3 +469,54 @@ test('apply: refused while the board is still making its documents, then allowed
   app.startApply(jobs[0].id);
   await app.applyCancel();
 });
+
+test('every answer key has a writer: the setup panel, or the profile figures the setup page already asks for', async () => {
+  const { KEYS } = await import('../src/helper/apply/keys.mjs');
+  const { readAnswers } = await import('../src/helper/apply/answers.mjs');
+  const dir = tmp();
+  const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => ({}) } });
+  const body = Object.fromEntries(KEYS.map(k => [k, `value for ${k}`]));
+  app.saveContactAnswers(body);
+  const stored = Object.keys(readAnswers(dir).fields);
+  app.saveProfile({ payFloor: 35, payFloorUnit: 'hour', payGoal: 100000, payGoalUnit: 'year', startDate: '2027-01-04' });
+  const bridged = Object.keys(app.applyAnswers().fields);
+  for (const k of KEYS) assert.ok(stored.includes(k) || ['payFloor', 'payTarget'].includes(k), `${k} can be written`);
+  for (const k of ['payFloor', 'payTarget']) assert.ok(!stored.includes(k) && bridged.includes(k), `${k} comes from the profile`);
+});
+
+test('pay and start date come from the profile as numbers, and a stored answer always wins', async () => {
+  const dir = tmp();
+  const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => ({}) } });
+  assert.deepEqual(app.applyAnswers().fields, {});
+  app.saveProfile({ payFloor: 35, payFloorUnit: 'hour', payGoal: 100000, payGoalUnit: 'year', startDate: '2027-01-04' });
+  let f = app.applyAnswers().fields;
+  assert.equal(f.payFloor.value, '72800');
+  assert.equal(f.payTarget.value, '100000');
+  assert.equal(f.earliestStart.value, '2027-01-04');
+  app.saveContactAnswers({ earliestStart: 'Immediately' });
+  f = app.applyAnswers().fields;
+  assert.equal(f.earliestStart.value, 'Immediately');
+  const { readAnswers } = await import('../src/helper/apply/answers.mjs');
+  assert.equal(readAnswers(dir).fields.payTarget, undefined, 'nothing is written back to the store');
+});
+
+test('apply: a cover letter that claims a project built with someone else as the person\'s own is not attached, and says so', async () => {
+  const dir = tmp();
+  const j = makeJob({ source: 'greenhouse', company: 'Acme', nativeId: 7, title: 'Software Developer', url: 'https://boards.greenhouse.io/acme/jobs/7', location: 'Vancouver, BC', postedAt: new Date(Date.now() - 864e5).toISOString(), description: 'React, Node.js, Python, REST APIs and Docker.' });
+  const { gz, meta } = makePool([j]);
+  writeFileSync(join(dir, 'pool.json.gz'), gz); writeFileSync(join(dir, 'pool-meta.json'), JSON.stringify(meta));
+  const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => ({}), allowOfflinePrep: true } });
+  app.uploadResume({ filename: 'r.docx', dataBase64: readFileSync(new URL('./fixtures/resume/sample-resume.docx', import.meta.url)).toString('base64') });
+  app.saveProfile({ targetRoles: ['Software Developer'], province: 'BC', done: true });
+  await app.refresh();
+  for (let i = 0; i < 400 && (await app.status()).preparing?.running !== false; i++) await new Promise(r => setTimeout(r, 20));
+  const made = app.documents(j.id);
+  assert.ok(made?.letter.join(' ').includes('In my Shift Planner project'), 'the rules-only letter, made before any tick, speaks of it as the person\'s own');
+  let p = app.applyPaths(j.id);
+  assert.ok(p.letter && !p.caution, 'nothing is held back while no project is marked');
+  app.saveSharedProjects({ shared: ['Shift Planner'] });
+  p = app.applyPaths(j.id);
+  assert.equal(p.letter, null);
+  assert.match(p.caution, /alone built Shift Planner/);
+  assert.ok(p.resume);
+});

@@ -210,6 +210,27 @@ const withPerson = (sentence, lib) => {
 };
 export const projectName = heading => String(heading ?? '').split(/\s+[-–—|:]\s+|\s*[(|:]/)[0].trim();
 
+// The first project the person marked as built jointly that `text` claims as built alone, or null. Also used on
+// the cover letter that goes on with the form, which is not a draft but can say the same thing.
+export function soleClaim(text, library) {
+  const draft = typeof text === 'string' ? text : '';
+  const lib = plain(libraryText(library && typeof library === 'object' ? library : {}));
+  for (const e of Array.isArray(library?.entries) ? library.entries : []) {
+    if (!e || e.shared !== true) continue;
+    const name = squash(nameKey(projectName(e.heading)));
+    if (name.length < 3) continue;
+    for (const sentence of sentences(draft)) {
+      const s = squash(plain(sentence));
+      if (!hasName(s, name)) continue;
+      const rest = ` ${s} `.split(` ${name} `).join(' ');
+      const claims = OWN_VERB.test(s) || SOLE_WORDS.test(s) || s.includes(`my ${name}`) || MY_THING.test(s);
+      // A sole-credit phrase in the sentence outranks a name after "with": "by myself with Svelte" is a sole claim.
+      if (claims && !CO_AUTHOR.test(rest) && (SOLE_WORDS.test(s) || !withPerson(sentence, lib))) return projectName(e.heading);
+    }
+  }
+  return null;
+}
+
 export function checkDraft(text, { library, employer, otherEmployers = [], maxlength } = {}) {
   const draft = typeof text === 'string' ? text : '';
   if (!draft.trim()) return { ok: false, why: 'The draft is empty.' };
@@ -253,20 +274,7 @@ export function checkDraft(text, { library, employer, otherEmployers = [], maxle
     }
   }
 
-  for (const e of Array.isArray(library.entries) ? library.entries : []) {
-    if (!e || e.shared !== true) continue;
-    const name = squash(nameKey(projectName(e.heading)));
-    if (name.length < 3) continue;
-    for (const sentence of sentences(draft)) {
-      const s = squash(plain(sentence));
-      if (!hasName(s, name)) continue;
-      const rest = ` ${s} `.split(` ${name} `).join(' ');
-      const claims = OWN_VERB.test(s) || SOLE_WORDS.test(s) || s.includes(`my ${name}`) || MY_THING.test(s);
-      // A sole-credit phrase in the sentence outranks a name after "with": "by myself with Svelte" is a sole claim.
-      if (claims && !CO_AUTHOR.test(rest) && (SOLE_WORDS.test(s) || !withPerson(sentence, lib))) {
-        return { ok: false, why: `The draft says you alone built ${projectName(e.heading)}, which you built jointly.` };
-      }
-    }
-  }
+  const sole = soleClaim(draft, library);
+  if (sole) return { ok: false, why: `The draft says you alone built ${sole}, which you built jointly.` };
   return { ok: true };
 }
