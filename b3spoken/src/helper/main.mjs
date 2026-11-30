@@ -21,9 +21,9 @@ import {
 } from "./ai.mjs";
 import { createServer } from "./server.mjs";
 import { createSession } from "./apply/session.mjs";
-import { adapterFor } from "./apply/adapters/index.mjs";
+import { drivable } from "./apply/adapters/index.mjs";
 import { answerFor } from "./apply/draft.mjs";
-import { startChrome } from "./apply/chrome.mjs";
+import { startChrome, findChrome } from "./apply/chrome.mjs";
 import { writeAnswer, clearAnswer, readAnswers } from "./apply/answers.mjs";
 import { seedFromLetters, lettersFromFiles, reviewList, approveAnswer } from "./apply/seed.mjs";
 import { markShared, projectList, withShared, sharedStatus } from "./apply/shared.mjs";
@@ -667,10 +667,13 @@ export function createApp(
     if (!job) throw err(404, "no such job");
     if (state.refreshing)
       throw err(409, "The job list is refreshing. Try again in a moment.");
+    // The board making its documents writes documents/index.json, and so does the session; one at a time.
+    if (preparing?.running)
+      throw err(409, "The board is still making your resumes and cover letters (documents). Try again in a moment.");
     if (applyLive())
       throw err(409, "An application is already in progress. Finish or cancel it first.");
-    const adapter = adapterFor(job);
-    if (!adapter || !adapter.startUrl?.(job))
+    const adapter = drivable(job);
+    if (!adapter)
       throw err(422, "This job can't be filled in from here. Use the posting link and apply in your own browser.");
     session = createSession({
       dir,
@@ -778,6 +781,8 @@ export function createApp(
       return panel.sharedProjects();
     },
   };
+  // Whether there is a Chrome to drive. A test or caller that supplies its own browser start counts as having one.
+  const chromeFound = () => (deps.cdp ? true : !!(deps.findChrome || findChrome)());
   const applyState = () => (session ? session.state() : { state: "idle", jobId: null });
 
   // Tracker
@@ -1533,6 +1538,7 @@ export function createApp(
     makeDocuments,
     documentFile,
     startApply,
+    chromeFound,
     applyContinue,
     applyAnswer,
     applyCancel,
@@ -1593,6 +1599,7 @@ export function createApp(
       update: updateInfo,
       preparing,
       apply: applyState(),
+      chrome: chromeFound(),
       settings,
       newIdeas: newIdeas().length,
       pool: pool

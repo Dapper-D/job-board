@@ -413,3 +413,56 @@ test('the board is told which jobs Apply can drive, by the same test the apply r
     assert.equal(pasted.job?.canApply, true);
   } finally { await srv.close(); }
 });
+
+test('with no Chrome on the computer Apply is not offered: the card keeps its link, says why, and status says so', async () => {
+  const dir = tmp();
+  const day = new Date(Date.now() - 864e5).toISOString();
+  const mk = (n, url, extra = {}) => makeJob({ source: 'greenhouse', company: 'Acme', nativeId: n, title: `Developer ${n}`, url, location: 'Vancouver, BC', postedAt: day, description: 'Build things', ...extra });
+  const ok = mk(1, 'https://boards.greenhouse.io/acme/jobs/1');
+  const { gz, meta } = makePool([ok]);
+  writeFileSync(join(dir, 'pool.json.gz'), gz); writeFileSync(join(dir, 'pool-meta.json'), JSON.stringify(meta));
+  const hasChrome = { v: false };
+  const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => ({}), findChrome: () => (hasChrome.v ? '/usr/bin/google-chrome' : '') } });
+  await app.refresh();
+  const srv = createServer(app, { token: 'tok' });
+  const port = await srv.listen(0);
+  const get = async p => (await (await fetch(`http://127.0.0.1:${port}${p}`, { headers: { 'x-b3spoken-token': 'tok' } })).json());
+  try {
+    let r = await get('/api/jobs?province=BC&remote=no');
+    assert.equal(r.jobs[0].canApply, false);
+    assert.equal(r.jobs[0].applyNeedsChrome, true);
+    assert.equal((await get('/api/status')).chrome, false);
+    hasChrome.v = true;
+    r = await get('/api/jobs?province=BC&remote=no');
+    assert.equal(r.jobs[0].canApply, true);
+    assert.equal(r.jobs[0].applyNeedsChrome, undefined);
+    assert.equal((await get('/api/status')).chrome, true);
+  } finally { await srv.close(); }
+});
+
+test('Apply is offered only when the button and the link lead to the same form', async () => {
+  const { drivable } = await import('../src/helper/apply/adapters/index.mjs');
+  const base = { source: 'greenhouse', url: 'https://boards.greenhouse.io/acme/jobs/1' };
+  assert.ok(drivable(base));
+  assert.ok(drivable({ ...base, applyUrl: base.url }));
+  assert.equal(drivable({ ...base, applyUrl: 'https://boards.greenhouse.io/acme/jobs/2' }), null, 'a different posting');
+  assert.equal(drivable({ ...base, applyUrl: 'https://careers.acme.com/apply?gh_jid=1' }), null, 'a different site');
+  const lever = { source: 'lever', url: 'https://jobs.lever.co/acme/abc' };
+  assert.ok(drivable({ ...lever, applyUrl: 'https://jobs.lever.co/acme/abc/apply' }), 'the same form by another spelling');
+});
+
+test('apply: refused while the board is still making its documents, then allowed', async () => {
+  const dir = tmp();
+  const jobs = [1, 2, 3].map(n => makeJob({ source: 'greenhouse', company: 'Acme', nativeId: n, title: 'Software Developer', url: `https://boards.greenhouse.io/acme/jobs/${n}`, location: 'Vancouver, BC', postedAt: new Date(Date.now() - 864e5).toISOString(), description: 'Python, Flask, REST APIs, pytest, Docker.' }));
+  const { gz, meta } = makePool(jobs);
+  writeFileSync(join(dir, 'pool.json.gz'), gz); writeFileSync(join(dir, 'pool-meta.json'), JSON.stringify(meta));
+  const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => ({}), allowOfflinePrep: true, cdp: async () => { throw new Error('no browser in this test'); } } });
+  app.uploadResume({ filename: 'r.docx', dataBase64: readFileSync(new URL('./fixtures/resume/sample-resume.docx', import.meta.url)).toString('base64') });
+  app.saveProfile({ targetRoles: ['Software Developer'], province: 'BC', done: true });
+  await app.refresh();
+  assert.equal((await app.status()).preparing?.running, true, 'the board is preparing documents');
+  assert.throws(() => app.startApply(jobs[0].id), e => e.status === 409 && /documents/i.test(e.message));
+  for (let i = 0; i < 400 && (await app.status()).preparing?.running !== false; i++) await new Promise(r => setTimeout(r, 20));
+  app.startApply(jobs[0].id);
+  await app.applyCancel();
+});

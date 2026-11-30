@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { classify, normalise, readBank, saveAnswer, lookup, checkDraft } from '../src/helper/apply/bank.mjs';
+import { classify, normalise, readBank, lookup, checkDraft } from '../src/helper/apply/bank.mjs';
+import { saveAnswer } from './helpers/bank-writer.mjs';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'b3-bank-'));
 
@@ -290,4 +291,16 @@ test('classify: "Do you have a car?" is factual', () => {
 test('shared project: a common word or tech-shaped token after "with" is not a person', () => {
   for (const t of ['I built Under50 with Passion.', 'I built Under50 with Pride.', 'I built Under50 with Zig.js.', 'I built Under50 with MongoDB2.', 'I built Under50 with ZxCvB.'])
     assert.ok(refused(t), t);
+});
+
+// ---- final review ----
+test('shared project: "Under 50" and "Under-50" are the same project as "Under50"', () => {
+  for (const t of ['I built Under 50 myself.', 'I built Under-50 by myself.', 'I created the Under 50 app.', 'Under 50 is my project.']) assert.ok(refused(t), t);
+  assert.ok(passes('I built Under 50 with Jude.'));
+});
+
+test('durations: months are a length of time too', () => {
+  for (const t of ['I have 18 months of Python.', 'I worked with Python for 18 months.', 'Six months of Python experience.', 'I spent 6-month stretches on Python.']) assert.ok(refused(t), t);
+  const lib2 = { ...library, summary: 'Used Python for 18 months.' };
+  assert.ok(passes('I have used Python for 18 months.', { library: lib2 }));
 });

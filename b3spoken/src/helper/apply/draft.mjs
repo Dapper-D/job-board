@@ -9,7 +9,7 @@
 //
 // ctx = { dir, library, posting, employer, otherEmployers, maxlength, ask }
 //   ask(prompt) -> Promise<string>: injected; the caller binds the provider (ai.mjs ask(provider, prompt)).
-import { classify, lookup, checkDraft, employerNames } from './bank.mjs';
+import { classify, lookup, checkDraft, employerNames, normalise } from './bank.mjs';
 import { fold } from '../tailor/guard.mjs';
 
 const BLANK = {
@@ -53,6 +53,8 @@ function promptFor(question, { library, posting, employer, maxlength }) {
 export async function answerFor(question, ctx = {}) {
   const { dir, library, employer, otherEmployers, maxlength, ask } = ctx;
   if (typeof dir !== 'string' || !dir) throw new Error('draft: dir is required');
+  // No question, no answer: a box with nothing readable on it is never written to, by anyone.
+  if (!normalise(question)) return { blank: true, why: 'This box has no question on it that B3spoken can read, so it is left for you.' };
   const kind = classify(question);
   if (kind !== 'draftable') return { blank: true, why: BLANK[kind] };
 
@@ -70,6 +72,13 @@ export async function answerFor(question, ctx = {}) {
       if (!employerNames(own.employer).length) return { blank: true, why: 'Your answer from an old cover letter has no company on file, so B3spoken cannot tell whether it names the wrong one. Open setup and say which company it was written for.' };
       const verdict = checkDraft(own.text, { library: ctx.library, employer, otherEmployers: [...(Array.isArray(otherEmployers) ? otherEmployers : []), ...employerNames(own.employer)], maxlength });
       if (!verdict.ok) return { blank: true, why: `Your answer from an old cover letter does not fit this form: ${verdict.why}` };
+    }
+    // An entry written by hand (a person editing answers-bank.json) is the person's own words, but it is read
+    // against THIS form all the same: a sole claim on a joint project or another company's name is as wrong in
+    // their own paragraph as in a draft's. A letter entry above has its own stricter check.
+    if (own.source !== 'letter') {
+      const verdict = checkDraft(own.text, { library: ctx.library, employer, otherEmployers, maxlength });
+      if (!verdict.ok) return { blank: true, why: `Your saved answer does not fit this form: ${verdict.why}` };
     }
     return { text: own.text, source: 'written' };
   }

@@ -11,10 +11,9 @@
 // carries an answer or a question. `dir` is required everywhere (no dataDir() default), as in answers.mjs.
 import { join } from 'node:path';
 import { ensureDir, readJson, writeJson } from '../paths.mjs';
-import { classify } from './vocab.mjs';
+import { classify, fold } from './vocab.mjs';
 export { classify };
 
-const fold = t => String(t ?? '').normalize('NFKC').replace(/\p{Cf}/gu, '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 // The bank key: case, accents, punctuation, "(optional)" and asterisks do not make a different question.
 export function normalise(question) {
@@ -50,27 +49,6 @@ export function readBank(dir) {
   return cleanBank(readJson(bankFile(dir), {}));
 }
 
-// Only a draftable question is banked: an attestation is asked every time, and a parametrized one changes per form.
-// `slot` names where the answer is being used (the employer); saving with a slot counts one use.
-export function saveAnswer(dir, question, text, { slot } = {}) {
-  need(dir);
-  if (classify(question) !== 'draftable') throw new Error('bank: only a free-text question can be banked');
-  const t = typeof text === 'string' ? text.trim().slice(0, MAX) : '';
-  if (!t) throw new Error('bank: needs a non-empty text answer');
-  const key = normalise(question);
-  if (!key) throw new Error('bank: needs a question');
-  const cur = readBank(dir);
-  const prev = Object.hasOwn(cur.answers, key) ? cur.answers[key] : null;
-  const s = slotText(slot);
-  cur.answers[key] = {
-    text: t, writtenAt: new Date().toISOString(),
-    uses: (prev?.uses ?? 0) + (s ? 1 : 0), lastSentTo: s || prev?.lastSentTo || '',
-    source: 'written', approved: true, // the person typed or accepted these words themselves
-  };
-  ensureDir(dir);
-  writeJson(bankFile(dir), cur);
-}
-
 // A seeded entry the person has not approved is invisible here: the person has never seen those words as an
 // answer, so they are not reused. (reviewList in seed.mjs is how they get seen.)
 export function lookup(dir, question) {
@@ -81,8 +59,9 @@ export function lookup(dir, question) {
   return { text, writtenAt, uses, lastSentTo, source, employer: employer ?? '' };
 }
 
-// Seeding writes whole entries (source, approved, employer, flagged) that saveAnswer cannot express; cleanBank
-// still decides what is kept.
+// Seeding writes whole entries (source, approved, employer, flagged); cleanBank still decides what is kept.
+// There is no writer for a plain answer: the app never saves one from a form, and an entry the person writes by
+// hand into answers-bank.json is checked like a draft when it is used (draft.mjs).
 export function writeEntry(dir, key, entry) {
   need(dir);
   if (typeof key !== 'string' || !key || key === '__proto__') throw new Error('bank: needs a key');
@@ -137,6 +116,9 @@ const LEGAL = /\s(?:inc|incorporated|ltd|llc|corp|corporation|limited|plc|gmbh|c
 export const nameKey = t => { let n = plain(t); for (let i = 0; i < 3; i++) n = n.replace(LEGAL, ''); return n; };
 const hasName = (hay, n) => !!n && ` ${hay} `.includes(` ${n} `);
 const sameName = (a, b) => !!a && !!b && (hasName(a, b) || hasName(b, a));
+// "Under 50", "Under-50" and "Under50" are one project name: a space or hyphen between a word and a trailing
+// number is squashed before names are compared.
+const squash = t => t.replace(/(\p{L}) (?=\d)/gu, '$1');
 const sentences = t => String(t).split(/(?<=[.!?])\s+|\n+|;/).map(x => x.trim()).filter(Boolean);
 
 // ---- durations and proficiency ----
@@ -144,11 +126,11 @@ const NUMW = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eig
 const NUM = String.raw`\d{1,2}(?:\.\d)?|${Object.keys(NUMW).join('|')}`;
 // Any "N years" (also "N-year", "N+ years", "3 years'"), vague lengths, and "since <year>", wherever they sit.
 const DURATIONS = [
-  [new RegExp(String.raw`\b(${NUM})\s*(?:\+|plus)?[\s-]*(years?|yrs?|decades?)\b`, 'g'), m => `${NUMW[m[1]] ?? Number(m[1])}${m[2][0] === 'd' ? ' decades' : ' years'}`],
+  [new RegExp(String.raw`\b(${NUM})\s*(?:\+|plus)?[\s-]*(years?|yrs?|decades?|months?|mos?)\b`, 'g'), m => `${NUMW[m[1]] ?? Number(m[1])}${m[2][0] === 'd' ? ' decades' : m[2][0] === 'm' ? ' months' : ' years'}`],
   [/\b(?:(?:a couple of|a few|several|many|multiple|numerous|countless|dozens of)\s+(?:years|decades)|a decade|decades)\b/g, m => m[0]],
   [/\bsince\s+(?:early |late |mid )?((?:19|20)\d{2})\b/g, m => `since ${m[1]}`],
 ];
-const FILLER = new Set(['of', 'experience', 'experienced', 'with', 'in', 'using', 'used', 'use', 'for', 'a', 'an', 'the', 'i', 'my', 'have', 'has', 'had', 'am', 'is', 'was', 'been', 'at', 'on', 'to', 'as', 'work', 'working', 'worked', 'professional', 'professionally', 'hands', 'on', 'commercial', 'practical', 'solid', 'strong', 'over', 'more', 'than', 'about', 'around', 'nearly', 'almost', 'roughly', 'total', 'combined', 'plus', 'year', 'years', 'yrs', 'yr', 'decade', 'decades', 'since', 'also', 'now', 'proficient', 'expert', 'fluent', 'well', 'very', 'also', 'comfortable', 'skilled', 'background', 'knowledge']);
+const FILLER = new Set(['of', 'experience', 'experienced', 'with', 'in', 'using', 'used', 'use', 'for', 'a', 'an', 'the', 'i', 'my', 'have', 'has', 'had', 'am', 'is', 'was', 'been', 'at', 'on', 'to', 'as', 'work', 'working', 'worked', 'professional', 'professionally', 'hands', 'on', 'commercial', 'practical', 'solid', 'strong', 'over', 'more', 'than', 'about', 'around', 'nearly', 'almost', 'roughly', 'total', 'combined', 'plus', 'year', 'years', 'yrs', 'yr', 'decade', 'decades', 'month', 'months', 'mo', 'mos', 'since', 'also', 'now', 'proficient', 'expert', 'fluent', 'well', 'very', 'also', 'comfortable', 'skilled', 'background', 'knowledge']);
 const BREAK = /,|\b(?:and|but|while|which|that|because|so|then)\b/;
 const content = piece => (piece.match(/[a-z0-9#+.]+/g) ?? []).map(w => w.replace(/\.+$/, '')).filter(w => w && !FILLER.has(w));
 // What the claim is ABOUT: the content words right after it, else the ones right before it.
@@ -273,10 +255,10 @@ export function checkDraft(text, { library, employer, otherEmployers = [], maxle
 
   for (const e of Array.isArray(library.entries) ? library.entries : []) {
     if (!e || e.shared !== true) continue;
-    const name = nameKey(projectName(e.heading));
+    const name = squash(nameKey(projectName(e.heading)));
     if (name.length < 3) continue;
     for (const sentence of sentences(draft)) {
-      const s = plain(sentence);
+      const s = squash(plain(sentence));
       if (!hasName(s, name)) continue;
       const rest = ` ${s} `.split(` ${name} `).join(' ');
       const claims = OWN_VERB.test(s) || SOLE_WORDS.test(s) || s.includes(`my ${name}`) || MY_THING.test(s);

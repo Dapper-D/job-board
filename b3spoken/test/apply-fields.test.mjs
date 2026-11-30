@@ -122,3 +122,9 @@ test('"Start date" and "Availability" are loose, "Earliest start date" stays anc
   assert.equal(keyOf(node({ label: 'Earliest start date' })), 'earliestStart');
   assert.equal(keyOf(node({ label: 'Notice period' })), 'noticePeriod');
 });
+
+test('"Available start date" and "Date available" are anchored to the start date', () => {
+  assert.equal(keyOf(node({ label: 'Available start date' })), 'earliestStart');
+  assert.equal(keyOf(node({ label: 'Date available' })), 'earliestStart');
+  assert.equal(keyOf(node({ label: 'Start date' })), null);
+});
