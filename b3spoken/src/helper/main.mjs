@@ -26,7 +26,7 @@ import { answerFor } from "./apply/draft.mjs";
 import { startChrome } from "./apply/chrome.mjs";
 import { writeAnswer, clearAnswer, readAnswers } from "./apply/answers.mjs";
 import { seedFromLetters, lettersFromFiles, reviewList, approveAnswer } from "./apply/seed.mjs";
-import { markShared, projectList, withShared } from "./apply/shared.mjs";
+import { markShared, projectList, withShared, sharedStatus } from "./apply/shared.mjs";
 import { extractText } from "./resume/extract.mjs";
 import { unsupported } from "./tailor/pdf.mjs";
 import {
@@ -760,15 +760,17 @@ export function createApp(
     bankReview: () => ({ review: reviewList(dir) }),
     approveBank(body) {
       try {
-        approveAnswer(dir, String(body?.key ?? ""), body?.text === undefined ? undefined : body.text);
+        approveAnswer(dir, String(body?.key ?? ""), body?.text === undefined ? undefined : body.text, body?.employer === undefined ? undefined : String(body.employer));
       } catch (e) {
         fixedRefusal(e);
       }
       return { review: reviewList(dir) };
     },
-    sharedProjects: () => ({ projects: projectList(dir, ob.library()) }),
+    sharedProjects: () => ({ projects: projectList(dir, ob.library()), ...sharedStatus(dir) }),
     saveSharedProjects(body) {
       try {
+        // An empty list replaces every tick, which turns the joint-project check off: it must be asked for.
+        if (Array.isArray(body?.shared) && !body.shared.length && body.none !== true) throw new Error("shared: saving no projects at all needs to be confirmed");
         markShared(dir, body?.shared);
       } catch (e) {
         fixedRefusal(e);

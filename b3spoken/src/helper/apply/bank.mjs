@@ -40,7 +40,7 @@ function cleanBank(obj) {
       text: e.text.slice(0, MAX), writtenAt: when(e.writtenAt),
       uses: Number.isInteger(e.uses) && e.uses > 0 ? e.uses : 0, lastSentTo: slotText(e.lastSentTo),
       source: letter ? 'letter' : 'written', approved: letter ? e.approved === true : true,
-      ...(letter ? { employer: slotText(e.employer), flagged: e.flagged !== false, question: slotText(e.question) } : {}),
+      ...(letter ? { employer: slotText(e.employer), flagged: e.flagged !== false, question: slotText(e.question), origin: slotText(e.origin) } : {}),
     };
   }
   return { answers };
@@ -95,9 +95,17 @@ export function writeEntry(dir, key, entry) {
 }
 
 // Does `text` still name `employer`? Same whole-word, legal-suffix-blind comparison checkDraft uses.
+// File names carry a team or product after the company ("Fortinet SOC", "Affirm IAM", "Delta Controls"), and a
+// letter says plain "Fortinet". So an employer is also known by its first word: a match on either counts. That
+// refuses a little more than needed ("Electronic" for "Electronic Arts"), which only ever blanks a box.
+export function employerNames(employer) {
+  const full = nameKey(employer);
+  const first = full.split(' ')[0];
+  return [...new Set([full, first.length >= 3 ? first : ''].filter(Boolean))];
+}
 export function namesEmployer(text, employer) {
-  const n = nameKey(employer);
-  return !!n && hasName(plain(text), n);
+  const t = plain(text);
+  return employerNames(employer).some(n => hasName(t, n));
 }
 
 // ---- checkDraft ------------------------------------------------------------------------------------------

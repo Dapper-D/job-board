@@ -282,3 +282,74 @@ test('startApply hands the draft the library with the shared ticks laid on', () 
   assert.match(src, /library: applyLibrary\(\),\s+posting: job\.description/);
   assert.match(src, /const applyLibrary = \(\) => withShared\(dir, ob\.library\(\)\)/);
 });
+
+// ---- review round: his real file names, a blank employer, edited answers, the shared panel ----
+const FORTINET = 'I am drawn to Fortinet because its security work is practical, and I have built small tools that check software for known weaknesses.';
+test('employer: his real file name shapes ("Fortinet SOC") still catch a plain "Fortinet" on another company\'s form', async () => {
+  const names = ['Oladapo Omoworare - Cover Letter - Fortinet SOC.txt', 'Oladapo Omoworare - Cover Letter - Fortinet React.txt', 'Oladapo Omoworare - Cover Letter - Fortinet FortiSASE.txt', 'Oladapo Omoworare - Cover Letter - Affirm IAM.txt', 'Oladapo Omoworare - Cover Letter - Delta Controls.txt'];
+  const got = lettersFromFiles(names.map(filename => ({ filename, dataBase64: Buffer.from(letter('Dear Hiring Team,', FORTINET)).toString('base64') })));
+  assert.deepEqual(got.map(l => l.employer), ['Fortinet SOC', 'Fortinet React', 'Fortinet FortiSASE', 'Affirm IAM', 'Delta Controls']);
+  const { namesEmployer } = await import('../src/helper/apply/bank.mjs');
+  assert.equal(namesEmployer(FORTINET, 'Fortinet SOC'), true);
+  assert.equal(namesEmployer(FORTINET, 'Cohere'), false);
+  const dir = tmp();
+  seedFromLetters(dir, [{ employer: 'Fortinet SOC', text: letter('Dear Hiring Team,', FORTINET) }]);
+  const [e] = reviewList(dir);
+  assert.equal(e.flagged, true);
+  approveAnswer(dir, e.key);
+  const ctx = employer => ({ dir, library, employer, otherEmployers: ['Fortinet SOC', 'Cohere'], ask: async () => '' });
+  const cohere = await answerFor(e.question, ctx('Cohere'));
+  assert.equal(cohere.blank, true);
+  assert.match(cohere.why, /fortinet/i);
+  assert.equal((await answerFor(e.question, ctx('Fortinet'))).text, FORTINET);
+});
+
+test('employer: an entry with no company on file cannot be approved blank, and is never used', async () => {
+  const dir = tmp();
+  seedFromLetters(dir, [{ employer: '', text: letter('Dear Hiring Team,', FORTINET) }]);
+  const [e] = reviewList(dir);
+  assert.throws(() => approveAnswer(dir, e.key), /which company/);
+  // a copy approved with no company (a hand-edited file) is still refused at use
+  const { writeEntry, readBank } = await import('../src/helper/apply/bank.mjs');
+  writeEntry(dir, e.key, { ...readBank(dir).answers[e.key], approved: true });
+  const r = await answerFor(e.question, { dir, library, employer: 'Cohere', otherEmployers: [], ask: async () => '' });
+  assert.equal(r.blank, true);
+  assert.match(r.why, /no company/);
+  // with a company supplied at approval it is usable and checked like any other
+  writeEntry(dir, e.key, { ...readBank(dir).answers[e.key], approved: false });
+  approveAnswer(dir, e.key, undefined, 'Fortinet SOC');
+  assert.equal((await answerFor(e.question, { dir, library, employer: 'Cohere', otherEmployers: [], ask: async () => '' })).blank, true);
+});
+
+test('seed: reseeding after the person edited an answer adds nothing and uses no extra wording', () => {
+  const dir = tmp();
+  const a = seedFromLetters(dir, LETTERS);
+  for (const x of reviewList(dir)) approveAnswer(dir, x.key, 'Edited: ' + x.text.slice(0, 50));
+  const before = readFileSync(bankFile(dir), 'utf8');
+  const b = seedFromLetters(dir, LETTERS);
+  assert.equal(b.added, 0);
+  assert.equal(b.skipped, a.added + a.skipped);
+  assert.equal(readFileSync(bankFile(dir), 'utf8'), before);
+  assert.equal(reviewList(dir).length, 0);
+});
+
+test('shared: status tells first run from an unreadable file, and saving an empty list must be confirmed', async () => {
+  const { sharedStatus } = await import('../src/helper/apply/shared.mjs');
+  const { writeFileSync } = await import('node:fs');
+  const dir = tmp();
+  assert.deepEqual(sharedStatus(dir), { reviewed: false, unreadable: false });
+  markShared(dir, ['Under50']);
+  assert.deepEqual(sharedStatus(dir), { reviewed: true, unreadable: false });
+  writeFileSync(join(dir, 'shared-projects.json'), '{ not json');
+  assert.equal(sharedStatus(dir).unreadable, true);
+  writeFileSync(join(dir, 'shared-projects.json'), '{"projects": 5}');
+  assert.equal(sharedStatus(dir).unreadable, true);
+
+  const { createApp } = await import('../src/helper/main.mjs');
+  const app = createApp(tmp(), { offline: true, log: () => {}, deps: { detect: async () => ({}) } });
+  assert.equal(app.sharedProjects().reviewed, false);
+  app.saveSharedProjects({ shared: ['Under50'] });
+  assert.throws(() => app.saveSharedProjects({ shared: [] }), { status: 400 });
+  assert.equal(app.sharedProjects().reviewed, true);
+  assert.equal(app.saveSharedProjects({ shared: [], none: true }).reviewed, true);
+});

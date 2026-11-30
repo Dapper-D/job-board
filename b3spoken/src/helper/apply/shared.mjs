@@ -6,6 +6,7 @@
 // files, keyed by project name (not entry id: ids are renumbered on every read). withShared lays them over the
 // library at the one place the library is handed to the apply flow, so checkDraft and the draft prompt both see
 // the flag. Nothing here logs.
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ensureDir, readJson, writeJson } from '../paths.mjs';
 import { nameKey, projectName } from './bank.mjs';
@@ -15,6 +16,17 @@ const MAX_PROJECTS = 60;
 const keyOf = heading => nameKey(projectName(heading));
 
 export const sharedFile = dir => join(need(dir), 'shared-projects.json');
+
+// Has the person ever answered this? `reviewed` false means no file (first run); `unreadable` means a file is
+// there and cannot be used, so every tick may be lost: the panel says so instead of showing an empty list.
+export function sharedStatus(dir) {
+  const f = sharedFile(dir);
+  if (!existsSync(f)) return { reviewed: false, unreadable: false };
+  try {
+    const raw = JSON.parse(readFileSync(f, 'utf8'));
+    return { reviewed: true, unreadable: !Array.isArray(raw?.projects) };
+  } catch { return { reviewed: false, unreadable: true }; }
+}
 
 export function readShared(dir) {
   const raw = readJson(sharedFile(dir), {});

@@ -81,16 +81,19 @@
         <label>GitHub link<input id="ac-github" type="text"></label>
         <label>Portfolio link<input id="ac-portfolio" type="text"></label>
       </div>
-      <div class="row"><button id="contactSave" type="button" class="small primary">Save these</button><span id="contactMsg" class="note small"></span></div>
+      <div class="row"><button id="contactSave" type="button" class="small primary" disabled>Save these</button><span id="contactMsg" class="note small"></span></div>
 
       <h3>Projects you built with someone else</h3>
-      <p class="note small">Tick any project you did not build alone. B3spoken will then never write that you built it by yourself, and will leave a box blank rather than claim it. Untick it only if it really was all you.</p>
+      <div id="sharedNudge" class="problems" hidden>You have not said which of your projects you built with someone else. Until you do, B3spoken cannot tell, and it may write &ldquo;I built&rdquo; about work you did together. Tick them below, then save.</div>
+      <p class="note small">Tick every project you did not build alone. B3spoken looks for the project&rsquo;s name in what it is about to type, and leaves the box blank if the text says you built it by yourself. It goes by the name only, so a paraphrase can slip past: read what it fills before you submit.</p>
+      <div id="sharedWarn" class="problems" hidden></div>
       <div id="sharedList"></div>
-      <div class="row"><button id="sharedSave" type="button" class="small primary">Save these</button><span id="sharedMsg" class="note small"></span></div>
+      <label class="small"><input id="sharedNone" type="checkbox"> None of these were built with anyone else (this turns the check off)</label>
+      <div class="row"><button id="sharedSave" type="button" class="small primary" disabled>Save these</button><span id="sharedMsg" class="note small"></span></div>
 
       <h3>Use my old cover letters to start the answer bank</h3>
       <p class="note small">Pick the cover letters you already wrote (Word, PDF or text). B3spoken pulls out the paragraphs that answer questions like &ldquo;Why do you want to work here?&rdquo; and shows them here. Nothing is used on a form until you approve it, and an old answer that names another company is refused on that company&rsquo;s form.</p>
-      <div class="row"><input id="letterFiles" type="file" multiple accept=".pdf,.docx,.txt" aria-label="Old cover letters"><button id="letterGo" type="button" class="small primary">Read them</button></div>
+      <div class="row"><input id="letterFiles" type="file" multiple accept=".pdf,.docx,.txt" aria-label="Old cover letters"><button id="letterGo" type="button" class="small primary" disabled>Read them</button></div>
       <p id="letterMsg" class="note small"></p>
       <div id="bankReview"></div>
     </div>

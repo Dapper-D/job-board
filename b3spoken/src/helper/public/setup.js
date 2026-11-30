@@ -596,11 +596,35 @@ const CONTACT = ["firstName", "lastName", "email", "phone", "addressLine", "city
 const say = (id, text) => { $(id).textContent = text || ""; };
 let sharedBox = [];
 
+// Save stays off until everything has loaded: a Save from a half-drawn panel would send blanks, and a blank
+// contact field clears the answer while an empty project list clears every joint-project tick.
+let panelReady = false;
+const panelButtons = (on) => {
+  for (const id of ["contactSave", "letterGo"]) $(id).disabled = !on;
+  $("sharedSave").disabled = !on || !sharedBox.length;
+};
 async function drawApplyPanel() {
-  const [saved, sh, rv] = await Promise.all([api("/api/answers"), api("/api/shared"), api("/api/bank/review")]);
+  panelReady = false;
+  panelButtons(false);
+  say("contactMsg", "Loading…");
+  let loaded;
+  try {
+    loaded = await Promise.all([api("/api/answers"), api("/api/shared"), api("/api/bank/review")]);
+  } catch (e) {
+    say("contactMsg", `Could not load this section (${e.message}). Nothing was changed; reload the page to try again.`);
+    return;
+  }
+  const [saved, sh, rv] = loaded;
   for (const k of CONTACT) $(`ac-${k}`).value = saved[k] || "";
   drawShared(sh.projects);
+  $("sharedNudge").hidden = sh.reviewed || sh.unreadable || !sh.projects.length;
+  $("sharedWarn").hidden = !sh.unreadable;
+  $("sharedWarn").textContent = sh.unreadable ? "The file that remembers which projects you built with someone else could not be read, so none are ticked. Tick them again and save." : "";
+  $("sharedNone").checked = false;
   drawReview(rv.review);
+  say("contactMsg", "");
+  panelReady = true;
+  panelButtons(true);
 }
 
 function drawShared(projects) {
@@ -635,6 +659,11 @@ function drawReview(items) {
       card.append(el("p", "note small", it.employer
         ? `This still names ${it.employer}. It is only used on ${it.employer}'s own form unless you take that name out.`
         : "B3spoken could not tell which company this letter was for, so check it for company names. It is also checked again on every form."));
+    const who = document.createElement("input");
+    who.type = "text";
+    who.value = it.employer || "";
+    who.placeholder = "Company this was written for";
+    who.setAttribute("aria-label", `Company for: ${it.question}`);
     const box2 = document.createElement("textarea");
     box2.rows = 5;
     box2.value = it.text;
@@ -644,7 +673,7 @@ function drawReview(items) {
     ok.addEventListener("click", async () => {
       ok.disabled = true;
       try {
-        const r = await api("/api/bank/approve", { method: "POST", body: JSON.stringify({ key: it.key, text: box2.value }) });
+        const r = await api("/api/bank/approve", { method: "POST", body: JSON.stringify({ key: it.key, text: box2.value, employer: who.value }) });
         say("letterMsg", "Saved. B3spoken will use it on forms that ask this question.");
         drawReview(r.review);
       } catch (e) {
@@ -652,7 +681,7 @@ function drawReview(items) {
         ok.disabled = false;
       }
     });
-    card.append(box2, ok);
+    card.append(el("label", "small", "Company this was written for"), who, box2, ok);
     box.append(card);
   }
 }
@@ -666,6 +695,7 @@ const readAsBase64 = (file) =>
   });
 
 $("contactSave").addEventListener("click", async () => {
+  if (!panelReady) return;
   say("contactMsg", "");
   try {
     await api("/api/answers", { method: "PUT", body: JSON.stringify(Object.fromEntries(CONTACT.map((k) => [k, $(`ac-${k}`).value]))) });
@@ -675,9 +705,16 @@ $("contactSave").addEventListener("click", async () => {
   }
 });
 $("sharedSave").addEventListener("click", async () => {
+  if (!panelReady) return;
   say("sharedMsg", "");
+  const ticked = sharedBox.filter((x) => x.cb.checked).map((x) => x.name);
+  const none = $("sharedNone").checked;
+  if (!ticked.length && !none) return say("sharedMsg", "Tick the projects you built with someone else, or tick \u201cNone of these\u201d to say there are none.");
+  if (ticked.length && none) return say("sharedMsg", "You ticked projects and also \u201cNone of these\u201d. Choose one.");
   try {
-    const r = await api("/api/shared", { method: "PUT", body: JSON.stringify({ shared: sharedBox.filter((x) => x.cb.checked).map((x) => x.name) }) });
+    const r = await api("/api/shared", { method: "PUT", body: JSON.stringify({ shared: ticked, none }) });
+    $("sharedNudge").hidden = true;
+    $("sharedNone").checked = false;
     drawShared(r.projects);
     say("sharedMsg", "Saved.");
   } catch (e) {
@@ -685,6 +722,7 @@ $("sharedSave").addEventListener("click", async () => {
   }
 });
 $("letterGo").addEventListener("click", async () => {
+  if (!panelReady) return;
   const picked = [...$("letterFiles").files];
   if (!picked.length) return say("letterMsg", "Pick your cover letters first.");
   $("letterGo").disabled = true;
@@ -700,7 +738,7 @@ $("letterGo").addEventListener("click", async () => {
   } catch (e) {
     say("letterMsg", e.message);
   } finally {
-    $("letterGo").disabled = false;
+    $("letterGo").disabled = !panelReady;
   }
 });
 
