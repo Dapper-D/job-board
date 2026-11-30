@@ -56,6 +56,9 @@ const WHY = Object.freeze({
   factual: 'This asks a fact about you that no saved answer answers, so it is yours to fill.',
   unmatched: 'The session could not work out what this box wants, so it left it alone.',
   'already-filled': 'This box already had something in it, so it was left exactly as it was.',
+  'too-long': 'Your saved answer is longer than this box allows, so nothing was typed into it. Fill it in the Chrome window.',
+  reformatted: 'The page changed how this was written as it went in (a phone or date mask, for example). Check it in the Chrome window.',
+  select: 'This is a drop-down list. Pick the option in the Chrome window.',
   'no-handle': 'There is no reliable way to address this box, so the session left it alone.',
 });
 const why = code => WHY[code] ?? WHY.unmatched;
@@ -63,8 +66,12 @@ const why = code => WHY[code] ?? WHY.unmatched;
 // A stop the person can read. Thrown inside the run and turned into state by drive(); it never escapes this
 // module, because a message here can name a field read off the page.
 const stop = message => Object.assign(new Error(message), { stopped: true });
+// Chrome's own start-up failures are written for the person and carry nothing read off a page, so they pass
+// through: a profile left open by the last application must say "close that window", not "something unexpected".
+const CHROME_CODES = new Set(['chrome-not-installed', 'chrome-did-not-start', 'profile-in-use']);
 const readable = e => {
   if (e?.stopped) return e.message;
+  if (CHROME_CODES.has(e?.code) && typeof e.message === 'string') return e.message;
   const m = String(e?.message ?? '');
   if (/socket closed|could not write/i.test(m)) return 'The Chrome window closed, so the session stopped.';
   if (/did not answer .* in time|in time$/i.test(m)) return 'Chrome stopped answering, so the session stopped.';
@@ -72,6 +79,7 @@ const readable = e => {
 };
 
 const text = (v, max = 120) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+const alnum = v => String(v ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 const same = (a, b) => String(a ?? '').replace(/\s+/g, ' ').trim() === String(b ?? '').replace(/\s+/g, ' ').trim();
 const sleep = ms => new Promise(r => { const t = setTimeout(r, ms); t.unref?.(); });
 const base = p => String(p).split(/[\\/]/).pop();
@@ -212,7 +220,7 @@ export function createSession({
 
   const posting = String(job.url ?? '');
   const adapterHosts = Array.isArray(adapter.hosts) ? adapter.hosts : [];
-  const S = { state: 'idle', step: 'ready', blocked: null, reason: '', filled: [], flagged: [] };
+  const S = { state: 'idle', step: 'ready', transport: null, blocked: null, reason: '', filled: [], flagged: [] };
 
   let conn = null, killer = null, mainFrame = null, docs = null;
   let running = false, reachedFilling = false, detached = false, pendingRelease = null;
@@ -234,7 +242,7 @@ export function createSession({
   function state() {
     tick();
     return {
-      jobId: job.id, state: S.state, step: S.step, reason: S.reason,
+      jobId: job.id, state: S.state, step: S.step, reason: S.reason, transport: S.transport,
       blocked: S.blocked ? { ...S.blocked } : null,
       filled: S.filled.map(f => ({ ...f })),
       flagged: S.flagged.map(f => ({ label: f.label, why: f.why })),
@@ -353,6 +361,7 @@ export function createSession({
     const started = await cdp({ dir, job });
     conn = started?.conn ?? null;
     killer = typeof started?.kill === 'function' ? started.kill : null;
+    S.transport = started?.transport === 'pipe' || started?.transport === 'port' ? started.transport : null;
     // The person may have cancelled while Chrome was starting. Now that there is something to close, close it.
     if (pendingRelease || halted()) {
       await release(pendingRelease ?? { kill: !reachedFilling });
@@ -433,6 +442,9 @@ export function createSession({
     const name = node.label || node.selector;
     // Anything already in the box is the person's, or the board's own autofill. Report it; never append to it.
     if (node.value) { flag(name, 'already-filled', node); filledSelectors.add(node.selector); return; }
+    // A box that cannot hold the answer is left for the person: a truncated address or a cut-off sentence is
+    // worse than a blank, and typing past a limit is what a page's own mask reacts to.
+    if (Number.isFinite(node.maxlength) && node.maxlength > 0 && value.length > node.maxlength) { flag(name, 'too-long', node); filledSelectors.add(node.selector); return; }
     const live = await resolve(node);
     await conn.send('DOM.scrollIntoViewIfNeeded', { nodeId: live.nodeId });
     await conn.send('DOM.focus', { nodeId: live.nodeId });
@@ -440,9 +452,15 @@ export function createSession({
     // focus did not land where it was asked to, the text went somewhere else and this box is still empty - the
     // read-back below is what notices, and the session stops rather than keep typing into the wrong place.
     await conn.type(value);
-    if (!same(await liveValue(live.backendNodeId), value)) {
+    const back = await liveValue(live.backendNodeId);
+    // A phone or date mask rewrites what was typed (spaces, brackets, dashes) without changing it: the box holds
+    // the same letters and digits, and that is the person's to glance at, not a reason to abandon the board.
+    // Different text is the old failure (the typing went somewhere else) and still ends the session.
+    const reformatted = !same(back, value) && !!alnum(back) && alnum(back).includes(alnum(value)) && !!alnum(value);
+    if (!same(back, value) && !reformatted) {
       throw stop(`What ended up in the box “${text(name, 60)}” was not what was typed into it, so the session stopped rather than carry on.`);
     }
+    if (reformatted) flag(name, 'reformatted', node);
     S.filled.push({ question: text(name, 200), key: key ?? null, text: value, source });
     filledSelectors.add(node.selector);
   }
@@ -493,7 +511,7 @@ export function createSession({
         S.flagged.push({ label: 'Resume', why: 'Your tailored resume was not attached: there was no resume box on this form the session could use. Attach it yourself in the Chrome window.', code: 'no-upload', required: true, selector: null });
       }
       if (docs?.letter && !coverDone) {
-        S.flagged.push({ label: 'Cover letter', why: 'Your cover letter was not attached: there was no cover-letter box on this form the session could use. Attach it yourself in the Chrome window if they want one.', code: 'no-upload', required: false, selector: null });
+        S.flagged.push({ label: 'Cover letter', why: 'This form has no cover-letter box, so the cover letter you prepared was not attached. Nothing to do unless they ask for one.', code: 'no-upload', required: false, selector: null });
       }
     }
     if (otherSiteFrame) {

@@ -60,7 +60,7 @@ async function withSession(spec, opts, fn) {
   const cdp = async () => {
     if (opts.hold) await opts.hold();
     conn = await connect({ port: fake.port });
-    return { transport: 'test', conn, kill() { killed++; try { conn.close(); } catch { /* going */ } } };
+    return { transport: opts.transport ?? 'test', conn, kill() { killed++; try { conn.close(); } catch { /* going */ } } };
   };
   const session = createSession({
     dir, job: opts.job ?? JOB, cdp, adapter: opts.adapter ?? adapter, documents,
@@ -191,18 +191,40 @@ test('a value that does not land in the box aborts the session', () => withSessi
     assert.ok(methods(fake).includes('Accessibility.getFullAXTree'), 'the value was read back through the AX tree');
   }));
 
-test('a box the browser rewrites after the fill aborts the session', () => withSession(
-  [{ id: 'phone', label: 'Phone', autocomplete: 'tel' }],
-  {
-    patch: (script, page) => {
-      const base = script['Input.insertText'];
-      script['Input.insertText'] = p => { base(p); page.write('#phone', '(604) 555-0142'); return {}; };
-    },
+const rewrites = to => ({
+  patch: (script, page) => {
+    const base = script['Input.insertText'];
+    script['Input.insertText'] = p => { base(p); page.write('#phone', to); return {}; };
   },
+});
+
+test('a box the page rewrites to different text after the fill aborts the session', () => withSession(
+  [{ id: 'phone', label: 'Phone', autocomplete: 'tel' }], rewrites('Not a number'),
   async ({ session }) => {
     const s = await session.start();
     assert.equal(s.state, 'failed');
     assert.match(s.reason, /Phone/);
+  }));
+
+test('a phone mask that only reformats what was typed is flagged for the person, and the session carries on', () => withSession(
+  [{ id: 'phone', label: 'Phone', autocomplete: 'tel' }, { id: 'email', label: 'Email', autocomplete: 'email' }], rewrites('(604) 555-0142'),
+  async ({ session, page }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'review', s.reason);
+    assert.ok(page.typed.includes('me@example.com'), 'the next box was still filled');
+    const f = s.flagged.find(x => x.label === 'Phone');
+    assert.ok(f && /reformat|changed how/i.test(f.why), `flagged: ${JSON.stringify(s.flagged)}`);
+  }));
+
+test('a stored answer longer than the box allows is flagged before anything is typed into it', () => withSession(
+  [{ id: 'first_name', label: 'First Name', autocomplete: 'given-name', maxlength: 3 }, { id: 'email', label: 'Email', autocomplete: 'email' }], {},
+  async ({ session, page }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'review', s.reason);
+    assert.ok(!page.typed.includes('Oladapo'), 'nothing was typed into the short box');
+    assert.ok(page.typed.includes('me@example.com'));
+    const f = s.flagged.find(x => x.label === 'First Name');
+    assert.ok(f && /longer than|allows/i.test(f.why), JSON.stringify(s.flagged));
   }));
 
 test('what the session typed is read back through the AX tree and kept', () => withSession(
@@ -440,6 +462,35 @@ test('the fake reports an embedded frame as a subframe, so a CAPTCHA in the page
     const s = await session.start();
     assert.equal(s.state, 'review', s.reason);
   }));
+
+// ---- Chrome would not start: the three messages written for a person get through ----
+
+for (const [code, re] of [['chrome-not-installed', /isn't installed/], ['chrome-did-not-start', /did not start/], ['profile-in-use', /already using B3spoken's Chrome profile/]]) {
+  test(`a Chrome start failure (${code}) shows its own message, not the generic one`, async () => {
+    const { startChrome } = await import('../src/helper/apply/chrome.mjs');
+    const dir = mkdtempSync(join(tmpdir(), 'b3-session-'));
+    const e = await startChrome(dir, { platform: 'linux', env: {}, fs: { exists: () => false, lexists: () => false, readFile: () => '', ensureDir: p => p, remove: () => {} } }).catch(x => x);
+    const err = code === 'chrome-not-installed' ? e : Object.assign(new Error(code === 'profile-in-use'
+      ? "Something is already using B3spoken's Chrome profile (probably a Chrome window B3spoken opened earlier). Close that window and try again."
+      : 'Chrome is installed but did not start. Close any Chrome windows that are still opening and try again.'), { code });
+    assert.equal(err.code, code);
+    const session = createSession({ dir, job: JOB, adapter, documents: { paths: () => null, make: async () => null }, cdp: async () => { throw err; } });
+    const s = await session.start();
+    assert.equal(s.state, 'failed');
+    assert.match(s.reason, re);
+    assert.doesNotMatch(s.reason, /something unexpected/);
+  });
+}
+
+test('the transport Chrome started on is carried in state(), and only pipe or port', async () => {
+  for (const [given, want] of [['port', 'port'], ['pipe', 'pipe'], ['test', null]]) {
+    await withSession([{ id: 'first_name', label: 'First Name', autocomplete: 'given-name' }], { transport: given }, async ({ session }) => {
+      const s = await session.start();
+      assert.equal(s.state, 'review', s.reason);
+      assert.equal(s.transport, want);
+    });
+  }
+});
 
 // ---- the resolved address, which no string rule can catch ----
 
@@ -764,3 +815,12 @@ test('session.mjs cannot submit, cannot click and cannot log', () => {
   }
   assert.ok(!/\blog\s*\(/.test(src), 'session.mjs logs');
 });
+
+test('a combined resume-or-cover-letter box gets the resume; the letter is said not to have gone on, plainly', () => withSession(
+  [{ id: 'f1', type: 'file', label: 'Resume or cover letter' }], {}, async ({ session, docs, page }) => {
+    const s = await session.start();
+    assert.equal(s.state, 'review', s.reason);
+    assert.deepEqual(page.files.map(f => f.files), [[docs.resume]]);
+    const note = s.flagged.find(f => f.label === 'Cover letter');
+    assert.ok(note && /no cover-letter box/i.test(note.why) && !/not attached\b.*\bmiss/i.test(note.why), JSON.stringify(note));
+  }));

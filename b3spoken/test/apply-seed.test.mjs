@@ -100,7 +100,7 @@ test('seed: the same letter twice adds nothing the second time, and never overwr
 
 test('seed: an answer the person wrote by hand is not replaced by a letter', async () => {
   const dir = tmp();
-  const { saveAnswer } = await import('../src/helper/apply/bank.mjs');
+  const { saveAnswer } = await import('./helpers/bank-writer.mjs');
   saveAnswer(dir, 'Why do you want to work here?', 'My own answer.');
   seedFromLetters(dir, LETTERS);
   assert.equal(lookup(dir, 'Why do you want to work here?').text, 'My own answer.');

@@ -211,3 +211,22 @@ test('the adapter is pure by construction: transitive imports carry no I/O', () 
   assert.deepEqual(bad, []);
   assert.ok([...seen].every(h => !h.endsWith('/paths.mjs')));
 });
+
+test('a drop-down is the person\'s to pick, with its own reason; a labelless textarea is unmatched, not draftable', () => {
+  const sel = { ...node({ tag: 'select', type: '', id: 'country', label: 'Country', selector: '#country' }) };
+  const ta = { ...node({ tag: 'textarea', type: '', id: 'q1', label: '', selector: '#q1' }) };
+  const ta2 = { ...node({ tag: 'textarea', type: '', id: 'q2', label: 'Why do you want to work here?', selector: '#q2' }) };
+  const r = A.next(snap([sel, ta, ta2]), { answers: { fields: {} }, filled: [] });
+  assert.equal(r.action, 'done');
+  const why = id => r.needsPerson.find(p => p.selector === id)?.why;
+  assert.equal(why('#country'), 'select');
+  assert.equal(why('#q1'), 'unmatched');
+  assert.equal(why('#q2'), 'draftable');
+});
+
+test('a combined "Resume or cover letter" box is the resume box, and a cover-letter-only box is not', () => {
+  const both = node({ type: 'file', id: 'f1', label: 'Resume or cover letter', selector: '#f1' });
+  const cover = node({ type: 'file', id: 'f2', label: 'Cover letter', selector: '#f2' });
+  assert.deepEqual(A.next(snap([cover, both]), { answers: { fields: {} }, filled: [] }), { action: 'upload', selector: '#f1' });
+  assert.notEqual(A.next(snap([cover]), { answers: { fields: {} }, filled: [] }).action, 'upload');
+});

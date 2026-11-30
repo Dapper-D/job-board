@@ -42,7 +42,7 @@ const RULES = [
   ['github', /^(?:github|github profile|github url|github link|github username)$/, /github/],
   ['portfolio', /^(?:website|portfolio|portfolio url|portfolio link|personal website|personal site|website url|portfolio website)$/, /website|portfolio|personal site/],
   ['noticePeriod', /^(?:notice period|notice|what is your notice period)$/, /notice/],
-  ['earliestStart', /^(?:earliest start date|when can you start|earliest availability)$/, /start|availab/],
+  ['earliestStart', /^(?:earliest start date|available start date|date available|when can you start|earliest availability)$/, /start|availab/],
   ['payFloor', /^(?:minimum salary|minimum salary expectation|minimum compensation|salary minimum|minimum pay)$/, null],
   ['payTarget', /^(?:desired salary|expected salary|salary expectations?|desired compensation|expected compensation|target salary|salary expectation|desired pay|expected pay)$/, /salary|compensation/],
   ['heardAbout', /^(?:how did you hear about (?:us|this (?:role|job|position|opportunity)|this company)|how did you hear about \w+(?: \w+)?|how did you find out about us|where did you hear about (?:us|this (?:role|job|position)))$|^referral source$/, /hear about|find out about/],

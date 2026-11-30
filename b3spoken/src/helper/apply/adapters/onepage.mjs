@@ -12,7 +12,7 @@
 //           {action:'fill', fields:[{selector, key, value}]}       every matched, answerable, unfilled field
 //           {action:'blocked', kind:'captcha'|'account'}
 //           {action:'done', needsPerson:[{selector, label, why, required}]}   what is left for the person
-// why is one of: attestation | combobox | no-answer | draftable | parametrized | factual | unmatched.
+// why is one of: attestation | combobox | select | no-answer | draftable | parametrized | factual | unmatched.
 // Attestations are never filled, by any path: matchField refuses them and next() checks again before filling.
 import { matchField, FLOOR, isAttestation } from '../fields.mjs';
 import { valueFor } from '../keys.mjs';
@@ -85,7 +85,9 @@ export function isReviewPage(snapshot) {
 
 const TEXTY = new Set(['', 'text', 'email', 'tel', 'url', 'number', 'search']);
 const isCombobox = n => String(n.role ?? '').toLowerCase() === 'combobox' || !!n.ariaHasPopup || !!n.ariaAutocomplete;
-const isResume = n => type(n) === 'file' && /resume|\bcv\b|curriculum/i.test([n.label, n.name, n.id].join(' ')) && !/cover/i.test([n.label, n.name].join(' '));
+// A box that names the resume is the resume box even when it also names the cover letter ("Resume or cover
+// letter"): it takes one file, and the session's own cover-letter search skips a box that is already filled.
+const isResume = n => type(n) === 'file' && /resume|\bcv\b|curriculum/i.test([n.label, n.name, n.id].join(' '));
 
 export function next(snapshot, state = {}) {
   if (isAccountWall(snapshot)) return { action: 'blocked', kind: 'account' };
@@ -137,7 +139,10 @@ function reason(n) {
 const soft = n => {
   const c = n.label ? classify(n.label) : 'draftable';
   if (c === 'attestation' || c === 'factual' || c === 'parametrized') return c;
-  return tag(n) === 'textarea' ? 'draftable' : 'unmatched';
+  if (tag(n) === 'select') return 'select';
+  // A box with no question on it is not a question: writing an answer to nothing is inventing one.
+  if (tag(n) === 'textarea') return /[\p{L}\p{N}]/u.test(String(n.label ?? '')) ? 'draftable' : 'unmatched';
+  return 'unmatched';
 };
 const entry = (n, why) => ({ selector: n.selector, label: String(n.label ?? ''), why, required: !!n.required });
 

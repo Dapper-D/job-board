@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { saveAnswer } from '../src/helper/apply/bank.mjs';
+import { saveAnswer } from './helpers/bank-writer.mjs';
 import { answerFor } from '../src/helper/apply/draft.mjs';
 
 const library = {
@@ -125,4 +125,23 @@ test('prompt leaves out flagged library entries', async () => {
 
 test('dir is required', async () => {
   await assert.rejects(() => answerFor(Q, { ...mk(), dir: undefined }), /dir is required/);
+});
+
+test('a hand-written bank entry is checked like a draft: a sole claim on a joint project is blank', async () => {
+  const ctx = mk({ library: { ...library, entries: [...library.entries, { id: 'e3', kind: 'projects', heading: 'Under50 - budget tracker', shared: true, details: [], bullets: [{ id: 'e3b1', text: 'Tracked budgets.', flagged: false }] }] } });
+  saveAnswer(ctx.dir, Q, 'In my Under50 project, I built the whole budget tracker.');
+  const r = await answerFor(Q, ctx);
+  assert.equal(r.blank, true, JSON.stringify(r));
+  assert.match(r.why, /Under50/);
+  assert.equal(ctx.ask.calls.length, 0);
+});
+
+test('a question with no words in it is never answered, and the AI is never asked', async () => {
+  for (const q of ['', '   ', '* (optional)', '???']) {
+    const ctx = mk();
+    const r = await answerFor(q, ctx);
+    assert.equal(r.blank, true, JSON.stringify(q));
+    assert.equal(ctx.ask.calls.length, 0);
+    assert.equal(r.text, undefined);
+  }
 });
