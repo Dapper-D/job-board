@@ -460,8 +460,11 @@ test('apply: refused while the board is still making its documents, then allowed
   app.uploadResume({ filename: 'r.docx', dataBase64: readFileSync(new URL('./fixtures/resume/sample-resume.docx', import.meta.url)).toString('base64') });
   app.saveProfile({ targetRoles: ['Software Developer'], province: 'BC', done: true });
   await app.refresh();
-  assert.equal((await app.status()).preparing?.running, true, 'the board is preparing documents');
-  assert.throws(() => app.startApply(jobs[0].id), e => e.status === 409 && /documents/i.test(e.message));
+  for (let i = 0; i < 400 && (await app.status()).preparing?.running !== false; i++) await new Promise(r => setTimeout(r, 20));
+  app.saveProfile({ ...app.profile(), payGoal: 130000 }); // the documents are out of date: the next prepare makes them again
+  const running = app.prepareAll(); // its first step runs synchronously, so the board is "preparing" from here
+  assert.equal(app.startApply && (() => { try { app.startApply(jobs[0].id); return 'started'; } catch (e) { return `${e.status}: ${e.message}`; } })(), '409: The board is still making your resumes and cover letters (documents). Try again in a moment.');
+  await running;
   for (let i = 0; i < 400 && (await app.status()).preparing?.running !== false; i++) await new Promise(r => setTimeout(r, 20));
   app.startApply(jobs[0].id);
   await app.applyCancel();
