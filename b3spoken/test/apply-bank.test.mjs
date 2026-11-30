@@ -312,3 +312,11 @@ test('soleClaim names the joint project a text claims alone, and is quiet otherw
   assert.equal(soleClaim('I enjoy building tools.', library), null);
   assert.equal(soleClaim('In my Under50 project, I built it.', { entries: [] }), null);
 });
+
+// ---- re-review of the final fix wave ----
+test('shared project: a sole claim with no ownership verb is still a sole claim', () => {
+  // "sole" on its own was missing from the sole-credit words, so a noun-phrase claim read as honest.
+  for (const t of ['I am the sole author of Under 50.', 'I was the sole developer on Under 50.', 'Under 50 was a sole effort.'])
+    assert.ok(refused(t), t);
+  assert.ok(passes('I built Under 50 with Jude.'));
+});
