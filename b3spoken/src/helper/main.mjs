@@ -24,7 +24,9 @@ import { createSession } from "./apply/session.mjs";
 import { adapterFor } from "./apply/adapters/index.mjs";
 import { answerFor } from "./apply/draft.mjs";
 import { startChrome } from "./apply/chrome.mjs";
-import { writeAnswer } from "./apply/answers.mjs";
+import { writeAnswer, clearAnswer, readAnswers } from "./apply/answers.mjs";
+import { seedFromLetters, lettersFromFiles, reviewList, approveAnswer } from "./apply/seed.mjs";
+import { markShared, projectList, withShared } from "./apply/shared.mjs";
 import { extractText } from "./resume/extract.mjs";
 import { unsupported } from "./tailor/pdf.mjs";
 import {
@@ -657,6 +659,9 @@ export function createApp(
       letter: made.files.letter ? join(made.folder, made.files.letter) : null,
     };
   }
+  // The library as the apply flow sees it: the person's ticks for projects built with someone else are laid on,
+  // because checkDraft and the draft prompt only know a project is joint from `shared: true`.
+  const applyLibrary = () => withShared(dir, ob.library());
   function startApply(id) {
     const job = byId.get(id);
     if (!job) throw err(404, "no such job");
@@ -682,7 +687,7 @@ export function createApp(
       draft: (question, { maxlength } = {}) =>
         answerFor(question, {
           dir,
-          library: ob.library(),
+          library: applyLibrary(),
           posting: job.description,
           employer: job.company,
           otherEmployers: Object.values(tracker()).map((e) => e?.company).filter(Boolean),
@@ -723,6 +728,54 @@ export function createApp(
     await closing;
     return { state: "idle", jobId: null };
   }
+  // Setup panel: the answers typed into every form, the answer bank seeded from old letters, and which projects
+  // were built with someone else. Nothing here logs; a refusal names a key at most, never a value or a letter.
+  const PANEL_KEYS = ["firstName", "lastName", "email", "phone", "addressLine", "city", "province", "postalCode", "country", "linkedin", "github", "portfolio"];
+  const fixedRefusal = (e) => {
+    throw err(400, /^(?:answers|seed|shared|bank): /.test(e?.message || "") ? String(e.message).slice(0, 200) : "That was not saved.");
+  };
+  const panel = {
+    contactAnswers: () => Object.fromEntries(PANEL_KEYS.map((k) => [k, readAnswers(dir).fields[k]?.value ?? ""])),
+    saveContactAnswers(body) {
+      try {
+        for (const k of PANEL_KEYS) {
+          if (!Object.hasOwn(body ?? {}, k)) continue;
+          const v = typeof body[k] === "string" ? body[k].trim() : "";
+          if (v) writeAnswer(dir, k, v, "setup");
+          else clearAnswer(dir, k);
+        }
+      } catch (e) {
+        fixedRefusal(e);
+      }
+      return panel.contactAnswers();
+    },
+    seedLetters(body) {
+      try {
+        const letters = lettersFromFiles(Array.isArray(body?.files) ? body.files : []);
+        return { ...seedFromLetters(dir, letters), read: letters.length, review: reviewList(dir) };
+      } catch (e) {
+        fixedRefusal(e);
+      }
+    },
+    bankReview: () => ({ review: reviewList(dir) }),
+    approveBank(body) {
+      try {
+        approveAnswer(dir, String(body?.key ?? ""), body?.text === undefined ? undefined : body.text);
+      } catch (e) {
+        fixedRefusal(e);
+      }
+      return { review: reviewList(dir) };
+    },
+    sharedProjects: () => ({ projects: projectList(dir, ob.library()) }),
+    saveSharedProjects(body) {
+      try {
+        markShared(dir, body?.shared);
+      } catch (e) {
+        fixedRefusal(e);
+      }
+      return panel.sharedProjects();
+    },
+  };
   const applyState = () => (session ? session.state() : { state: "idle", jobId: null });
 
   // Tracker
@@ -1481,6 +1534,8 @@ export function createApp(
     applyContinue,
     applyAnswer,
     applyCancel,
+    applyLibrary,
+    ...panel,
     paste,
     prep,
     prepareAll,
