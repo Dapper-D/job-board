@@ -186,7 +186,7 @@ function companyNames(text) {
 // no co-author marker is refused, with or without an "I". "with Next.js" is not a co-author: "with" counts only
 // when a person follows it, so an honest "with Jude" is refused too (unsure means blank).
 const OWN_VERB = /\b(?:built|build|created|developed|designed|wrote|made|engineered|architected|implemented|launched|authored|coded|shipped|led|owned|deployed|delivered|founded|started)\b/;
-const SOLE_WORDS = /\b(?:by me|by myself|my own|on my own|solely|single ?handed\w*|solo|alone|mine|entirely|all by myself)\b/;
+const SOLE_WORDS = /\b(?:by me|by myself|my own|on my own|solely|sole|single ?handed\w*|solo|alone|mine|entirely|all by myself)\b/;
 const CO_AUTHOR = /\b(?:we|our|ours|us|jointly|joint|together|alongside|partners?|partnered|teammates?|colleagues?|classmates?|co ?(?:built|developed|created|authored|designed|wrote|founders?|authors?|owners?|led)|collaborat\w*|paired|pair programming|pairing|group project|team project|team effort|and i|and me|me and|(?:with|by|in) (?:a |an |my |our |the |another )?(?:partner|friend|friends|teammate|team|colleague|classmate|peer|developer|engineer|someone|group)|as (?:a|part of a) (?:team|group))\b/;
 const MY_THING = /\b(?:is|was) my\b|\bmy (?:own |personal |solo |side )?(?:project|app|application|tool|creation|product|site|website)\b/;
 // "with Jude": a capitalised word after "with" that is neither a known technology nor a word on the resume is a
