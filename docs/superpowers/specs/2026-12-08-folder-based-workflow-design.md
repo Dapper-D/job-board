@@ -53,8 +53,8 @@ next agent.
   never state anything untrue about him; never get around a CAPTCHA or bot check; never scrape
   LinkedIn, Indeed or Glassdoor; the release signing key never passes through Claude; never
   approve a release or merge a PR; commit and push only when asked; PRs only when asked; he
-  submits every application himself and there is no apply-all button; keep his study-permit
-  information out of public files.
+  submits every application himself and there is no apply-all button; keep his immigration
+  paperwork out of public files.
 
 ## Approaches considered
 

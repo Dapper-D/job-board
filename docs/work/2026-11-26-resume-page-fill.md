@@ -27,9 +27,16 @@ project that is *not* similar to the first, rather than by the next-best match.
 
 ## What it does now
 
-Projects grow from 3 to at most 6 as space allows; bullets from 2 to 3, with 4 on the top entry; type shrinks
-through 12 / 11.5 / 11pt before anything is dropped. When every project is already shown and space remains, the
-experience entries get their second bullets back instead of the page ending early.
+Projects grow from 3 to at most 6 as space allows, and bullets from 2 to 3, with 4 on the top entry. When every
+project is already shown and space remains, the experience entries get their second bullets back instead of the
+page ending early.
+
+**Content is spent before type size, never the other way round.** The fill pass adds the strongest thing still in
+hand until nothing more fits. Only then, if a strip of page is still empty, does `GROW_SIZES` set the whole thing
+in *larger* type — 12, 11.5 or 11pt — so a short library does not look like a draft. The type never shrinks to
+make room for content; the shrink ladder (`10.5, 9.5`) belongs to the layout search, which is a different thing.
+Getting this backwards would change what his resume looks like, so: `tailor.mjs:312` for the grow sizes,
+`:449-459` for the pass that applies them, `:391` for the shrink ladder.
 
 Measured on real tailoring runs: 2.9in blank became 0.3in with all six projects shown; 1.2in blank with every job
 on one bullet became 0.25in with second bullets kept; a mixed web-and-security portfolio against a web posting

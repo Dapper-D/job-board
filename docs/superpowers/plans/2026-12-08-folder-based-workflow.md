@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- `main` is public. Nothing committed to it may contain the owner's home address, phone number, personal email, or study-permit information.
+- `main` is public. Nothing committed to it may contain the owner's home address, phone number, personal email, or anything about his immigration paperwork.
 - The job-city address fallback is private-branch only. Prose may describe that it exists; `main` must not carry its code or a `CLAUDE.md` instruction to use it.
 - No npm runtime dependencies. New scripts import `node:*` only, matching `b3spoken/scripts/public-build-check.mjs`.
 - `b3spoken/scripts/public-build-check.mjs` and `.github/workflows/public-build.yml` must keep passing unchanged on `main`. Do not weaken them.
@@ -49,7 +49,7 @@ Six tests in `b3spoken/test/docs-privacy.test.mjs`, each over a one-file list `[
 1. `a phone-shaped number is a leak` — three North-American shapes (dashed, spaced, bracketed area code), each one leak.
 2. `a personal email is a leak but the repo's own addresses are not` — a consumer-mail address leaks; an `@anthropic.com` co-author line, a github.com URL and an `@example.com` address do not.
 3. `a street address is a leak` — a house number, a capitalised word and a street-type word.
-4. `study-permit wording is a leak` — two casings.
+4. `immigration wording is a leak` — the phrases are in the script, not here.
 5. `the address fallback is never a leak here — public-build-check owns that` — both the prose and the `export function addressFor(...)` line pass.
 6. `a work-type word in ordinary prose is not an address` — a numbered task, a numbered step and a port number all pass.
 
@@ -112,14 +112,14 @@ git commit -m "Docs: a check that nothing personal reaches the public files"
 
 - [ ] **Step 1: Write `CLAUDE.md` on `main`**
 
-Sections, in this order: what this repo is and the two-branch split (what each branch is, that the private one is never merged into main, that shared fixes travel main → private); the standing rules copied from the Global Constraints of the design doc verbatim in intent — never state anything untrue about the owner, never get around a CAPTCHA or bot check, never scrape LinkedIn/Indeed/Glassdoor, the release signing key never passes through Claude, never approve a release or merge a PR, commit and push only when asked, PRs only when asked, the owner submits every application himself and there is no apply-all button, his study-permit information stays out of public files; the resume rules (ATS-passable, no metadata showing AI authorship, rearrange bullets for transferable skills, never invent a skill or a number, target $100k/yr with a $35/hr floor, remote or otherwise); how to find things (`docs/work/` for the record, `docs/STATE.md` for what is live, `docs/DECISIONS.md` for past rulings); and how to run the checks (`npm test`, `public-build-check.mjs`, `docs-privacy-check.mjs`).
+Sections, in this order: what this repo is and the two-branch split (what each branch is, that the private one is never merged into main, that shared fixes travel main → private); the standing rules copied from the Global Constraints of the design doc verbatim in intent — never state anything untrue about the owner, never get around a CAPTCHA or bot check, never scrape LinkedIn/Indeed/Glassdoor, the release signing key never passes through Claude, never approve a release or merge a PR, commit and push only when asked, PRs only when asked, the owner submits every application himself and there is no apply-all button, his immigration paperwork stays out of public files; the resume rules (ATS-passable, no metadata showing AI authorship, rearrange bullets for transferable skills, never invent a skill or a number, target $100k/yr with a $35/hr floor, remote or otherwise); how to find things (`docs/work/` for the record, `docs/STATE.md` for what is live, `docs/DECISIONS.md` for past rulings); and how to run the checks (`npm test`, `public-build-check.mjs`, `docs-privacy-check.mjs`).
 
 No address-fallback instruction on this branch.
 
 - [ ] **Step 2: Verify it passes the privacy check**
 
 Run: `node b3spoken/scripts/docs-privacy-check.mjs`
-Expected: exit 0. The study-permit rule must be phrased so the file does not trip its own check — write it as "keep his immigration paperwork out of public files" rather than quoting the flagged phrase, and add a test to `docs-privacy.test.mjs` pinning that this file passes.
+Expected: exit 0. The immigration rule must be phrased so the file does not trip its own check — write it as "keep his immigration paperwork out of public files" rather than quoting the flagged phrase, and add a test to `docs-privacy.test.mjs` pinning that this file passes.
 
 - [ ] **Step 3: Commit on main**
 

@@ -13,8 +13,9 @@ The fuller notes are in the project, not here: `claude/B3spoken plan status.md`,
 
 ## The parts
 
-**The daily shared scan** (`b3spoken/src/scan/`, GitHub Actions). Reads about 35 hiring systems and publishes the
-result as the `job-pool` release, which every installed helper downloads. Discovery finds the hiring system for a
+**The shared scan** (`b3spoken/src/scan/`, GitHub Actions). Runs twice a day — 04:17 and 16:17 UTC — so a new
+posting surfaces within about twelve hours rather than twenty-four. Reads about 35 hiring systems and publishes
+the result as the `job-pool` release, which every installed helper downloads. Discovery finds the hiring system for a
 few hundred listed employers a day. A job found on a job site is kept only when the employer's own board carries
 the same job — that is the rule that keeps fraudulent postings out, and it is why LinkedIn, Indeed and Glassdoor
 are never scraped. Postings with no date get a "first seen" date. From 2026-11-10 the scan also fetches the
@@ -24,7 +25,8 @@ descriptions that Workday, SuccessFactors and others leave out of their list end
 window with 3 days as the default, and jobs nobody applied to age out after 14 days. Pagination at 20 a page was
 added 2026-11-26. The province is inferred from city names as well as from the posting's own field.
 
-**Scoring** (`b3spoken/src/helper/roles.mjs` and around it). Every score carries its reasons. Hard stops for the
+**Scoring** (`b3spoken/src/helper/tailor/match.mjs`; the hard stops are at `:414-489`). Every score carries its
+reasons. Hard stops for the
 pay floor, sponsorship, citizenship requirements, industries he avoids, French-language requirements, and
 postings that read as scams or as AI traps. Level fit: senior titles need 3+ years, staff and director titles 7+,
 and no co-op postings for someone with 4+ years.
@@ -53,6 +55,25 @@ port, installer and release tags, plus one feature the public build must never g
 it was once, in PR #23, which turned the public app into the private one for everyone who downloaded it, and was
 reverted in `eb4918a`. `b3spoken/scripts/public-build-check.mjs` now runs on main and on every PR into it so that
 cannot happen quietly again. That branch's own `CLAUDE.md` describes what it adds.
+
+## Where the reasoning was never recorded
+
+These are choices the code makes that nothing in the notes or the commit messages explains. They are listed so a
+future session knows they are unexplained rather than deliberate-and-documented, and asks him before changing
+them:
+
+- **Why about 35 hiring systems, and why those 35.** The list grew over several sessions; no note says what the
+  inclusion test was.
+- **Why 14 days before an un-applied job ages off the board, and why a 3-day default window.** Both are plainly
+  deliberate — they are round numbers chosen over alternatives — but the reason was not written down.
+- **Why 3+ years for senior titles and 7+ for staff and director.** The thresholds are in
+  `tailor/match.mjs:476-486`. They are defensible, and they may have come from a specific posting he was looking
+  at; nothing records which.
+- **Why 04:17 and 16:17 UTC for the scan.** The workflow comment explains the *time zone* reasoning for the first
+  slot, but not the choice of :17.
+
+Nothing above is a bug. The point is that none of it is a decision anyone can point at a reason for, so it should
+not be treated as settled the way the entries in [`../DECISIONS.md`](../DECISIONS.md) are.
 
 ## Known limits, carried forward
 

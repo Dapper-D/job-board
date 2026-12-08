@@ -36,7 +36,7 @@ ledger of the run that declined them.
   copies of `CLAUDE.md` say so, and say that judgement belongs to whoever is writing. *If wrong:* a future session
   trusts a green check and commits something embarrassing about him to a public file.
 - **The collaborator's first name was replaced with "a collaborator" in the copied records,** where it sat beside
-  "joint projects" and "lie". The code uses no name. *If wrong:* the records read slightly more abstractly about
+  a sentence about authorship. The code uses no name. *If wrong:* the records read slightly more abstractly about
   which honest sentence the check refuses.
 
 ## 2026-11-26 — Apply assistant, slice 1
@@ -50,8 +50,8 @@ From [`work/records/2026-11-26-apply-assistant/ledger.md`](work/records/2026-11-
   a box he has to correct in Chrome himself.
 - **The paraphrase gap in the sole-claim check stays open.** A claim that renames the project ("my vulnerability
   scanner") is not caught; closing it needs fuzzy project matching, which would start refusing honest sentences.
-  *If wrong:* the one untrue thing this tool can still say about him is a renamed joint project claimed alone. The
-  setup copy and the review panel both say so.
+  *If wrong:* a shared project referred to by another name could be claimed without its qualifier. The setup copy
+  and the review panel both say so.
 - **The `shared` flag lives in its own `shared-projects.json`,** keyed by project name, not on `library.json`,
   because the library is rewritten whenever the resume is re-read. *If wrong:* the honesty check goes inert
   without anything saying so — which is why a reviewer traced it on the production path.
@@ -74,9 +74,9 @@ From [`work/records/2026-11-26-apply-assistant/ledger.md`](work/records/2026-11-
   non-empty `commands` field, and a `Page.navigate` to a non-http(s) scheme. All three are refused by the public
   `send`; the raw sender is private to the connect closure. *If wrong:* a Space-activated checkbox or custom
   combobox has to be clicked by him rather than keyed.
-- **The shared-project check reads an explicit `shared: true`** and was inert until Task 11 populated it. Where a
-  project was built jointly, an unqualified sole-ownership sentence is the failure mode this tool is most likely
-  to produce and least likely to notice, because it reads as ordinary resume prose.
+- **The shared-project check reads an explicit `shared: true`** and was inert until Task 11 populated it. An
+  unqualified sole-authorship sentence about a shared project is the failure mode this tool is most likely to
+  produce and least likely to notice, because it reads as ordinary resume prose.
 - **`classify` has a fourth class, `factual`** — salary, hourly rate, start date, notice, relocation, on-site
   days, travel, vehicle, relatives, accommodation, licence — never drafted by the AI; filled from the stored
   answer or paused on. `checkDraft` has no resume evidence to test an invented start date against. *If wrong:*
