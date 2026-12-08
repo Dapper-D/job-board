@@ -587,3 +587,25 @@ test('questions box: with no AI the stored answers still come back and only the 
   assert.equal(by('What is your notice period?').kind, 'stored');
   assert.equal(by('Why do you want to work here?').kind, 'declined');
 });
+
+test('questions box: an answer he keeps is offered again next time, and still re-checked', async () => {
+  const dir = tmp();
+  const q = 'Tell us about a project you are proud of';
+  const { app, job } = await boxApp(dir, async () => `Q: ${q}\nA: I built a scheduling service end to end.`);
+  const first = await app.answerQuestions(job.id, q);
+  assert.equal(first.answers[0].kind, 'drafted');
+  app.keepAnswer(q, first.answers[0].text);
+  const again = await app.answerQuestions(job.id, q);
+  assert.equal(again.answers[0].kind, 'saved');
+  assert.equal(again.answers[0].text, 'I built a scheduling service end to end.');
+});
+
+test('questions box: a kept answer that names another company is refused on the way back out', async () => {
+  const dir = tmp();
+  const q = 'Tell us about a project you are proud of';
+  const { app, job } = await boxApp(dir, async () => '');
+  app.keepAnswer(q, 'I did this while I was at Fortinet.');
+  app.saveTracker?.(job.id, { company: 'Fortinet', status: 'applied' });
+  const out = await app.answerQuestions(job.id, q);
+  assert.notEqual(out.answers[0].kind, 'saved');
+});

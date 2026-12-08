@@ -191,3 +191,10 @@ label.mini select, label.mini input { font-size: 13px; padding: 4px 8px; }
 .ap-text, .ap-why { font-size: var(--t-small); max-width: var(--measure); overflow-wrap: anywhere; white-space: pre-wrap; margin-top: var(--s1); }
 .ap-why { color: var(--muted); white-space: normal; }
 .badge.ap-src.drafted { color: var(--ink); border-color: var(--ink); font-weight: 600; }
+
+/* The questions box: one block per question, so five answers in a row do not read as one wall of text. */
+.answer { border-top: 1px solid var(--line, #e5e5e5); padding: 0.6rem 0 0.2rem; }
+.answer:first-child { border-top: 0; }
+.answer .q { font-weight: 600; margin: 0 0 0.3rem; }
+.answer .a { margin: 0 0 0.5rem; white-space: pre-wrap; }
+.answer input[type="text"] { min-width: 18rem; margin-right: 0.4rem; }

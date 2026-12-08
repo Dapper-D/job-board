@@ -484,34 +484,15 @@ function card(j) {
     helpBox.hidden = false;
     await drawDrafts(helpBox, j);
   });
-  // Application answers: written with the AI review (Apply and Stretch jobs), ready to copy into the form.
-  const ansBtn = el("button", "small", "Application answers");
+  // The questions box: he pastes what this form actually asks, and every answer comes from his own material or
+  // is handed back to him with a reason. The old button answered questions nobody asked and checked nothing.
+  const ansBtn = el("button", "small", "Answer their questions");
   ansBtn.type = "button";
   const ansBox = el("div", "prep");
   ansBox.hidden = true;
-  ansBtn.addEventListener("click", async () => {
-    if (!ansBox.hidden) {
-      ansBox.hidden = true;
-      return;
-    }
-    ansBox.hidden = false;
-    if (j.review?.answers?.length || j.review?.call === "Skip")
-      return drawAnswers(ansBox, j.review);
-    ansBtn.disabled = true;
-    ansBtn.textContent = "Writing answers… (about a minute)";
-    try {
-      const r = await api(`/api/jobs/${encodeURIComponent(j.id)}/review`, {
-        method: "POST",
-        body: JSON.stringify({ again: !!j.review }),
-      });
-      j.review = r;
-      drawAnswers(ansBox, r);
-    } catch (e) {
-      ansBox.replaceChildren(el("p", "problems", e.message));
-    } finally {
-      ansBtn.disabled = false;
-      ansBtn.textContent = "Application answers";
-    }
+  ansBtn.addEventListener("click", () => {
+    ansBox.hidden = !ansBox.hidden;
+    if (!ansBox.hidden && !ansBox.childElementCount) drawQuestionBox(ansBox, j);
   });
   row.append(make, files, revBtn, ansBtn, prepBtn, conBtn, helpBtn);
   const ready = (d) => {
@@ -1106,60 +1087,111 @@ function drawReview(box, r) {
   );
 }
 
-function drawAnswers(box, r) {
-  if (r?.call === "Skip")
-    return box.replaceChildren(
-      el(
-        "p",
-        "tip",
-        "Your AI said to skip this job, so it didn\u2019t write application answers.",
-      ),
-    );
-  if (!r?.answers?.length)
-    return box.replaceChildren(
-      el(
-        "p",
-        "tip",
-        'No answers came back for this job. Try "Get an AI review now" again later.',
-      ),
-    );
+// The questions box. He pastes the questions this form asks; each answer comes back from his own material, or
+// with a sentence saying why it is his to answer. Nothing here is sent anywhere: he copies what he wants.
+function drawQuestionBox(box, j) {
+  const ta = el("textarea");
+  ta.rows = 5;
+  ta.placeholder = "Paste the questions this application asks, one per line.";
+  ta.setAttribute("aria-label", "The questions this application asks");
+  const go = el("button", "small", "Answer these");
+  go.type = "button";
+  const out = el("div");
   box.replaceChildren(
-    el("h3", null, "Answers to the questions applications usually ask"),
-    el(
-      "p",
-      "tip",
-      "From your resume only. Fill in anything in [square brackets] yourself before you paste it.",
-    ),
+    el("h3", null, "Their questions, answered from your resume"),
+    el("p", "tip", "Paste what the form asks. Every answer comes from your own resume and saved answers, and anything B3spoken should not answer for you is handed back."),
+    ta, go, out,
   );
-  const ol = el("ol", "qs answers");
-  for (const x of r.answers) {
-    const li = el("li");
-    const copy = el("button", "small", "Copy");
-    copy.type = "button";
-    copy.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(x.a);
-        copy.textContent = "Copied";
-      } catch {
-        copy.textContent = "Select and copy it";
+  go.addEventListener("click", async () => {
+    const text = ta.value.trim();
+    if (!text) return out.replaceChildren(el("p", "tip", "Paste the questions first."));
+    go.disabled = true;
+    go.textContent = "Answering\u2026 (about a minute)";
+    try {
+      const r = await api(`/api/jobs/${encodeURIComponent(j.id)}/questions`, {
+        method: "POST",
+        body: JSON.stringify({ text }),
+      });
+      drawQuestionAnswers(out, r.answers || [], j.id);
+    } catch (e) {
+      out.replaceChildren(el("p", "problems", e.message));
+    } finally {
+      go.disabled = false;
+      go.textContent = "Answer these";
+    }
+  });
+}
+
+function drawQuestionAnswers(out, answers, jobId) {
+  if (!answers.length)
+    return out.replaceChildren(el("p", "tip", "No questions found in that. Paste the questions themselves, not the whole posting."));
+  out.replaceChildren(
+    ...answers.map((a) => {
+      const wrap = el("div", "answer");
+      wrap.append(el("p", "q", a.question));
+      if (a.text) {
+        const body = el("p", "a", a.text);
+        const copy = el("button", "small", "Copy");
+        copy.type = "button";
+        copy.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(a.text);
+            copy.textContent = "Copied";
+            setTimeout(() => (copy.textContent = "Copy"), 1500);
+          } catch {
+            copy.textContent = "Select it and copy";
+          }
+        });
+        wrap.append(body, copy);
+        if (a.kind === "drafted") {
+          const keep = el("button", "small", "Keep this answer");
+          keep.type = "button";
+          keep.addEventListener("click", async () => {
+            keep.disabled = true;
+            try {
+              await api(`/api/jobs/${encodeURIComponent(jobId)}/keep-answer`, {
+                method: "POST",
+                body: JSON.stringify({ question: a.question, text: a.text }),
+              });
+              keep.textContent = "Kept for next time";
+            } catch (e) {
+              keep.disabled = false;
+              wrap.append(el("p", "problems", e.message));
+            }
+          });
+          wrap.append(keep);
+        }
+        if (a.kind === "stored") wrap.append(el("span", "badge", "from your saved answers"));
+      } else {
+        wrap.append(el("p", "tip", a.why || "This one is yours to answer."));
+        if (a.kind === "needs-you" && a.key) {
+          const inp = el("input");
+          inp.type = "text";
+          inp.setAttribute("aria-label", a.question);
+          const save = el("button", "small", "Save this answer");
+          save.type = "button";
+          save.addEventListener("click", async () => {
+            const value = inp.value.trim();
+            if (!value) return;
+            save.disabled = true;
+            try {
+              await api(`/api/answers/${encodeURIComponent(a.key)}`, {
+                method: "POST",
+                body: JSON.stringify({ value }),
+              });
+              wrap.replaceChildren(el("p", "q", a.question), el("p", "a", value),
+                el("span", "badge", "saved \u2014 later forms answer this themselves"));
+            } catch (e) {
+              save.disabled = false;
+              wrap.append(el("p", "problems", e.message));
+            }
+          });
+          wrap.append(inp, save);
+        }
       }
-      setTimeout(() => {
-        copy.textContent = "Copy";
-      }, 2000);
-    });
-    const head = el("div", "ans-head");
-    head.append(el("strong", null, x.q), copy);
-    const a = el("p", "ans");
-    for (const part of x.a.split(/(\[[^\]]+\])/))
-      a.append(
-        /^\[.*\]$/.test(part)
-          ? el("mark", null, part)
-          : document.createTextNode(part),
-      );
-    li.append(head, a);
-    ol.append(li);
-  }
-  box.append(ol);
+      return wrap;
+    }),
+  );
 }
 
 function drawPrep(box, p) {

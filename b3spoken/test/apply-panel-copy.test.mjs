@@ -38,3 +38,31 @@ test('every answer key has an input on the setup page, or is filled from the pay
   for (const k of keys) assert.match(html, new RegExp(`id="ac-${k}"`), k);
   assert.match(read('src/helper/public/setup.js'), /"noticePeriod", "earliestStart", "heardAbout", "willRelocate"/);
 });
+
+// ---- the questions box ----
+test('the card asks him to paste the questions the form actually asks', () => {
+  assert.match(appJs, /paste[^"']{0,60}questions/i, 'the textarea says what to paste');
+  assert.match(appJs, /Answer these/, 'there is a button that answers them');
+  assert.match(appJs, /\/questions`/, 'it posts to the questions route');
+});
+
+test('the old invented-question answers are gone', () => {
+  assert.doesNotMatch(appJs, /Application answers/, 'the old button label is gone');
+  assert.doesNotMatch(appJs, /questions applications usually ask/, 'the old heading is gone');
+});
+
+test('a question that is his to answer reads as a decision, not a fault', () => {
+  // The decline copy comes from block.mjs; the card must not dress it up as an error.
+  const block = read('src/helper/apply/block.mjs');
+  assert.match(block, /yours to answer/);
+  assert.doesNotMatch(block, /could not answer|failed to answer|error answering/i);
+});
+
+test('an answer he can keep, and an unanswered one he can fill in', () => {
+  assert.match(appJs, /Keep this answer/i, 'he can keep an answer for next time');
+  assert.match(appJs, /\/api\/answers\//, 'the inline save posts to the answers route');
+});
+
+test('every answer is copyable on its own', () => {
+  assert.match(appJs, /Copy/, 'each answer has a copy action');
+});
