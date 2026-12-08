@@ -1,0 +1,46 @@
+# Where things stand
+
+This is state, not rules. Rules are in [`../CLAUDE.md`](../CLAUDE.md); decisions already made are in
+[`DECISIONS.md`](DECISIONS.md). Rewrite this file whenever one of the lines below moves.
+
+Last checked: 2026-12-08.
+
+## Live
+
+- **The daily job scan.** Runs on a schedule and publishes the pool as the `job-pool` release. Verified working:
+  the most recent run succeeded, and `pool-meta.json` was updated on 2026-12-08.
+- **The public build**, from `main`. Latest release `b3spoken-v0.1.19`.
+- **The private build**, from `private-job-city-address`. Latest release `b3spoken-v0.1.20-private`, a
+  pre-release, as that branch's releases always are. It is one version ahead of the public build.
+- **CI on main:** the test suite, the Windows and Mac/Linux builds, the public-build identity check, and now the
+  docs privacy check.
+
+## In flight
+
+- **Apply assistant, slice 1** — [`work/2026-11-26-apply-assistant.md`](work/2026-11-26-apply-assistant.md).
+  Built, reviewed twice, 652 tests passing. Branch `apply-assistant-slice-1` is pushed. **Not merged**, and it
+  should not be merged until the Windows run below has happened.
+- **Folder-based working record** — [`work/2026-12-08-folder-based-workflow.md`](work/2026-12-08-folder-based-workflow.md).
+  This. In progress.
+
+## Waiting on him
+
+1. **One real application on Windows, for the apply assistant.** Everything so far was driven against a fake
+   browser. Open a real Greenhouse or Lever posting, press Apply, compare the review panel against the form box
+   by box, and check the panel says `pipe` and not `port` — a `port` fallback has no password and that line is the
+   only signal. Then close the Chrome window and press Apply on a second job, to confirm the one-window rule
+   really frees the next one. The full list is on the apply assistant's page.
+2. **Whether to merge `apply-assistant-slice-1`,** after that run.
+3. **Whether to change the apply branch's test fixtures,** which use a real first name in sentences like
+   "I built Under50 with <name>". That branch is pushed and this repository is public. Rewriting it would be a
+   push and a history rewrite on a pushed branch, so it was left for him to decide.
+4. **Nothing on local `main` is pushed.** The commits from this run sit locally until he asks.
+
+## Standing gaps
+
+- Most of the product predates any committed design or plan: the daily scan, the resume tailoring engine, the
+  page-fill and project-diversity work, the private build, board pagination, and the release and update path.
+  Record pages reconstruct what survives; where the reasoning behind a decision was not written down anywhere, the
+  page says so instead of guessing.
+- The apply assistant has never run on Windows, and its three form fixtures were written from memory rather than
+  captured from a live page.
