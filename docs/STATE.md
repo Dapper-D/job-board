@@ -18,8 +18,10 @@ Last checked: 2026-12-08.
 ## In flight
 
 - **Apply assistant, slice 1** — [`work/2026-11-26-apply-assistant.md`](work/2026-11-26-apply-assistant.md).
-  Built, reviewed twice, 652 tests passing. Branch `apply-assistant-slice-1` is pushed. **Not merged**, and it
-  should not be merged until the Windows run below has happened.
+  Built, reviewed twice. Branch `apply-assistant-slice-1` is pushed and **not merged into main**.
+  As of 2026-12-08 its 38 commits are cherry-picked onto `private-job-city-address`, so the owner can test Apply
+  in the build he actually runs (port 4748, his own resume and tracker); 674 tests pass there. Merging into
+  `main` still waits on the Windows run below.
 - **Folder-based working record** — [`work/2026-12-08-folder-based-workflow.md`](work/2026-12-08-folder-based-workflow.md).
   This. In progress.
 

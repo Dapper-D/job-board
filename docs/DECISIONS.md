@@ -48,6 +48,21 @@ ledger of the run that declined them.
   a sentence about authorship. The code uses no name. *If wrong:* the records read slightly more abstractly about
   which honest sentence the check refuses.
 
+## 2026-12-08 — Apply assistant onto the private build
+
+- **A merge from a main-based branch into `private-job-city-address` silently deletes the private identity.**
+  PR #23 put that identity on `main` and `eb4918a` reverted it there, so the revert sits in the history of `main`
+  and of everything cut from it. A merge replays it: git sees the incoming side as having deliberately deleted
+  the private folder, port 4748, the installer name, the release workflow and the updater's tag pattern, and the
+  private branch as not having touched them — so it takes the deletion, with no conflict. The suite still passes,
+  because the incoming tests assert main's values. Verified on 2026-12-08 by trying it; the cherry-pick of the
+  same 38 commits kept everything and passed 674 tests. This is why the rule is cherry-pick, and the private
+  branch's `CLAUDE.md` now carries the reason rather than just the rule. *If wrong:* nothing — the trap is
+  reproducible and was reproduced.
+- **Main's apply plan and spec are not carried onto the private branch.** The record lives on `main`; the private
+  branch stays code plus its own `CLAUDE.md`. *If wrong:* someone reading that branch alone has no design doc,
+  and has to look at main.
+
 ## 2026-11-26 — Apply assistant, slice 1
 
 From [`work/records/2026-11-26-apply-assistant/ledger.md`](work/records/2026-11-26-apply-assistant/ledger.md).
