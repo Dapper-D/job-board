@@ -228,6 +228,7 @@ const query = (v, off, limit) =>
 
 function card(j) {
   const li = el("li", "job");
+  li.dataset.job = j.id;
   const top = el("div", "top");
   const scoreSlot = el("span", "slot");
   top.append(scoreSlot, el("h2", null, j.title));
@@ -319,6 +320,7 @@ function card(j) {
       el("p", "snippet", j.snippet + (j.snippet.length >= 280 ? "…" : "")),
     );
   const row = el("div", "row");
+  let needsChrome = null;
   const href = safeLink(j.applyUrl || j.url);
   if (href) {
     // Some sources give the application form; others only the posting. Say which this is.
@@ -330,7 +332,22 @@ function card(j) {
     a.href = href;
     a.target = "_blank";
     a.rel = "noopener noreferrer";
+    // A supported source: Apply starts a session that fills the form in your own Chrome. The link stays an
+    // ordinary link underneath, so anything the click does not handle behaves as it always did.
+    if (j.canApply) {
+      a.textContent = "Apply";
+      a.title =
+        "Opens this application in your Chrome and fills in what it can. You read it and submit it yourself.";
+      a.addEventListener("click", (ev) => {
+        if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button) return;
+        ev.preventDefault();
+        startApply(j, li, a);
+      });
+    }
     row.append(a);
+    // The posting is one a form could be filled for, but there is no Chrome here: the link stays what it was.
+    if (j.applyNeedsChrome && !j.canApply)
+      needsChrome = el("p", "tip", "B3spoken can fill in this form for you once Google Chrome is installed on this computer. Until then, the link opens it as usual.");
   }
   if (j.source === "jobbank")
     row.append(el("span", "badge ok", "Job Bank (Government of Canada)"));
@@ -506,9 +523,243 @@ function card(j) {
   else cardFiles.set(j.id, ready);
   if (j.moreLocations)
     row.append(el("span", "badge", `+${j.moreLocations} more locations`));
-  li.append(row, revBox, ansBox, prepBox, conBox, helpBox, trackerControls(j));
+  li.append(row, ...(needsChrome ? [needsChrome] : []), revBox, ansBox, prepBox, conBox, helpBox, trackerControls(j));
   drawStatusBadge(li, j.track?.status);
+  if (applySeen?.jobId === j.id) row.after(applyBox);
   return li;
+}
+
+// ---- Apply: the panel that shows what the session did, so you check the form here instead of hunting for it ----
+// One session at a time, so one panel. It is a single element that moves into whichever card the session belongs
+// to (cards are rebuilt when the list reloads). Nothing here is logged or put in a URL or a title: the text a
+// session typed and the reasons it left a box are shown with textContent and go nowhere else.
+const applyBox = el("section", "applypanel");
+applyBox.setAttribute("aria-label", "Application");
+let applySeen = null; // the last session state the helper sent
+let applySig = ""; // what the panel currently shows, so a poll that changed nothing redraws nothing
+let applyTimer = 0;
+let applyMarked = ""; // the job the person said they submitted
+let applyNotYet = ""; // the job they said they have not submitted yet
+let applyOpener = null; // the Apply link that started it: focus returns there
+const applyEnded = (a) => !a || ["idle", "done", "failed", "cancelled"].includes(a.state);
+const APPLY_TITLE = {
+  attaching: "Opening Chrome",
+  documents: "Getting your resume and cover letter ready",
+  navigating: "Opening the form",
+  filling: "Filling in the form",
+  blocked: "Waiting for you",
+  review: "Read the form in Chrome, then submit it yourself",
+  done: "Finished",
+  failed: "Stopped",
+  cancelled: "Stopped",
+};
+const APPLY_SOURCE = {
+  drafted: "Drafted for you",
+  written: "Written by you",
+  stored: "Your saved answer",
+  document: "Your file",
+};
+
+async function startApply(j, li, link) {
+  li.querySelector(".apply-err")?.remove();
+  try {
+    const s = await api(`/api/jobs/${encodeURIComponent(j.id)}/apply`, {
+      method: "POST",
+    });
+    // Only now: a refused start (another job is live) must not touch that session's panel state.
+    applyOpener = link;
+    applyMarked = applyNotYet = "";
+    applySeen = { ...s, jobId: j.id };
+    drawApply(true);
+    watchApply();
+  } catch (e) {
+    const p = el("p", "problems apply-err", e.message);
+    p.setAttribute("role", "alert");
+    li.append(p);
+  }
+}
+
+// Which card holds the panel, or the list itself when that job is not on this page.
+function placeApply() {
+  const id = applySeen?.jobId;
+  const li = [...document.querySelectorAll("li.job")].find((x) => x.dataset.job === id);
+  const row = li?.querySelector(".row");
+  if (row) {
+    if (row.nextElementSibling !== applyBox) row.after(applyBox);
+  } else if (applyBox.nextElementSibling !== $("list")) $("list").before(applyBox);
+}
+
+const applyButton = (act, label, go, cls) => {
+  const b = el("button", cls || "small", label);
+  b.type = "button";
+  b.dataset.act = act;
+  let busy = false; // not `disabled`: that would drop keyboard focus out of the panel mid-click
+  b.addEventListener("click", async () => {
+    if (busy) return;
+    busy = true;
+    b.setAttribute("aria-busy", "true");
+    try {
+      await go();
+    } catch (e) {
+      applyBox.querySelector(".ap-err")?.remove();
+      const p = el("p", "problems ap-err", e.message);
+      p.setAttribute("role", "alert");
+      applyBox.append(p);
+    }
+    busy = false;
+    b.removeAttribute("aria-busy");
+  });
+  return b;
+};
+const applyPost = async (path, body) => {
+  const s = await api(path, { method: "POST", ...(body ? { body: JSON.stringify(body) } : {}) });
+  await status(); // draw what the helper now says
+  return s;
+};
+
+// Reaching review is not evidence anything was submitted: only the person's own answer marks the job.
+async function markApplied(jobId) {
+  const li = [...document.querySelectorAll("li.job")].find((x) => x.dataset.job === jobId);
+  const sel = li?.querySelector(".track select");
+  if (sel) {
+    // The card's own save does the one PUT (and so the follow-up date it keeps): badge, counts, leaving this tab.
+    sel.value = "applied";
+    sel.dispatchEvent(new Event("change"));
+    // The save is async and reports its own failure nowhere; wait for the tracker to say so before releasing.
+    for (let i = 0; i < 25; i++) {
+      await new Promise((r) => setTimeout(r, 200));
+      const t = await api("/api/tracker");
+      if (t.entries?.[jobId]?.status === "applied") break;
+      if (i === 24) throw new Error("The job was not marked as applied. Try again.");
+    }
+  } else {
+    await api(`/api/tracker/${encodeURIComponent(jobId)}`, {
+      method: "PUT",
+      body: JSON.stringify({ status: "applied" }),
+    });
+    loadCounts();
+    loadDue();
+  }
+  applyMarked = jobId;
+  await applyPost("/api/apply/continue");
+}
+
+// Chrome could not be driven over its private pipe, so it was started with a debugging port instead. That port has
+// no password and stays open for as long as the window does.
+const portNote = () =>
+  el("p", "ap-note", "Chrome was opened in a mode that keeps a local debugging connection open. Anything on this computer could use it while the window is open, so close the B3spoken Chrome window as soon as you have submitted.");
+
+function applyList(title, cls, items, row) {
+  if (!items?.length) return null;
+  const box = el("div", cls);
+  box.append(el("h3", "ap-h", `${title} (${items.length})`));
+  const ul = el("ul", "ap-list");
+  for (const it of items) ul.append(row(it));
+  box.append(ul);
+  return box;
+}
+
+function drawApply(focus) {
+  const a = applySeen;
+  const live = a && a.state !== "idle" && a.jobId;
+  if (!live) {
+    applyBox.remove();
+    applySig = "";
+    return;
+  }
+  const sig = JSON.stringify([a.jobId, a.state, a.step, a.reason, a.transport, a.blocked, a.filled, a.flagged, applyMarked, applyNotYet]);
+  placeApply();
+  if (sig === applySig) return;
+  applySig = sig;
+  const had = applyBox.contains(document.activeElement) ? document.activeElement.dataset?.act || "title" : "";
+  const title = el("h3", "ap-title", APPLY_TITLE[a.state] || "Application");
+  title.tabIndex = -1;
+  title.dataset.act = "title";
+  const kids = [title];
+  if (a.step && !["review", "done", "failed", "cancelled", "blocked"].includes(a.state)) {
+    const step = el("p", "ap-step", `${a.step[0].toUpperCase()}${a.step.slice(1)}…`);
+    step.setAttribute("role", "status");
+    kids.push(step);
+  }
+  const actions = el("div", "ap-actions");
+  const stop = () => applyButton("cancel", "Cancel", () => applyPost("/api/apply/cancel"));
+  if (a.state === "blocked") {
+    const p = el("p", "problems", a.blocked?.prompt || "Look at the Chrome window, then press Continue.");
+    p.setAttribute("role", "status");
+    kids.push(p);
+    if (a.transport === "port") kids.push(portNote());
+    actions.append(applyButton("continue", "Continue", () => applyPost("/api/apply/continue"), "small primary"), stop());
+  } else if (a.state === "review") {
+    kids.push(
+      el(
+        "p",
+        "ap-note",
+        `The form is open in your Chrome window. B3spoken filled ${a.filled?.length || 0} ${a.filled?.length === 1 ? "box" : "boxes"} and left ${a.flagged?.length || 0} for you. It has not sent anything, and it can't. Check each box below against the form. B3spoken does not change a box once it is filled, so if one is wrong, correct it in the form in Chrome, then press Submit there yourself.`,
+      ),
+      // The attached files are listed by name only. They were written from your resume, and the only thing
+      // checked on them is a project you built with someone else being claimed as yours alone.
+      el("p", "ap-note", "The resume and cover letter that went on are in the list by file name only. Open them and read them too: apart from a project you built with someone else, B3spoken has not checked what they say against this form."),
+      // Per-box provenance and highlighting names the AI introduced are deferred; for now the source badge and the
+      // character count are what the list shows.
+      el("p", "ap-note", "When you are finished with it, close the B3spoken Chrome window. The next application cannot open until you do."),
+    );
+    if (a.transport === "port") kids.push(portNote());
+    const ask = el("p", "ap-ask", "Did you submit it?");
+    kids.push(ask);
+    actions.append(
+      applyButton("yes", "Yes, I submitted it", () => markApplied(a.jobId), "small primary"),
+      applyButton("notyet", "Not yet", async () => {
+        applyNotYet = a.jobId;
+        applySig = "";
+        drawApply(false);
+      }),
+      applyButton("close", "I'm not submitting this one", () => applyPost("/api/apply/continue")),
+    );
+    if (applyNotYet === a.jobId)
+      kids.push(el("p", "ap-note", "Nothing is marked. The form stays in Chrome. Come back and answer once you've submitted it."));
+  } else if (a.state === "done") {
+    kids.push(
+      el("p", "ap-note", applyMarked === a.jobId ? "Marked as applied." : "Nothing was marked as applied."),
+      el("p", "ap-note", "Close the B3spoken Chrome window if it is still open. The next application cannot open until you do."),
+    );
+    if (a.transport === "port") kids.push(portNote());
+    actions.append(applyButton("close", "Close", () => applyPost("/api/apply/cancel")));
+  } else if (a.state === "failed" || a.state === "cancelled") {
+    const p = el("p", a.state === "failed" ? "trap" : "ap-note", a.reason || "The session stopped.");
+    p.setAttribute("role", "status");
+    kids.push(p);
+    actions.append(applyButton("close", "Close", () => applyPost("/api/apply/cancel")));
+  } else actions.append(stop());
+  const filled = applyList("Filled in", "ap-filled", a.filled, (f) => {
+    const li = el("li");
+    const head = el("div", "ap-q");
+    head.append(
+      el("span", null, f.question || "Untitled box"),
+      el("span", `badge ap-src ${f.source}`, APPLY_SOURCE[f.source] || "From your answers"),
+    );
+    li.append(head, el("div", "ap-text", f.text));
+    // The box's own limit, so a long answer is seen to fit before it is submitted.
+    if (f.maxlength) {
+      const n = [...String(f.text)].length;
+      li.append(el("div", n > f.maxlength ? "ap-why problems" : "ap-why", `${n} of ${f.maxlength} characters`));
+    }
+    return li;
+  });
+  const flagged = applyList("Left for you", "ap-flagged", a.flagged, (f) => {
+    const li = el("li");
+    li.append(el("div", "ap-q", f.label || "A box"), el("div", "ap-why", f.why));
+    return li;
+  });
+  if (a.state !== "idle" && !a.filled?.length && !a.flagged?.length && ["review", "done"].includes(a.state))
+    kids.push(el("p", "ap-note", "No boxes were filled and none were flagged."));
+  applyBox.replaceChildren(...kids, actions, ...[filled, flagged].filter(Boolean));
+  if (focus || had) (applyBox.querySelector(`[data-act="${had && had !== "title" ? had : "title"}"]`) || title).focus();
+}
+
+// The helper is polled quickly while a session is live, and left to the slow loop otherwise.
+function watchApply() {
+  clearTimeout(applyTimer);
+  if (applySeen && !applyEnded(applySeen)) applyTimer = setTimeout(() => status().catch(() => watchApply()), 1500);
 }
 
 // Downloads a PDF through the helper (the token can't go on a plain link), then saves it with its own name.
@@ -1126,7 +1377,23 @@ async function status() {
       `B3spoken ${s.update.version} is available (you have ${s.version}). Your setup, tracker and documents are kept.`;
   }
   showProblems(s.problems);
+  noteApply(s.apply);
   return s;
+}
+// Redraws the panel when the session moved on. Focus follows a change of kind (a pause, the review, an end) so a
+// keyboard or screen-reader user is told, but never when they are somewhere else on the page.
+function noteApply(a) {
+  const before = applySeen?.state;
+  applySeen = a && a.state !== "idle" ? a : null;
+  const away = !!document.activeElement && document.activeElement !== document.body && !applyBox.contains(document.activeElement) && document.activeElement !== applyOpener;
+  const moved = !!applySeen && before !== applySeen.state && ["blocked", "review", "failed"].includes(applySeen.state);
+  if (!applySeen) {
+    const had = applyBox.contains(document.activeElement);
+    applyBox.remove();
+    applySig = "";
+    if (had) (applyOpener?.isConnected ? applyOpener : $("count")).focus();
+  } else drawApply(moved && !away);
+  watchApply();
 }
 
 // Problems from the last refresh. A Job Bank problem gets a button that checks Job Bank from this computer.

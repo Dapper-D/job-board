@@ -1,0 +1,40 @@
+// The apply panel and the setup page are plain browser scripts, so their wording is pinned here as source text: it
+// is the part of the feature a person reads before they press Submit. (The dev-only scripts/apply-ui-check.mjs
+// drives them in a real browser.)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const appJs = read('src/helper/public/app.js');
+
+test('the review panel tells the person to close the Chrome window, and does not send edits to the employer box', () => {
+  assert.match(appJs, /close the B3spoken Chrome window/i);
+  assert.doesNotMatch(appJs, /fix anything in Chrome/i);
+  assert.match(appJs, /by file name only/);
+});
+
+test('the panel shows each box\'s character count against its own limit, and the debugging-port warning', () => {
+  assert.match(appJs, /of \$\{f\.maxlength\} characters/);
+  assert.match(appJs, /a\.transport === "port"/);
+  assert.match(appJs, /debugging connection open/);
+});
+
+test('with no Chrome the card keeps its plain link and says why', () => {
+  assert.match(appJs, /j\.applyNeedsChrome/);
+  assert.match(appJs, /once Google Chrome is installed/);
+});
+
+test('the Chrome profile is explained in SECURITY.md and on the setup page', () => {
+  for (const [name, text] of [['SECURITY.md', readFileSync(new URL('../../SECURITY.md', import.meta.url), 'utf8')], ['setup.html', read('src/helper/public/setup.html')]]) {
+    assert.match(text, /chrome-profile/, name);
+    assert.match(text, /personal email/i, name);
+  }
+});
+
+test('every answer key has an input on the setup page, or is filled from the pay and start-date answers above it', () => {
+  const html = read('src/helper/public/setup.html');
+  const keys = ['firstName', 'lastName', 'email', 'phone', 'addressLine', 'city', 'province', 'postalCode', 'country', 'linkedin', 'github', 'portfolio', 'noticePeriod', 'earliestStart', 'heardAbout', 'willRelocate'];
+  for (const k of keys) assert.match(html, new RegExp(`id="ac-${k}"`), k);
+  assert.match(read('src/helper/public/setup.js'), /"noticePeriod", "earliestStart", "heardAbout", "willRelocate"/);
+});

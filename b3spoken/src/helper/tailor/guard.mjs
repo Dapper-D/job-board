@@ -14,7 +14,7 @@ const PATTERNS = [
 
 // Trap text is written to slip past a plain match: it wraps across lines, hides zero-width characters inside
 // "AI", or uses fullwidth letters. Fold all of that away before looking.
-const fold = (t) =>
+export const fold = (t) =>
   String(t || '')
     .normalize('NFKC')
     .replace(/[\u200b-\u200d\u2060\ufeff\u00ad]/g, '')

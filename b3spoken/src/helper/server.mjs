@@ -9,6 +9,16 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { queryJobs, PROVINCES, VIEWS, viewCounts, DEFAULT_AGE_DAYS } from './jobs.mjs';
 
 import { readAsset } from './assets.mjs';
+import { drivable } from './apply/adapters/index.mjs';
+
+// Whether Apply can drive this job's form: the same test startApply makes, so the board never offers a button
+// the helper would answer with a 422.
+// Also false when Chrome is not on this computer: the click would be taken over and nothing would open, so the
+// card keeps its plain link and says why (`applyNeedsChrome`).
+const applyFlags = (j, chrome) => {
+  const ok = !!drivable(j);
+  return { canApply: ok && chrome, ...(ok && !chrome ? { applyNeedsChrome: true } : {}) };
+};
 const page = f => readAsset(`src/helper/public/${f}`);
 const STATIC = { '/app.js': 'text/javascript; charset=utf-8', '/roles.js': 'text/javascript; charset=utf-8', '/app.css': 'text/css; charset=utf-8', '/setup.js': 'text/javascript; charset=utf-8' };
 const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/setup': 'setup.html' };
@@ -22,6 +32,15 @@ async function readBody(req, max = 1e6) {
   const text = Buffer.concat(chunks).toString('utf8');
   try { return text ? JSON.parse(text) : {}; } catch { throw Object.assign(new Error('bad JSON'), { status: 400 }); }
 }
+
+// Errors from the apply session and the browser can carry a typed value in their message, so the message is never
+// logged: only the kind of error and where it happened.
+const logError = e => {
+  const head = `${e?.name || 'Error'}: ${e?.message}`, stack = String(e?.stack || '');
+  const frames = stack.startsWith(head) ? stack.slice(head.length).split('\n').slice(1, 7).join('\n') : ''; // positional: whatever the message holds is never kept
+  const tag = ['code', 'syscall', 'errno'].map(k => (/^[A-Za-z0-9_-]{1,40}$/.test(String(e?.[k] ?? '')) ? ` ${k}=${e[k]}` : '')).join('');
+  console.error(`helper error: ${e?.name || 'Error'}${tag}\n${frames}`);
+};
 
 // app: { status(), jobs(), job(id), settings(), saveSettings(s), refresh() }
 export function createServer(app, { token = randomBytes(24).toString('base64url') } = {}) {
@@ -53,8 +72,9 @@ export function createServer(app, { token = randomBytes(24).toString('base64url'
       if (route === 'GET /api/jobs') {
         const p = Object.fromEntries(url.searchParams);
         const province = PROVINCES.includes(p.province) ? p.province : '';
+        const chrome = app.chromeFound?.() !== false;
         const page = queryJobs(app.jobs(), { q: String(p.q || '').slice(0, 200), province, remote: p.remote, source: p.source, maxAgeDays: Number(p.maxAgeDays) || DEFAULT_AGE_DAYS, offset: Math.max(0, Number(p.offset) || 0), limit: Math.max(1, Number(p.limit) || 50), sort: p.sort === 'date' ? 'date' : 'score', view: VIEWS.includes(p.view) ? p.view : '', minLabel: ['Good', 'Strong'].includes(p.minLabel) ? p.minLabel : '' });
-        return send(res, 200, { ...page, jobs: page.jobs.map(j => { const r = app.reviewOf?.(j.id); return r ? { ...j, review: r } : j; }), counts: viewCounts(app.jobs()) }); // AI traps are found when jobs are scored (see main.mjs)
+        return send(res, 200, { ...page, jobs: page.jobs.map(j => { const r = app.reviewOf?.(j.id); return { ...j, ...applyFlags(j, chrome), ...(r ? { review: r } : {}) }; }), counts: viewCounts(app.jobs()) }); // AI traps are found when jobs are scored (see main.mjs)
       }
       const conM = url.pathname.match(/^\/api\/jobs\/(.+)\/contacts$/);
       if (conM && req.method === 'POST') return send(res, 200, await app.contacts(decodeURIComponent(conM[1]), { refresh: (await readBody(req)).refresh === true }));
@@ -82,6 +102,20 @@ export function createServer(app, { token = randomBytes(24).toString('base64url'
       if (route === 'PUT /api/autostart') return send(res, 200, app.autostart((await readBody(req)).on));
       if (route === 'GET /api/health') return send(res, 200, await app.healthCheck());
       if (route === 'POST /api/jobbank/check') return send(res, 200, await app.checkJobBank());
+      // Apply assistant. Four routes and no more: nothing here submits an application.
+      const applyM = url.pathname.match(/^\/api\/jobs\/([^/]+)\/apply$/);
+      if (applyM && req.method === 'POST') return send(res, 202, app.startApply(decodeURIComponent(applyM[1])));
+      if (route === 'POST /api/apply/continue') return send(res, 200, await app.applyContinue());
+      if (route === 'POST /api/apply/answer') { const b = await readBody(req); return send(res, 200, app.applyAnswer(String(b.key ?? ''), b.value)); }
+      if (route === 'POST /api/apply/cancel') return send(res, 200, await app.applyCancel());
+      // Setup panel for the apply assistant: stored answers, the answer bank, and projects built with someone else.
+      if (route === 'GET /api/answers') return send(res, 200, app.contactAnswers());
+      if (route === 'PUT /api/answers') return send(res, 200, app.saveContactAnswers(await readBody(req)));
+      if (route === 'POST /api/bank/seed') return send(res, 200, app.seedLetters(await readBody(req, 40e6)));
+      if (route === 'GET /api/bank/review') return send(res, 200, app.bankReview());
+      if (route === 'POST /api/bank/approve') return send(res, 200, app.approveBank(await readBody(req)));
+      if (route === 'GET /api/shared') return send(res, 200, app.sharedProjects());
+      if (route === 'PUT /api/shared') return send(res, 200, app.saveSharedProjects(await readBody(req)));
       if (route === 'POST /api/refresh') { const r = app.refresh(); r.catch?.(() => {}); return send(res, 202, { started: true }); }
       // Import from the old Job Hunt Kit
       if (route === 'GET /api/kit/find') return send(res, 200, { found: app.findKits() });
@@ -98,7 +132,7 @@ export function createServer(app, { token = randomBytes(24).toString('base64url'
       // Board: tracker, pasted links, documents already made.
       if (route === 'GET /api/tracker') return send(res, 200, { entries: app.tracker(), due: app.dueCount(), documents: app.documentIndex() });
       if (req.method === 'PUT' && url.pathname.startsWith('/api/tracker/')) return send(res, 200, app.track(decodeURIComponent(url.pathname.slice('/api/tracker/'.length)), await readBody(req)));
-      if (route === 'POST /api/paste') return send(res, 200, await app.paste(String((await readBody(req)).url || '').slice(0, 2000)));
+      if (route === 'POST /api/paste') { const r = await app.paste(String((await readBody(req)).url || '').slice(0, 2000)); return send(res, 200, r?.job ? { ...r, job: { ...r.job, ...applyFlags(r.job, app.chromeFound?.() !== false) } } : r); }
       // Onboarding: resume, library, roles and answers.
       if (route === 'POST /api/resume') return send(res, 200, app.uploadResume(await readBody(req, 15e6)));
       if (route === 'POST /api/resume/ai') { const b = await readBody(req, 4e6); return send(res, 200, await app.resumeWithAi(b.provider, b.answers)); }
@@ -114,7 +148,7 @@ export function createServer(app, { token = randomBytes(24).toString('base64url'
       return send(res, 404, { error: 'not found' });
     } catch (e) {
       send(res, e.status || 500, { error: e.status ? e.message : 'something went wrong in the helper' });
-      if (!e.status) console.error(e);
+      if (!e.status) logError(e);
     }
   });
   return {

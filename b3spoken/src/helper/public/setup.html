@@ -64,6 +64,45 @@
     </div>
     <label>Skills you don't have (so the cover letter is honest about them)<input id="missingSkills" type="text" placeholder="Kubernetes, Java"></label>
     <label>Industries to avoid<input id="avoidIndustries" type="text" placeholder="Gambling, Tobacco"></label>
+    <div id="applyPanel" class="kit">
+      <h2>Applying from B3spoken</h2>
+      <p class="note small">Used to fill application forms in your own Chrome. B3spoken stops before Submit; you press it. Stored on this computer only.</p>
+      <p class="note small">Apply opens Chrome with a profile of its own, kept in B3spoken&rsquo;s data folder (<code>chrome-profile</code>). It collects employer sign-ins the way any browser does: sign in to each employer once there, and never use it for personal email. Close that Chrome window when you finish an application, or the next one cannot open.</p>
+      <div class="grid">
+        <label>First name<input id="ac-firstName" type="text" autocomplete="given-name"></label>
+        <label>Last name<input id="ac-lastName" type="text" autocomplete="family-name"></label>
+        <label>Email<input id="ac-email" type="text" autocomplete="email"></label>
+        <label>Phone<input id="ac-phone" type="text" autocomplete="tel"></label>
+        <label>Street address<input id="ac-addressLine" type="text" autocomplete="street-address"></label>
+        <label>City<input id="ac-city" type="text" autocomplete="address-level2"></label>
+        <label>Province or state<input id="ac-province" type="text" autocomplete="address-level1"></label>
+        <label>Postal code<input id="ac-postalCode" type="text" autocomplete="postal-code"></label>
+        <label>Country<input id="ac-country" type="text" autocomplete="country-name"></label>
+        <label>LinkedIn link<input id="ac-linkedin" type="text"></label>
+        <label>GitHub link<input id="ac-github" type="text"></label>
+        <label>Portfolio link<input id="ac-portfolio" type="text"></label>
+        <label>Notice period<input id="ac-noticePeriod" type="text" placeholder="e.g. 2 weeks"></label>
+        <label>Earliest start date<input id="ac-earliestStart" type="text" placeholder="e.g. Immediately, or a date"></label>
+        <label>How you usually hear about jobs<input id="ac-heardAbout" type="text" placeholder="e.g. Company careers page"></label>
+        <label>Willing to relocate?<input id="ac-willRelocate" type="text" placeholder="e.g. Yes, within Canada"></label>
+      </div>
+      <p class="note small">The lowest pay and the pay you are aiming for are taken from your answers above (as a yearly figure), and the start date there is used when this one is blank. Questions about work authorization, a criminal record and the like are never filled for you.</p>
+      <div class="row"><button id="contactSave" type="button" class="small primary" disabled>Save these</button><span id="contactMsg" class="note small"></span></div>
+
+      <h3>Projects you built with someone else</h3>
+      <div id="sharedNudge" class="problems" hidden>You have not said which of your projects you built with someone else. Until you do, B3spoken cannot tell, and it may write &ldquo;I built&rdquo; about work you did together. Tick them below, then save.</div>
+      <p class="note small">Tick every project you did not build alone. B3spoken looks for the project&rsquo;s name in what it is about to type, and leaves the box blank if the text says you built it by yourself. It goes by the name only, so a paraphrase can slip past: read what it fills before you submit.</p>
+      <div id="sharedWarn" class="problems" hidden></div>
+      <div id="sharedList"></div>
+      <label class="small"><input id="sharedNone" type="checkbox"> None of these were built with anyone else (this turns the check off)</label>
+      <div class="row"><button id="sharedSave" type="button" class="small primary" disabled>Save these</button><span id="sharedMsg" class="note small"></span></div>
+
+      <h3>Use my old cover letters to start the answer bank</h3>
+      <p class="note small">Pick the cover letters you already wrote (Word, PDF or text). B3spoken pulls out the paragraphs that answer questions like &ldquo;Why do you want to work here?&rdquo; and shows them here. Nothing is used on a form until you approve it, and an old answer that names another company is refused on that company&rsquo;s form.</p>
+      <div class="row"><input id="letterFiles" type="file" multiple accept=".pdf,.docx,.txt" aria-label="Old cover letters"><button id="letterGo" type="button" class="small primary" disabled>Read them</button></div>
+      <p id="letterMsg" class="note small"></p>
+      <div id="bankReview"></div>
+    </div>
     <div class="nav"><button data-go="resume" type="button">Back</button><button id="questionsNext" type="button" class="primary">Next</button></div>
   </section>
 

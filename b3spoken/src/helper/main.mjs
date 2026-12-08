@@ -20,6 +20,14 @@ import {
   AI_PROVIDERS,
 } from "./ai.mjs";
 import { createServer } from "./server.mjs";
+import { createSession } from "./apply/session.mjs";
+import { drivable } from "./apply/adapters/index.mjs";
+import { answerFor } from "./apply/draft.mjs";
+import { startChrome, findChrome } from "./apply/chrome.mjs";
+import { writeAnswer, clearAnswer, readAnswers } from "./apply/answers.mjs";
+import { seedFromLetters, lettersFromFiles, reviewList, approveAnswer } from "./apply/seed.mjs";
+import { markShared, projectList, withShared, sharedStatus } from "./apply/shared.mjs";
+import { soleClaim } from "./apply/bank.mjs";
 import { extractText } from "./resume/extract.mjs";
 import { unsupported } from "./tailor/pdf.mjs";
 import {
@@ -30,7 +38,7 @@ import {
 import { readResume, rulesWarnings } from "./resume/aireader.mjs";
 import { chromePlan } from "./resume/chromeread.mjs";
 import { suggestRoles, checkTarget } from "./roles.mjs";
-import { cleanProfile, searchRoles } from "./profile.mjs";
+import { cleanProfile, searchRoles, yearly } from "./profile.mjs";
 import { ask } from "./ai.mjs";
 import {
   readFileSync,
@@ -286,6 +294,7 @@ export function createApp(
 
   async function prepareAll() {
     if (offline && !deps.allowOfflinePrep) return;
+    if (applyLive()) return; // the person's application has the machine; status() starts this again afterwards
     if (preparing?.running) {
       prepAgain = true; // new jobs or a new resume while it runs: go round once more when it's done
       return;
@@ -513,7 +522,7 @@ export function createApp(
   async function makeDocuments(id, { useAi = true, stamp = "" } = {}) {
     const job = byId.get(id);
     if (!job) throw err(404, "no such job");
-    const lib = ob.library(),
+    const lib = withShared(dir, ob.library()), // the person's "built with someone else" ticks reach the letter's wording
       prof = ob.profile();
     if (!lib?.entries) throw err(409, "finish setup first: upload your resume");
     requireResumeContent(lib);
@@ -632,6 +641,172 @@ export function createApp(
       bytes: readFileSync(join(made.folder, made.files[kind])),
     };
   }
+
+  // Apply assistant: at most one session, and this is the only thing that makes it so. It fills a form in the
+  // person's own Chrome and stops before Submit; there is no submit here. Nothing in this block logs: an answer,
+  // a draft, a question or a `why` can ride in a session's state or in an error from the browser.
+  let session = null,
+    starting = null, // the session's start(): it settles only once any browser it was waiting on is dealt with
+    closing = null; // one shared promise while a cancel is still disposing of the browser: that session still counts
+  const ENDED_APPLY = new Set(["done", "failed", "cancelled"]);
+  const applyLive = () => !!closing || (!!session && !ENDED_APPLY.has(session.state().state));
+  // The tailored files for a job, or null when there are none for the CURRENT library (a moved stamp is "none",
+  // not an error, so the session makes them again).
+  function applyPaths(id) {
+    const made = readJson(join(dir, "documents", "index.json"), {})[id];
+    if (!made || made.stamp !== documentStamp() || !made.files?.resume) return null;
+    // The letter is read against the person's CURRENT ticks for projects built with someone else (they may have
+    // ticked after it was made, and an AI-written letter can say "I built" about a joint project). One that claims
+    // such a project alone is not attached: a sentence nobody asked for, in the person's name, is worse than none.
+    const claimed = made.files.letter ? soleClaim((made.letter || []).join("\n"), applyLibrary()) : null;
+    return {
+      resume: join(made.folder, made.files.resume),
+      letter: made.files.letter && !claimed ? join(made.folder, made.files.letter) : null,
+      ...(claimed
+        ? { caution: `Your cover letter says you alone built ${claimed}, which you built with someone else, so it was not attached. Fix that sentence, make the documents again, and attach it yourself.` }
+        : {}),
+    };
+  }
+  // The library as the apply flow sees it: the person's ticks for projects built with someone else are laid on,
+  // because checkDraft and the draft prompt only know a project is joint from `shared: true`.
+  const applyLibrary = () => withShared(dir, ob.library());
+  // The stored answers with the profile's own figures laid underneath: pay (a yearly figure, as the board shows
+  // everywhere else) and the earliest start date. A stored answer always wins; nothing is written back.
+  function applyAnswers() {
+    const stored = readAnswers(dir);
+    const p = ob.profile() || {};
+    const fields = { ...stored.fields };
+    const lay = (key, value) => { if (!fields[key] && value) fields[key] = { value: String(value), updatedAt: new Date(0).toISOString(), source: "profile" }; };
+    lay("payFloor", yearly(p.payFloor, p.payFloorUnit));
+    lay("payTarget", yearly(p.payGoal, p.payGoalUnit));
+    lay("earliestStart", p.startDate);
+    return { fields };
+  }
+  function startApply(id) {
+    const job = byId.get(id);
+    if (!job) throw err(404, "no such job");
+    if (state.refreshing)
+      throw err(409, "The job list is refreshing. Try again in a moment.");
+    // The board making its documents writes documents/index.json, and so does the session; one at a time.
+    if (preparing?.running)
+      throw err(409, "The board is still making your resumes and cover letters (documents). Try again in a moment.");
+    if (applyLive())
+      throw err(409, "An application is already in progress. Finish or cancel it first.");
+    const adapter = drivable(job);
+    if (!adapter)
+      throw err(422, "This job can't be filled in from here. Use the posting link and apply in your own browser.");
+    session = createSession({
+      dir,
+      job,
+      adapter,
+      answers: applyAnswers,
+      cdp: deps.cdp || (() => startChrome(dir)),
+      documents: {
+        paths: (j) => applyPaths(j.id),
+        make: async (j) => {
+          await makeDocuments(j.id, { useAi: false }); // never the AI: it would hold the browser back for minutes
+          return applyPaths(j.id);
+        },
+      },
+      draft: (question, { maxlength } = {}) =>
+        answerFor(question, {
+          dir,
+          library: applyLibrary(),
+          posting: job.description,
+          employer: job.company,
+          otherEmployers: Object.values(tracker()).map((e) => e?.company).filter(Boolean),
+          maxlength,
+          ask: (prompt) => (deps.ask || ask)(settings.ai, prompt),
+        }),
+    });
+    starting = session.start().catch(() => {}); // start() never rejects; this keeps it that way
+    return session.state();
+  }
+  async function applyContinue() {
+    if (!session) throw err(409, "There is no application in progress.");
+    return session.continue();
+  }
+  function applyAnswer(key, value) {
+    if (!session) throw err(409, "There is no application in progress.");
+    try {
+      return session.answer(key, value);
+    } catch (e) {
+      throw err(400, refusal(e));
+    }
+  }
+  // A store refusal names the key at most, never the value; anything else is replaced by a fixed sentence.
+  const refusal = (e) =>
+    /^answers: /.test(e?.message || "") ? String(e.message).slice(0, 200) : "That answer was not saved.";
+  async function applyCancel() {
+    if (!session) return { state: "idle", jobId: null };
+    const s = session;
+    // cancel() marks the session cancelled before it has finished closing Chrome, and returns at once while Chrome
+    // is still starting (start() closes it later). So the session is closed only when both have settled, and every
+    // cancel in the meantime waits on the same promise.
+    closing ??= Promise.all([s.cancel(), starting])
+      .catch(() => {})
+      .finally(() => {
+        closing = null;
+        if (session === s) session = null;
+      });
+    await closing;
+    return { state: "idle", jobId: null };
+  }
+  // Setup panel: the answers typed into every form, the answer bank seeded from old letters, and which projects
+  // were built with someone else. Nothing here logs; a refusal names a key at most, never a value or a letter.
+  // Every key in apply/keys.mjs has a writer: these twelve plus four here, and the pay figures and start date, which
+  // come from the profile questions above (applyAnswers), so they are stated once.
+  const PANEL_KEYS = ["firstName", "lastName", "email", "phone", "addressLine", "city", "province", "postalCode", "country", "linkedin", "github", "portfolio", "noticePeriod", "earliestStart", "heardAbout", "willRelocate"];
+  const fixedRefusal = (e) => {
+    throw err(400, /^(?:answers|seed|shared|bank): /.test(e?.message || "") ? String(e.message).slice(0, 200) : "That was not saved.");
+  };
+  const panel = {
+    contactAnswers: () => Object.fromEntries(PANEL_KEYS.map((k) => [k, readAnswers(dir).fields[k]?.value ?? ""])),
+    saveContactAnswers(body) {
+      try {
+        for (const k of PANEL_KEYS) {
+          if (!Object.hasOwn(body ?? {}, k)) continue;
+          const v = typeof body[k] === "string" ? body[k].trim() : "";
+          if (v) writeAnswer(dir, k, v, "setup");
+          else clearAnswer(dir, k);
+        }
+      } catch (e) {
+        fixedRefusal(e);
+      }
+      return panel.contactAnswers();
+    },
+    seedLetters(body) {
+      try {
+        const letters = lettersFromFiles(Array.isArray(body?.files) ? body.files : []);
+        return { ...seedFromLetters(dir, letters), read: letters.length, review: reviewList(dir) };
+      } catch (e) {
+        fixedRefusal(e);
+      }
+    },
+    bankReview: () => ({ review: reviewList(dir) }),
+    approveBank(body) {
+      try {
+        approveAnswer(dir, String(body?.key ?? ""), body?.text === undefined ? undefined : body.text, body?.employer === undefined ? undefined : String(body.employer));
+      } catch (e) {
+        fixedRefusal(e);
+      }
+      return { review: reviewList(dir) };
+    },
+    sharedProjects: () => ({ projects: projectList(dir, ob.library()), ...sharedStatus(dir) }),
+    saveSharedProjects(body) {
+      try {
+        // An empty list replaces every tick, which turns the joint-project check off: it must be asked for.
+        if (Array.isArray(body?.shared) && !body.shared.length && body.none !== true) throw new Error("shared: saving no projects at all needs to be confirmed");
+        markShared(dir, body?.shared);
+      } catch (e) {
+        fixedRefusal(e);
+      }
+      return panel.sharedProjects();
+    },
+  };
+  // Whether there is a Chrome to drive. A test or caller that supplies its own browser start counts as having one.
+  const chromeFound = () => (deps.cdp ? true : !!(deps.findChrome || findChrome)());
+  const applyState = () => (session ? session.state() : { state: "idle", jobId: null });
 
   // Tracker
   const trackerFile = join(dir, "tracker.json");
@@ -1385,6 +1560,15 @@ export function createApp(
     refresh,
     makeDocuments,
     documentFile,
+    startApply,
+    chromeFound,
+    applyAnswers,
+    applyPaths,
+    applyContinue,
+    applyAnswer,
+    applyCancel,
+    applyLibrary,
+    ...panel,
     paste,
     prep,
     prepareAll,
@@ -1432,13 +1616,15 @@ export function createApp(
       readJson(join(dir, "documents", "index.json"), {})[id] || null,
     status: async () => {
       // A new resume or new answers: make the board's documents again (the board asks for status every few seconds).
-      if (pool && !state.refreshing && !preparing?.running && prepStamp && documentStamp() !== prepStamp)
+      if (pool && !state.refreshing && !preparing?.running && !applyLive() && prepStamp && documentStamp() !== prepStamp)
         prepareAll().catch((e) => log(`preparing documents stopped: ${e.message}`));
       return {
       version: VERSION,
       ...state,
       update: updateInfo,
       preparing,
+      apply: applyState(),
+      chrome: chromeFound(),
       settings,
       newIdeas: newIdeas().length,
       pool: pool

@@ -28,7 +28,10 @@ function show(step) {
     s.hidden = s.id !== `step-${step}`;
   for (const li of $("steps").children)
     li.classList.toggle("on", li.dataset.step === step);
-  if (step === "questions") startCareer(); // the AI reads the resume for role ideas while they answer
+  if (step === "questions") {
+    startCareer(); // the AI reads the resume for role ideas while they answer
+    drawApplyPanel().catch((e) => msg("contactMsg", e.message));
+  }
   if (step === "roles") drawRoles();
   window.scrollTo(0, 0);
 }
@@ -587,6 +590,157 @@ async function drawKit() {
     }
   };
 }
+
+// ---- Applying from B3spoken: contact fields, projects built with someone else, old cover letters ----
+const CONTACT = ["firstName", "lastName", "email", "phone", "addressLine", "city", "province", "postalCode", "country", "linkedin", "github", "portfolio", "noticePeriod", "earliestStart", "heardAbout", "willRelocate"];
+const say = (id, text) => { $(id).textContent = text || ""; };
+let sharedBox = [];
+
+// Save stays off until everything has loaded: a Save from a half-drawn panel would send blanks, and a blank
+// contact field clears the answer while an empty project list clears every joint-project tick.
+let panelReady = false;
+const panelButtons = (on) => {
+  for (const id of ["contactSave", "letterGo"]) $(id).disabled = !on;
+  $("sharedSave").disabled = !on || !sharedBox.length;
+};
+async function drawApplyPanel() {
+  panelReady = false;
+  panelButtons(false);
+  say("contactMsg", "Loading…");
+  let loaded;
+  try {
+    loaded = await Promise.all([api("/api/answers"), api("/api/shared"), api("/api/bank/review")]);
+  } catch (e) {
+    say("contactMsg", `Could not load this section (${e.message}). Nothing was changed; reload the page to try again.`);
+    return;
+  }
+  const [saved, sh, rv] = loaded;
+  for (const k of CONTACT) $(`ac-${k}`).value = saved[k] || "";
+  drawShared(sh.projects);
+  $("sharedNudge").hidden = sh.reviewed || sh.unreadable || !sh.projects.length;
+  $("sharedWarn").hidden = !sh.unreadable;
+  $("sharedWarn").textContent = sh.unreadable ? "The file that remembers which projects you built with someone else could not be read, so none are ticked. Tick them again and save." : "";
+  $("sharedNone").checked = false;
+  drawReview(rv.review);
+  say("contactMsg", "");
+  panelReady = true;
+  panelButtons(true);
+}
+
+function drawShared(projects) {
+  const box = $("sharedList");
+  box.textContent = "";
+  sharedBox = [];
+  if (!projects.length) {
+    box.append(el("p", "note small", "No projects were found on your resume yet. Upload it first, then come back here."));
+    return;
+  }
+  for (const p of projects) {
+    const label = el("label", "small");
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = p.shared;
+    label.append(cb, document.createTextNode(` ${p.name}`));
+    box.append(label);
+    sharedBox.push({ name: p.name, cb });
+  }
+}
+
+function drawReview(items) {
+  const box = $("bankReview");
+  box.textContent = "";
+  if (!items.length) return;
+  box.append(el("h4", null, `${items.length} answer${items.length === 1 ? "" : "s"} waiting for you`));
+  for (const it of items) {
+    const card = el("div", "problems");
+    card.append(el("strong", null, it.question));
+    if (it.employer) card.append(document.createTextNode(" "), el("span", "badge", `written for ${it.employer}`));
+    if (it.flagged)
+      card.append(el("p", "note small", it.employer
+        ? `This still names ${it.employer}. It is only used on ${it.employer}'s own form unless you take that name out.`
+        : "B3spoken could not tell which company this letter was for, so check it for company names. It is also checked again on every form."));
+    const who = document.createElement("input");
+    who.type = "text";
+    who.value = it.employer || "";
+    who.placeholder = "Company this was written for";
+    who.setAttribute("aria-label", `Company for: ${it.question}`);
+    const box2 = document.createElement("textarea");
+    box2.rows = 5;
+    box2.value = it.text;
+    box2.setAttribute("aria-label", it.question);
+    const ok = el("button", "small primary", "Use this answer");
+    ok.type = "button";
+    ok.addEventListener("click", async () => {
+      ok.disabled = true;
+      try {
+        const r = await api("/api/bank/approve", { method: "POST", body: JSON.stringify({ key: it.key, text: box2.value, employer: who.value }) });
+        say("letterMsg", "Saved. B3spoken will use it on forms that ask this question.");
+        drawReview(r.review);
+      } catch (e) {
+        say("letterMsg", e.message);
+        ok.disabled = false;
+      }
+    });
+    card.append(el("label", "small", "Company this was written for"), who, box2, ok);
+    box.append(card);
+  }
+}
+
+const readAsBase64 = (file) =>
+  new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result).slice(String(fr.result).indexOf(",") + 1));
+    fr.onerror = () => reject(new Error("Couldn't read that file."));
+    fr.readAsDataURL(file);
+  });
+
+$("contactSave").addEventListener("click", async () => {
+  if (!panelReady) return;
+  say("contactMsg", "");
+  try {
+    await api("/api/answers", { method: "PUT", body: JSON.stringify(Object.fromEntries(CONTACT.map((k) => [k, $(`ac-${k}`).value]))) });
+    say("contactMsg", "Saved.");
+  } catch (e) {
+    say("contactMsg", e.message);
+  }
+});
+$("sharedSave").addEventListener("click", async () => {
+  if (!panelReady) return;
+  say("sharedMsg", "");
+  const ticked = sharedBox.filter((x) => x.cb.checked).map((x) => x.name);
+  const none = $("sharedNone").checked;
+  if (!ticked.length && !none) return say("sharedMsg", "Tick the projects you built with someone else, or tick \u201cNone of these\u201d to say there are none.");
+  if (ticked.length && none) return say("sharedMsg", "You ticked projects and also \u201cNone of these\u201d. Choose one.");
+  try {
+    const r = await api("/api/shared", { method: "PUT", body: JSON.stringify({ shared: ticked, none }) });
+    $("sharedNudge").hidden = true;
+    $("sharedNone").checked = false;
+    drawShared(r.projects);
+    say("sharedMsg", "Saved.");
+  } catch (e) {
+    say("sharedMsg", e.message);
+  }
+});
+$("letterGo").addEventListener("click", async () => {
+  if (!panelReady) return;
+  const picked = [...$("letterFiles").files];
+  if (!picked.length) return say("letterMsg", "Pick your cover letters first.");
+  $("letterGo").disabled = true;
+  say("letterMsg", "Reading…");
+  try {
+    const files = [];
+    for (const f of picked) files.push({ filename: f.name, dataBase64: await readAsBase64(f) });
+    const r = await api("/api/bank/seed", { method: "POST", body: JSON.stringify({ files }) });
+    say("letterMsg", r.added
+      ? `Read ${r.read} letter${r.read === 1 ? "" : "s"} and found ${r.added} answer${r.added === 1 ? "" : "s"}. Read each one below and approve the ones that sound like you.`
+      : `Read ${r.read} letter${r.read === 1 ? "" : "s"}; nothing new to add.`);
+    drawReview(r.review);
+  } catch (e) {
+    say("letterMsg", e.message);
+  } finally {
+    $("letterGo").disabled = !panelReady;
+  }
+});
 
 (async () => {
   [settings, profile, lib] = await Promise.all([
