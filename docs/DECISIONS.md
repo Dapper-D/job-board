@@ -35,6 +35,12 @@ ledger of the run that declined them.
 - **The privacy check does not attempt to catch a sentence that reads badly about him,** only patterns. Both
   copies of `CLAUDE.md` say so, and say that judgement belongs to whoever is writing. *If wrong:* a future session
   trusts a green check and commits something embarrassing about him to a public file.
+- **The two CI checks detect; they do not gate.** `main` has no branch protection
+  (`gh api repos/Dapper-D/job-board/branches/main/protection` → 404), so no status check is required and a red
+  check blocks nothing — and PR #23, the incident that motivated `public-build-check.mjs`, was a merge. Because
+  this run also commits straight to main, the push-triggered check fires *after* the content is already public.
+  Turning on branch protection with both checks required is his to do and would close it. *If wrong:* a leak or a
+  private-build merge is noticed rather than prevented.
 - **The collaborator's first name was replaced with "a collaborator" in the copied records,** where it sat beside
   a sentence about authorship. The code uses no name. *If wrong:* the records read slightly more abstractly about
   which honest sentence the check refuses.
