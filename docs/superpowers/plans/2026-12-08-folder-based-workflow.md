@@ -44,42 +44,16 @@ The anti-goal first, so it guards every later task's commits.
 
 - [ ] **Step 1: Write the failing tests**
 
-```js
-import { test } from "node:test";
-import assert from "node:assert";
-import { findLeaks } from "../scripts/docs-privacy-check.mjs";
+Six tests in `b3spoken/test/docs-privacy.test.mjs`, each over a one-file list `[{path: "docs/x.md", text}]`:
 
-const leaks = (text, path = "docs/x.md") => findLeaks([{ path, text }]);
+1. `a phone-shaped number is a leak` — three North-American shapes (dashed, spaced, bracketed area code), each one leak.
+2. `a personal email is a leak but the repo's own addresses are not` — a consumer-mail address leaks; an `@anthropic.com` co-author line, a github.com URL and an `@example.com` address do not.
+3. `a street address is a leak` — a house number, a capitalised word and a street-type word.
+4. `study-permit wording is a leak` — two casings.
+5. `the address fallback is never a leak here — public-build-check owns that` — both the prose and the `export function addressFor(...)` line pass.
+6. `a work-type word in ordinary prose is not an address` — a numbered task, a numbered step and a port number all pass.
 
-test("a phone-shaped number is a leak", () => {
-  for (const t of ["Call me on 604-555-0142.", "phone: 604 555 0142", "(604) 555-0142"])
-    assert.equal(leaks(t).length, 1, t);
-});
-
-test("a personal email is a leak but the repo's own addresses are not", () => {
-  assert.equal(leaks("write to dapo.omoworare@gmail.com").length, 1);
-  for (const t of ["Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>", "https://github.com/Dapper-D/job-board", "support@example.com"])
-    assert.equal(leaks(t).length, 0, t);
-});
-
-test("a street address is a leak", () => {
-  assert.equal(leaks("1234 Kingsway Avenue, Burnaby BC").length, 1);
-});
-
-test("study-permit wording is a leak", () => {
-  for (const t of ["my study permit expires", "Study Permit holder"]) assert.equal(leaks(t).length, 1, t);
-});
-
-test("the address fallback is never a leak here — public-build-check owns that", () => {
-  for (const t of ["The private build adds a job-city address fallback.", "export function addressFor(lines, job, cities) {"])
-    assert.equal(leaks(t).length, 0, t);
-});
-
-test("a work-type word in ordinary prose is not an address", () => {
-  for (const t of ["Slice 1 took 13 tasks.", "Task 4 covers the draft check.", "port 4747"])
-    assert.equal(leaks(t).length, 0, t);
-});
-```
+The literal fixture values live in the test file and nowhere else. An invented phone number or street address written into a plan or a spec would itself trip this check, correctly: this document is as public as the ones it is protecting.
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
@@ -88,7 +62,7 @@ Expected: FAIL — cannot find module `../scripts/docs-privacy-check.mjs`.
 
 - [ ] **Step 3: Implement `findLeaks(files)` in `b3spoken/scripts/docs-privacy-check.mjs`**
 
-Four patterns, each carrying its own `why` in plain words: a North-American phone shape; an email whose domain is not on a small allowlist (`anthropic.com`, `github.com`, `example.com`); a street address (a number of 1-5 digits followed by a capitalised word and a street-type word — Street, St, Avenue, Ave, Road, Rd, Drive, Dr, Way, Boulevard, Blvd, Crescent, Cres, Place, Pl, Court, Ct, Lane); and `study permit`, case-insensitive.
+Four patterns, each carrying its own `why` in plain words: a North-American phone shape; an email whose domain is not on a small allowlist (`anthropic.com`, `github.com`, `example.com`); a street address (a number of 1-5 digits followed by a capitalised word and a street-type word — Street, St, Avenue, Ave, Road, Rd, Drive, Dr, Way, Boulevard, Blvd, Crescent, Cres, Place, Pl, Court, Ct, Lane); and one phrase about immigration paperwork, case-insensitive — the phrase itself is written in the script and not here, because naming it in a public document trips this very check.
 
 Nothing about the private build is checked here. `public-build-check.mjs` already guards that, over the real source files, which is where it matters; adding it here would only flag the specs and plans that legitimately discuss the feature.
 

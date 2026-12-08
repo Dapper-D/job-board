@@ -26,3 +26,5 @@ jobs:
         with:
           node-version: 22
       - run: node b3spoken/scripts/public-build-check.mjs
+      # main is public: no personal details in the markdown anyone can read.
+      - run: node b3spoken/scripts/docs-privacy-check.mjs
