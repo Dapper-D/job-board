@@ -36,6 +36,18 @@ Last checked: 2026-12-08.
    push and a history rewrite on a pushed branch, so it was left for him to decide.
 4. **Nothing on local `main` is pushed.** The commits from this run sit locally until he asks.
 
+## Branches
+
+Three, and all three are live: `main`, `private-job-city-address`, and `apply-assistant-slice-1`.
+
+Thirteen were deleted on 2026-12-08, every one fully merged into main with nothing on it main did not already
+have, checked individually before deletion with `git branch -d` (which refuses an unmerged branch): the
+`b3spoken` migration branch and `migrate/kit-to-b3spoken`, `prep/main-only`, `board-counts`, `docs-ready`,
+`fix/scan-dates-salary-northbeam`, `ci/earlier-job-pool-scan`, `fix-release-handoff`, `release-latest`,
+`release-mac-optional`, and the three sandbox branches. Two stale worktrees holding two of them were removed
+after confirming both were clean. **Local only** — nothing on the remote was touched, because deleting a remote
+branch is a push.
+
 ## Standing gaps
 
 - Most of the product predates any committed design or plan. Two reconstructed pages now cover it —
