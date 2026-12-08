@@ -36,7 +36,7 @@ test('seed: letters become entries marked source letter and not approved', () =>
   for (const e of entries) { assert.equal(e.source, 'letter'); assert.equal(e.approved, false); assert.ok(e.text.length > 40); }
   // greeting, thanks and sign-off are not answers
   assert.ok(!entries.some(e => /Sincerely|Thank you for your time|Dear /.test(e.text)));
-  assert.equal(statSync(bankFile(dir)).mode & 0o777, 0o600);
+  if (process.platform !== 'win32') assert.equal(statSync(bankFile(dir)).mode & 0o777, 0o600);
 });
 
 test('seed: a seeded entry is never used until the person approves it', () => {
@@ -131,7 +131,7 @@ test('shared: marked projects land on the library entries checkDraft reads', () 
   assert.equal(lib.entries[0].shared, true);
   assert.equal(lib.entries[1].shared, undefined);
   assert.equal(library.entries[0].shared, undefined, 'the stored library is not mutated');
-  assert.equal(statSync(join(dir, 'shared-projects.json')).mode & 0o777, 0o600);
+  if (process.platform !== 'win32') assert.equal(statSync(join(dir, 'shared-projects.json')).mode & 0o777, 0o600);
   const claim = 'I built Under50 on my own and it tracks spending.';
   assert.equal(checkDraft(claim, { library, employer: 'Acme' }).ok, true, 'control: inert without the flag');
   const v = checkDraft(claim, { library: lib, employer: 'Acme' });

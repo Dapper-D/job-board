@@ -55,7 +55,8 @@ test('bank: save, look up by either spelling, count uses, file is 0600', () => {
   got = lookup(dir, 'Why do you want to work here?');
   assert.equal(got.uses, 2);
   assert.equal(got.lastSentTo, 'Globex');
-  assert.equal(statSync(join(dir, 'answers-bank.json')).mode & 0o777, 0o600);
+  // Windows has no POSIX mode bits and reports 0666; the file is protected by the user profile's ACL there.
+  if (process.platform !== 'win32') assert.equal(statSync(join(dir, 'answers-bank.json')).mode & 0o777, 0o600);
   assert.deepEqual(Object.keys(readBank(dir)), ['answers']);
 });
 
