@@ -16,3 +16,9 @@ dist/
 
 # B3spoken build output
 b3spoken/dist/
+
+# Plan workspaces: scratch for a run in progress (ledger, briefs, review packages).
+# The text records worth keeping are copied into docs/work/records/ when the plan finishes.
+.superpowers/
+# Review diffs are reconstructible with `git diff`; the reports and the ledger are what is kept.
+*.diff

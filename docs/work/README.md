@@ -1,0 +1,22 @@
+# The work
+
+One page per piece of work: what it is, where it stands, and links to its design, plan and record. Newest first.
+
+For what is live right now, see [`../STATE.md`](../STATE.md). For decisions already made, see
+[`../DECISIONS.md`](../DECISIONS.md) — read it before re-deciding something.
+
+| Started | What | Status |
+|---|---|---|
+| 2026-12-08 | [Folder-based working record](2026-12-08-folder-based-workflow.md) | in progress |
+| 2026-11-26 | [Apply assistant, slice 1](2026-11-26-apply-assistant.md) | built and reviewed; pushed, not merged; needs one real Windows run |
+
+## What belongs here
+
+A page per piece of work, named `YYYY-MM-DD-<topic>.md` for the day it started. It says what the thing is in a
+few sentences, where it stands, what is known to be unverified, and links to the spec, the plan and the record.
+
+The record under `records/<same name>/` is the working paper trail — the ledger of rulings, task briefs,
+implementation reports, review reports. It is copied there when a plan finishes, because until then it lives in a
+git-ignored scratch directory that a cleanup would delete. Review diffs are not kept: `git diff` reconstructs them.
+
+Nothing personal goes in any of this. Every branch of this repository is public.
