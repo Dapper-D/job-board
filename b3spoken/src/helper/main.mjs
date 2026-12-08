@@ -762,7 +762,9 @@ export function createApp(
   // were built with someone else. Nothing here logs; a refusal names a key at most, never a value or a letter.
   // Every key in apply/keys.mjs has a writer: these twelve plus four here, and the pay figures and start date, which
   // come from the profile questions above (applyAnswers), so they are stated once.
-  const PANEL_KEYS = ["firstName", "lastName", "email", "phone", "addressLine", "city", "province", "postalCode", "country", "linkedin", "github", "portfolio", "noticePeriod", "earliestStart", "heardAbout", "willRelocate"];
+  // The keys saveContactAnswers will write. The last seven are not on the setup page: the questions box asks
+  // for one the first time a posting does, and saves it here so later pastes answer it themselves.
+  const PANEL_KEYS = ["firstName", "lastName", "email", "phone", "addressLine", "city", "province", "postalCode", "country", "linkedin", "github", "portfolio", "noticePeriod", "earliestStart", "heardAbout", "willRelocate", "workedHereBefore", "relativesHere", "driversLicence", "willTravel", "onsiteDays", "commute", "accommodations"];
   const fixedRefusal = (e) => {
     throw err(400, /^(?:answers|seed|shared|bank): /.test(e?.message || "") ? String(e.message).slice(0, 200) : "That was not saved.");
   };

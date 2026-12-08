@@ -3,6 +3,9 @@
 export const KEYS = Object.freeze([
   'firstName', 'lastName', 'email', 'phone', 'addressLine', 'city', 'province', 'postalCode', 'country',
   'linkedin', 'github', 'portfolio', 'noticePeriod', 'earliestStart', 'payFloor', 'payTarget', 'heardAbout', 'willRelocate',
+  // Seven questions forms ask constantly that had nowhere to store an answer, so they could never be filled
+  // however good the matching got. Measured on the real classifier before they were added.
+  'workedHereBefore', 'relativesHere', 'driversLicence', 'willTravel', 'onsiteDays', 'commute', 'accommodations',
 ]);
 
 // Keys a form may ASK for but that are never stored: storing a full name beside its parts is how the two drift.

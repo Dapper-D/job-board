@@ -47,6 +47,14 @@ const RULES = [
   ['payTarget', /^(?:desired salary|expected salary|salary expectations?|desired compensation|expected compensation|target salary|salary expectation|desired pay|expected pay)$/, /salary|compensation/],
   ['heardAbout', /^(?:how did you hear about (?:us|this (?:role|job|position|opportunity)|this company)|how did you hear about \w+(?: \w+)?|how did you find out about us|where did you hear about (?:us|this (?:role|job|position)))$|^referral source$/, /hear about|find out about/],
   ['willRelocate', /^(?:are you )?(?:willing|open) to (?:relocate|relocation)$|^will you relocate$|^relocation$/, /relocat/],
+  ['workedHereBefore', /^(?:have you (?:ever )?(?:previously |before )?worked (?:for|at|with) (?:us|this company|here)|previous employment with (?:us|this company)|are you a (?:former|previous) employee)\??$/, null],
+  ['relativesHere', /^(?:do you have any |any )?(?:relatives|family members?|friends or relatives)(?: who are)? (?:employed|working|work) (?:here|at this company|for us|with us)\??$|^do you know anyone (?:who works )?here\??$/, null],
+  ['driversLicence', /^(?:do you (?:have|hold) a )?(?:valid )?driver(?:s| s)? licen[cs]e(?: and access to a vehicle)?$/, /driver(?:s| s)? licen[cs]e/],
+  ['willTravel', /^(?:are you )?(?:willing|able|open) to travel\??$|^travel (?:willingness|requirement)$|^can you travel\??$/, null],
+  ['onsiteDays', /^(?:how many )?days? (?:per week )?(?:can|could|will) you (?:work )?(?:onsite|on site|in (?:the )?office)\??$|^(?:how many )?(?:onsite|on site|in office) days?(?: per week)?\??$/, null],
+  ['commute', /^(?:what is your |your )?commute(?: time| distance)?(?: to (?:our|the) office)?\??$|^how (?:far|long) (?:is|would be) your commute\??$/, null],
+  // "accommodations" only in the accessibility sense: a housing allowance is a different word with the same spelling.
+  ['accommodations', /^(?:do you )?(?:require|need|request)(?: any)? (?:accommodations?|accessibility accommodations?|workplace accommodations?)(?: (?:for|during) the (?:interview|application|hiring) process)?\??$|^(?:accessibility|workplace) accommodations?$/, null],
 ];
 // Labels whose very point is that they are NOT the plain answer (checked before every rule).
 const NOT = /\b(preferred|nickname|nick name|maiden|previous|former|emergency|manager|supervisor|reference|spouse|parent|guardian)\b/;

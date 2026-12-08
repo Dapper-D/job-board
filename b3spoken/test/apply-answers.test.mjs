@@ -10,7 +10,7 @@ const tmp = () => mkdtempSync(join(tmpdir(), 'b3-answers-'));
 
 test('KEYS and NEVER_STORED are frozen and never overlap', () => {
   assert.ok(Object.isFrozen(KEYS) && Object.isFrozen(NEVER_STORED));
-  assert.equal(KEYS.length, 18);
+  assert.equal(KEYS.length, 25); // 18, plus the seven added for the questions box
   assert.equal(NEVER_STORED.length, 14);
   for (const k of NEVER_STORED) assert.ok(!KEYS.includes(k), k);
 });
@@ -146,4 +146,16 @@ test('fullName is derived: matchable, composed by valueFor, never storable', () 
   assert.equal(valueFor({ lastName: { value: 'Lovelace' } }, 'fullName'), null);
   assert.equal(valueFor({}, 'phone'), null);
   assert.equal(valueFor(f, 'workAuth'), null);
+});
+
+test('the seven new keys round-trip like any other', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'answers-seven-'));
+  const vals = {
+    workedHereBefore: 'No', relativesHere: 'No', driversLicence: 'Yes, full class 5',
+    willTravel: 'Yes, up to 25%', onsiteDays: '3', commute: 'About 40 minutes by transit',
+    accommodations: 'None needed',
+  };
+  for (const [k, v] of Object.entries(vals)) writeAnswer(dir, k, v);
+  const fields = readAnswers(dir).fields;
+  for (const [k, v] of Object.entries(vals)) assert.equal(valueFor(fields, k), v, k);
 });
