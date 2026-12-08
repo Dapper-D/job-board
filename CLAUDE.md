@@ -84,6 +84,15 @@ No npm runtime dependencies. Runtime code imports `node:*` and relative paths on
 
 `private-job-city-address` is the private build. Everything above applies, plus:
 
+- **Never `git merge` anything from main into this branch. Cherry-pick.** This is not style, it is a trap with
+  teeth. PR #23 once put this branch's identity onto `main`, and `eb4918a` reverted it there. That revert is in
+  the history of `main` and of everything cut from it. So a merge replays it: from the merge base's point of view
+  the incoming side deliberately deleted the private folder, port 4748, the installer name, the release workflow
+  and the updater's tag pattern, and this branch merely did not touch them — so git takes the deletion, with **no
+  conflict and no warning**. It was tried on 2026-12-08 while bringing the apply assistant over: the whole
+  private identity vanished and the suite still passed, because the incoming tests assert main's values. The
+  cherry-pick of the same 38 commits kept everything and passed 674 tests. If you ever do merge by mistake, the
+  check is `git diff <branch-before> -- . | grep -E "B3spoken-Private|4748"` for removed lines.
 - **The checks here are not main's.** `public-build-check.mjs` does not exist on this branch and must not: it
   asserts the *public* build's identity and would fail by design on every one of this branch's differences. Its
   workflow does not run here either. What does run, from `tests.yml`, is the suite and
