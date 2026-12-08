@@ -24,8 +24,24 @@ const STREET = ["street", "st", "avenue", "ave", "av", "road", "rd", "drive", "d
 // A street NAME is a word or a number: "140 St" and "200th St" are the usual form in much of the Lower Mainland,
 // and a pattern that insisted on a capitalised word missed exactly the shape that would really leak.
 const NAME_TOKEN = "[A-Za-z][A-Za-z'.-]*|\\d{1,4}(?:st|nd|rd|th)?";
-const ADDRESS = new RegExp(
-  `\\b\\d{1,6}\\s*-?\\s*(?:${NAME_TOKEN})(?:\\s+(?:${NAME_TOKEN}))?\\s+(?:${STREET})\\b\\.?`, "i");
+const ADDRESS_CANDIDATE = new RegExp(
+  `\\b\\d{1,6}\\s*-?\\s*(?:${NAME_TOKEN})(?:\\s+(?:${NAME_TOKEN}))?\\s+(?:${STREET})\\b\\.?`, "gi");
+
+// A real address ends its street type at punctuation, a line end, or a capitalised city — never at a lowercase
+// noun. Without this, "8 more street types" reads as an address, which the check found on its own ledger. The
+// case test has to live here and not in the pattern: the pattern is case-insensitive, which makes [A-Z] match
+// lowercase too.
+function addressLeak(body) {
+  for (const m of body.matchAll(ADDRESS_CANDIDATE)) {
+    const after = body.slice(m.index + m[0].length);
+    if (/^\s*$/.test(after)) return true;                    // end of the text
+    if (/^\s*[,;:.)\]]/.test(after)) return true;            // punctuation, as in "200 St, Langley"
+    if (/^\s*\n/.test(after)) return true;                   // end of the line
+    const next = after.match(/^\s+(\S)/);
+    if (next && next[1] === next[1].toUpperCase() && /[A-Za-z]/.test(next[1])) return true;  // a capitalised city
+  }
+  return false;
+}
 
 // Phone: 7+ digits with any separators or none, including the en dash and non-breaking hyphen a paste out of a
 // .docx produces, and an international prefix. Guarded below so dates, versions and commit ranges do not match.
@@ -85,7 +101,7 @@ export function findLeaks(files, extraLiterals = []) {
   for (const { path, text } of files) {
     const body = String(text ?? "");
     if (phoneLeak(body)) found.push({ path, why: "looks like a phone number" });
-    if (ADDRESS.test(body)) found.push({ path, why: "looks like a street address" });
+    if (addressLeak(body)) found.push({ path, why: "looks like a street address" });
     if (POSTAL.test(body)) found.push({ path, why: "looks like a postal code" });
     if (IMMIGRATION.test(body)) found.push({ path, why: "mentions immigration paperwork" });
     if (emailLeak(body)) found.push({ path, why: "contains an email address that is not the project's" });

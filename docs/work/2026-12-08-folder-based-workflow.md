@@ -1,6 +1,6 @@
 # Folder-based working record
 
-**Status:** in progress.
+**Status:** done. Committed on `main`; **not pushed** — he asks for pushes explicitly.
 
 The work used to live inside the agent runs that did it. `docs/superpowers/` held two files; the scan, the resume
 tailoring engine, the page-fill work, the private build and pagination had no committed design or plan at all.
@@ -12,7 +12,7 @@ every session picks them up, and a check that none of it carries anything person
 
 - Design: [`../superpowers/specs/2026-12-08-folder-based-workflow-design.md`](../superpowers/specs/2026-12-08-folder-based-workflow-design.md)
 - Plan: [`../superpowers/plans/2026-12-08-folder-based-workflow.md`](../superpowers/plans/2026-12-08-folder-based-workflow.md)
-- Record: kept in the plan workspace until the run finishes, then copied to `records/2026-12-08-folder-based-workflow/`.
+- Record: [`records/2026-12-08-folder-based-workflow/`](records/2026-12-08-folder-based-workflow/) — the ledger with every ruling, and the two task briefs the run generated.
 
 ## What it changed
 
@@ -22,6 +22,24 @@ every session picks them up, and a check that none of it carries anything person
   an email outside the project's own domains, a street address, immigration wording — over every markdown file
   anyone can read. It never prints what it matched, because it runs in a public log.
 - `docs/work/`, `docs/STATE.md`, `docs/DECISIONS.md`.
+
+## What the review caught
+
+An independent review on the finished branch returned **did not meet the spec**, and it was right. The one
+mechanism that made the anti-goal enforceable — the privacy check — was calibrated on an invented
+Vancouver-style address and blind to a numbered street name, which is how most streets in much of the Lower
+Mainland are named. It flagged the fixture and would have missed the real thing.
+
+It also caught the worse failure, which was mine: the sole-authorship framing that was deliberately redacted
+from the copied records during the run got re-published in `CLAUDE.md` and `DECISIONS.md`, written after the
+redaction, and the records still carried it in two places.
+
+Eleven findings in all, each fixed with a test that failed first. The suite went 226 → 237. The full list is in
+[the ledger](records/2026-12-08-folder-based-workflow/ledger.md) under "Final review".
+
+**Still open, and his to do:** `main` has no branch protection, so all three checks run and report but none is
+required. A red check blocks no merge — and the PR that once turned the public app into the private one was a
+merge.
 
 ## What it deliberately did not change
 

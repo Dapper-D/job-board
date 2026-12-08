@@ -137,3 +137,10 @@ test("the owner's config is read for contact values only, and an unreadable one 
   writeFileSync(join(root, "config.json"), "{ this is not json");
   assert.equal(ownLiterals(root), null, "an unreadable config is a skip, not a silent clean pass");
 });
+
+test("a street-type word used as an ordinary noun is not an address", () => {
+  // Found by the check itself, on its own ledger: "8 more street types" is a number, a word and "street".
+  // A real address ends its street type at punctuation, a line end, or a capitalised city - not a lowercase noun.
+  for (const t of ["8 more street types", "3 new road names", "2 other way markers", "12 drive letters"])
+    assert.equal(leaks(t).length, 0, t);
+});
