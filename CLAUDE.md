@@ -2,7 +2,8 @@
 
 This is **B3spoken**: a desktop helper that finds real job postings, tailors a resume and cover letter to one
 posting, and fills in the application form so the owner can check it and submit it himself. A GitHub Action scans
-for jobs once a day and publishes them as the `job-pool` release; the desktop app reads that.
+for jobs **twice a day** (04:17 and 16:17 UTC) and publishes them as the `job-pool` release; the desktop app
+reads that.
 
 The owner is job-hunting with it. He is the only user of the private build, and a friend uses it too. Treat
 everything here as something a person depends on, not a demo.
@@ -26,8 +27,8 @@ These come from the owner and do not expire.
 
 - **Never state anything untrue about him.** No invented skills, numbers, job titles, dates or credentials — in a
   resume, a cover letter, or an application answer. If the evidence for a claim is not in his resume, the claim
-  does not get made. He built his projects jointly with a collaborator, so a sole-ownership claim is the specific
-  lie this software is most likely to tell: that is why `soleClaim` and `checkDraft` exist.
+  does not get made. **Never claim sole authorship of work built with someone else:** where a project is marked
+  as shared, an unqualified "I built X" is refused. That is what `soleClaim` and `checkDraft` are for.
 - **Never get around a CAPTCHA or a bot check.** The apply assistant pauses and hands the window to him. It does
   not solve, guess at, or route around a challenge.
 - **Never scrape LinkedIn, Indeed or Glassdoor.** Jobs come from sources that allow it.
@@ -39,6 +40,11 @@ These come from the owner and do not expire.
 - **He submits every application himself.** The software fills the form and stops. There is no apply-all button,
   and the board's design stays as it is until he presses Apply on one job.
 - **Keep his immigration paperwork out of every public file.** `main` is public.
+- **Every branch here is public.** The repository is public, so `private-job-city-address` is readable by anyone
+  too — "private build" means "not the public release", not a private repo. His reasons for wanting something, his
+  plans for how he will discuss it, and anything else personal belong in the private claude.ai project, never in a
+  file on any branch. `docs-privacy-check.mjs` only catches patterns — a phone number, an address, an email. It
+  cannot catch a sentence that reads badly about him to an employer who finds it. That judgement is yours.
 
 ## The resume rules
 
