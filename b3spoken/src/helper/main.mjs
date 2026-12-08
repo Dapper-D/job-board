@@ -23,6 +23,7 @@ import { createServer } from "./server.mjs";
 import { createSession } from "./apply/session.mjs";
 import { drivable } from "./apply/adapters/index.mjs";
 import { answerFor } from "./apply/draft.mjs";
+import { answerBlock } from "./apply/block.mjs";
 import { startChrome, findChrome } from "./apply/chrome.mjs";
 import { writeAnswer, clearAnswer, readAnswers } from "./apply/answers.mjs";
 import { seedFromLetters, lettersFromFiles, reviewList, approveAnswer } from "./apply/seed.mjs";
@@ -903,6 +904,39 @@ export function createApp(
       (r) => r.auto === true && new Date(r.at).toDateString() === d,
     ).length;
   };
+  // The questions box: he pastes what the form actually asks, and every answer comes from his own material or
+  // is handed back to him with a reason. `fields` is applyAnswers(), not readAnswers: pay and the start date
+  // live only in the profile overlay laid under the stored answers.
+  async function answerQuestions(id, text) {
+    const job = byId.get(id);
+    if (!job) throw err(404, "no such job");
+    const answers = await answerBlock(text, {
+      dir,
+      library: applyLibrary(),
+      posting: job.description,
+      employer: job.company,
+      otherEmployers: Object.values(tracker()).map((e) => e?.company).filter(Boolean),
+      fields: applyAnswers().fields,
+      ask: (prompt) => (deps.ask || ask)(settings.ai, prompt),
+    });
+    return { answers };
+  }
+
+  // One answer, saved from the box so a later paste answers that question itself. Goes through the same
+  // allow-list the setup panel writes behind, so a key that is never stored stays never stored.
+  function saveOneAnswer(key, value) {
+    // saveContactAnswers walks PANEL_KEYS and skips what is not in the body, which is right for a whole form and
+    // wrong for one answer: the box would report it saved having written nothing. So the key is checked here.
+    if (!PANEL_KEYS.includes(key))
+      throw err(400, `answers: ${String(key).slice(0, 40)} is not an answer B3spoken keeps.`);
+    try {
+      panel.saveContactAnswers({ [key]: value });
+    } catch (e) {
+      fixedRefusal(e);
+    }
+    return { key, value: String(value ?? "") };
+  }
+
   async function review(id, { again = false, auto = false } = {}) {
     const job = byId.get(id);
     if (!job) throw err(404, "no such job");
@@ -1559,6 +1593,8 @@ export function createApp(
     startApply,
     chromeFound,
     applyAnswers,
+    answerQuestions,
+    saveOneAnswer,
     applyPaths,
     applyContinue,
     applyAnswer,

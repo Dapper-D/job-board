@@ -79,6 +79,15 @@ export function createServer(app, { token = randomBytes(24).toString('base64url'
       const conM = url.pathname.match(/^\/api\/jobs\/(.+)\/contacts$/);
       if (conM && req.method === 'POST') return send(res, 200, await app.contacts(decodeURIComponent(conM[1]), { refresh: (await readBody(req)).refresh === true }));
       if (route === 'PUT /api/hunter-key') return send(res, 200, app.saveHunterKey((await readBody(req)).key));
+      // The questions box: he pastes what the form asks, and gets one checked answer per question.
+      const qM = url.pathname.match(/^\/api\/jobs\/(.+)\/questions$/);
+      if (qM && req.method === 'POST')
+        return send(res, 200, await app.answerQuestions(decodeURIComponent(qM[1]), String((await readBody(req)).text || '')));
+      // One answer kept from the box, so a later paste answers that question itself.
+      const aM = url.pathname.match(/^\/api\/answers\/([A-Za-z]+)$/);
+      if (aM && req.method === 'POST')
+        return send(res, 200, app.saveOneAnswer(aM[1], String((await readBody(req)).value || '')));
+
       const revM = url.pathname.match(/^\/api\/jobs\/(.+)\/review$/);
       if (revM && req.method === 'POST') return send(res, 200, await app.review(decodeURIComponent(revM[1]), { again: (await readBody(req)).again === true }));
       const draftM = url.pathname.match(/^\/api\/jobs\/(.+)\/drafts?$/);

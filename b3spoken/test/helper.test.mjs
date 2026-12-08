@@ -520,3 +520,70 @@ test('apply: a cover letter that claims a project built with someone else as the
   assert.match(p.caution, /alone built Shift Planner/);
   assert.ok(p.resume);
 });
+
+// ---- the questions box ----
+const boxApp = async (dir, ask) => {
+  const j = makeJob({ source: 'greenhouse', company: 'Acme', nativeId: 91, title: 'Software Developer',
+    url: 'https://boards.greenhouse.io/acme/jobs/91', location: 'Vancouver, BC',
+    description: 'We build payments infrastructure in Vancouver.' });
+  const { gz, meta } = makePool([j]);
+  writeFileSync(join(dir, 'pool.json.gz'), gz); writeFileSync(join(dir, 'pool-meta.json'), JSON.stringify(meta));
+  const app = createApp(dir, { offline: true, log: () => {},
+    deps: { detect: async () => ({}), allowOfflinePrep: true, ask } });
+  app.uploadResume({ filename: 'r.docx', dataBase64: readFileSync(new URL('./fixtures/resume/sample-resume.docx', import.meta.url)).toString('base64') });
+  app.saveProfile({ targetRoles: ['Software Developer'], province: 'BC', done: true });
+  await app.refresh();
+  return { app, job: j };
+};
+
+test('questions box: a pasted block is answered from his own material, and the employer reaches the check', async () => {
+  const dir = tmp();
+  let seen = null;
+  const { app, job } = await boxApp(dir, async (_ai, prompt) => {
+    seen = prompt;
+    return 'Q: Why do you want to work here?\nA: Your payments work in Vancouver fits what I have built.';
+  });
+  const out = await app.answerQuestions(job.id, 'Why do you want to work here?');
+  assert.equal(out.answers.length, 1);
+  assert.equal(out.answers[0].kind, 'drafted');
+  assert.ok(seen.includes('Acme'), 'the employer reaches the prompt');
+  assert.ok(seen.includes('payments'), 'the posting reaches the prompt');
+});
+
+test('questions box: pay and the start date come from the profile overlay, not readAnswers alone', async () => {
+  const dir = tmp();
+  const { app, job } = await boxApp(dir, async () => '');
+  app.saveProfile({ targetRoles: ['Software Developer'], province: 'BC', done: true,
+    payFloor: 35, payFloorUnit: 'hour', payGoal: 100000, payGoalUnit: 'year', startDate: '2027-01-04' });
+  const out = await app.answerQuestions(job.id, 'Desired salary\nWhen can you start?');
+  for (const a of out.answers) assert.equal(a.kind, 'stored', `${a.question} -> ${a.kind} ${a.why || ''}`);
+});
+
+test('questions box: an answer saved inline is used by the next paste', async () => {
+  const dir = tmp();
+  const { app, job } = await boxApp(dir, async () => '');
+  const first = await app.answerQuestions(job.id, 'What is your notice period?');
+  assert.equal(first.answers[0].kind, 'needs-you');
+  assert.equal(first.answers[0].key, 'noticePeriod');
+  app.saveOneAnswer('noticePeriod', 'Two weeks');
+  const again = await app.answerQuestions(job.id, 'What is your notice period?');
+  assert.equal(again.answers[0].kind, 'stored');
+  assert.equal(again.answers[0].text, 'Two weeks');
+});
+
+test('questions box: a key outside the panel list is refused', async () => {
+  const dir = tmp();
+  const { app } = await boxApp(dir, async () => '');
+  assert.throws(() => app.saveOneAnswer('fullName', 'Someone'), /not saved|answers:/i);
+  assert.throws(() => app.saveOneAnswer('sin', '123'), /not saved|answers:/i);
+});
+
+test('questions box: with no AI the stored answers still come back and only the drafts decline', async () => {
+  const dir = tmp();
+  const { app, job } = await boxApp(dir, async () => { throw new Error('login expired'); });
+  app.saveOneAnswer('noticePeriod', 'Two weeks');
+  const out = await app.answerQuestions(job.id, 'What is your notice period?\nWhy do you want to work here?');
+  const by = q => out.answers.find(a => a.question === q);
+  assert.equal(by('What is your notice period?').kind, 'stored');
+  assert.equal(by('Why do you want to work here?').kind, 'declined');
+});
