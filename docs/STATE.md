@@ -38,9 +38,12 @@ Last checked: 2026-12-08.
 
 ## Standing gaps
 
-- Most of the product predates any committed design or plan: the daily scan, the resume tailoring engine, the
-  page-fill and project-diversity work, the private build, board pagination, and the release and update path.
-  Record pages reconstruct what survives; where the reasoning behind a decision was not written down anywhere, the
-  page says so instead of guessing.
+- Most of the product predates any committed design or plan. Two reconstructed pages now cover it —
+  [the product as it stood](work/2026-11-05-b3spoken-product.md) and
+  [the page-fill work](work/2026-11-26-resume-page-fill.md) — both labelled as reconstructed, with the fuller
+  working notes left in the private claude.ai project rather than copied here. Neither is a contemporaneous
+  record, and where a decision's reasoning was never written down, the pages say so instead of guessing.
+- The private build's address fallback has no record on `main`, deliberately: he asked for everything except that
+  on main. It is described on `private-job-city-address` in that branch's own `CLAUDE.md`.
 - The apply assistant has never run on Windows, and its three form fixtures were written from memory rather than
   captured from a live page.
