@@ -29,7 +29,7 @@ import { startChrome, findChrome } from "./apply/chrome.mjs";
 import { writeAnswer, clearAnswer, readAnswers } from "./apply/answers.mjs";
 import { seedFromLetters, lettersFromFiles, reviewList, approveAnswer } from "./apply/seed.mjs";
 import { markShared, projectList, withShared, sharedStatus } from "./apply/shared.mjs";
-import { soleClaim } from "./apply/bank.mjs";
+import { soleClaim, writeEntry, normalise as normaliseQuestion } from "./apply/bank.mjs";
 import { extractText } from "./resume/extract.mjs";
 import { unsupported } from "./tailor/pdf.mjs";
 import {
@@ -943,6 +943,21 @@ export function createApp(
     return { key, value: String(value ?? "") };
   }
 
+  // An answer he chose to keep, so the same question answers itself next time. Stored as his own words
+  // (source "written"), which is exactly how answerBlock reads it back: a saved answer is re-checked against
+  // whatever form it is used on, so keeping one is not a promise it fits the next employer.
+  function keepAnswer(question, text) {
+    const q = String(question ?? "").trim();
+    const t = String(text ?? "").trim();
+    if (!q || !t) throw err(400, "answers: there is nothing to keep.");
+    try {
+      writeEntry(dir, normaliseQuestion(q), { text: t, source: "written" });
+    } catch (e) {
+      fixedRefusal(e);
+    }
+    return { kept: true };
+  }
+
   async function review(id, { again = false, auto = false } = {}) {
     const job = byId.get(id);
     if (!job) throw err(404, "no such job");
@@ -1603,6 +1618,7 @@ export function createApp(
     applyAnswers,
     answerQuestions,
     saveOneAnswer,
+    keepAnswer,
     applyPaths,
     applyContinue,
     applyAnswer,

@@ -84,6 +84,12 @@ export function createServer(app, { token = randomBytes(24).toString('base64url'
       if (qM && req.method === 'POST')
         return send(res, 200, await app.answerQuestions(decodeURIComponent(qM[1]), String((await readBody(req)).text || '')));
       // One answer kept from the box, so a later paste answers that question itself.
+      // An answer he chose to keep, so the same question answers itself next time.
+      const kM = url.pathname.match(/^\/api\/jobs\/(.+)\/keep-answer$/);
+      if (kM && req.method === 'POST') {
+        const b = await readBody(req);
+        return send(res, 200, app.keepAnswer(String(b.question || ''), String(b.text || '')));
+      }
       const aM = url.pathname.match(/^\/api\/answers\/([A-Za-z]+)$/);
       if (aM && req.method === 'POST')
         return send(res, 200, app.saveOneAnswer(aM[1], String((await readBody(req)).value || '')));
