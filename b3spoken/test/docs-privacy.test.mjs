@@ -3,6 +3,7 @@
 // this guards the owner's personal details across the markdown anyone can read on GitHub.
 import { test } from "node:test";
 import assert from "node:assert";
+import { readFileSync } from "node:fs";
 import { findLeaks } from "../scripts/docs-privacy-check.mjs";
 
 const leaks = (text, path = "docs/x.md") => findLeaks([{ path, text }]);
@@ -34,4 +35,12 @@ test("the address fallback is never a leak here — public-build-check owns that
 test("a work-type word in ordinary prose is not an address", () => {
   for (const t of ["Slice 1 took 13 tasks.", "Task 4 covers the draft check.", "port 4747"])
     assert.equal(leaks(t).length, 0, t);
+});
+
+test("the shipped CLAUDE.md passes its own check", () => {
+  // CLAUDE.md has to state the rule about the owner's immigration paperwork without quoting the phrase this
+  // check looks for. If that wording drifts back, this fails rather than the CI log publishing it.
+  const root = new URL("../../", import.meta.url);
+  const text = readFileSync(new URL("CLAUDE.md", root), "utf8");
+  assert.deepEqual(findLeaks([{ path: "CLAUDE.md", text }]), []);
 });
