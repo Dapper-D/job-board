@@ -70,9 +70,11 @@ These come from the owner and do not expire.
 
 ```
 cd b3spoken && npm test                        # the suite
-node b3spoken/scripts/public-build-check.mjs   # main is still the public build
+node b3spoken/scripts/public-build-check.mjs   # main is still the public build (main only)
 node b3spoken/scripts/docs-privacy-check.mjs   # no personal details in the public docs
 ```
+
+On the private branch the first of those does not apply — see the note at the end of this file.
 
 No npm runtime dependencies. Runtime code imports `node:*` and relative paths only.
 
@@ -82,6 +84,11 @@ No npm runtime dependencies. Runtime code imports `node:*` and relative paths on
 
 `private-job-city-address` is the private build. Everything above applies, plus:
 
+- **The checks here are not main's.** `public-build-check.mjs` does not exist on this branch and must not: it
+  asserts the *public* build's identity and would fail by design on every one of this branch's differences. Its
+  workflow does not run here either. What does run, from `tests.yml`, is the suite and
+  `docs-privacy-check.mjs` — this branch is as public as main, so the same rule about personal details applies.
+  So before committing here: `cd b3spoken && npm test` and `node b3spoken/scripts/docs-privacy-check.mjs`.
 - Its identity is deliberately different from main's: data folder `B3spoken-Private`, port 4748, installer
   `B3spoken-Private-Setup-*.exe`, release tags ending `-private`, published as a pre-release with
   `--latest=false`. `b3spoken/scripts/public-build-check.mjs` exists to keep all of that off main, and it does
