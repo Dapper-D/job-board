@@ -128,3 +128,27 @@ test('"Available start date" and "Date available" are anchored to the start date
   assert.equal(keyOf(node({ label: 'Date available' })), 'earliestStart');
   assert.equal(keyOf(node({ label: 'Start date' })), null);
 });
+
+// ---- the seven questions that had nowhere to store an answer ----
+test('the seven questions that had no key now resolve to one', () => {
+  const want = [
+    ['Have you previously worked for us?', 'workedHereBefore'],
+    ['Do you have any relatives employed here?', 'relativesHere'],
+    ["Do you have a valid driver's licence?", 'driversLicence'],
+    ['Are you willing to travel?', 'willTravel'],
+    ['How many days can you work onsite?', 'onsiteDays'],
+    ['What is your commute to our office?', 'commute'],
+    ['Do you require any accommodations?', 'accommodations'],
+  ];
+  for (const [label, key] of want) {
+    const m = matchField({ label });
+    assert.ok(m, `${label} matched nothing`);
+    assert.equal(m.key, key, label);
+    assert.ok(m.confidence >= FLOOR, `${label} scored ${m?.confidence}, below the floor`);
+  }
+});
+
+test('a housing sense of accommodation is not the accessibility question', () => {
+  for (const label of ['Is accommodation provided?', 'Accommodation allowance'])
+    assert.notEqual(matchField({ label })?.key, 'accommodations', label);
+});
