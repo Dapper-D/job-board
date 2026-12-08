@@ -39,6 +39,11 @@ These come from the owner and do not expire.
 - **He submits every application himself.** The software fills the form and stops. There is no apply-all button,
   and the board's design stays as it is until he presses Apply on one job.
 - **Keep his immigration paperwork out of every public file.** `main` is public.
+- **Every branch here is public.** The repository is public, so `private-job-city-address` is readable by anyone
+  too — "private build" means "not the public release", not a private repo. His reasons for wanting something, his
+  plans for how he will discuss it, and anything else personal belong in the private claude.ai project, never in a
+  file on any branch. `docs-privacy-check.mjs` only catches patterns — a phone number, an address, an email. It
+  cannot catch a sentence that reads badly about him to an employer who finds it. That judgement is yours.
 
 ## The resume rules
 
