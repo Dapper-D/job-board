@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert";
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { findLeaks, markdownFiles, ownLiterals } from "../scripts/docs-privacy-check.mjs";
 
 const leaks = (text, path = "docs/x.md") => findLeaks([{ path, text }]);
@@ -114,7 +114,9 @@ test("every markdown file in the repo is scanned, whatever its case or folder", 
                 "b3spoken/CHANGELOG.md", "NOTES.md"];
   const skip = ["docs/e.txt", "docs/f.html", "node_modules/pkg/g.md", ".superpowers/sdd/h.md", "dist/i.md"];
   for (const f of [...want, ...skip]) writeFileSync(join(root, f), "x");
-  const got = markdownFiles(root).map((f) => f.path.split("\\\\").join("/")).sort();
+  // Windows gives back backslashes. Use the platform separator rather than a literal, which is how this test
+  // passed on Linux and failed on Windows the first time.
+  const got = markdownFiles(root).map((f) => f.path.split(sep).join("/")).sort();
   assert.deepEqual(got, [...want].sort());
 });
 

@@ -34,9 +34,10 @@ Last checked: 2026-12-08.
 3. **Whether to change the apply branch's test fixtures,** which use a real first name in sentences like
    "I built Under50 with <name>". That branch is pushed and this repository is public. Rewriting it would be a
    push and a history rewrite on a pushed branch, so it was left for him to decide.
-4. **Turn on branch protection for `main`,** with the test suite, `public-build-check` and `docs-privacy-check`
-   required. Right now all three run and report, but nothing is required, so a red check blocks no merge — and
-   the PR that turned the public app into the private one was a merge.
+4. **Add two checks to the "Protect main" ruleset.** `main` is already protected and already requires the test
+   suite on all three platforms. It does not require `public-build-check` or `docs-privacy-check`, so those two
+   report but cannot block a merge — and the PR that turned the public app into the private one was a merge.
+   Adding those two contexts to the existing ruleset closes it.
 5. **Nothing on local `main` is pushed.** The commits from this run sit locally until he asks.
 
 ## Branches

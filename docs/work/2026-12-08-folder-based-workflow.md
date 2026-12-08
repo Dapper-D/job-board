@@ -37,9 +37,12 @@ redaction, and the records still carried it in two places.
 Eleven findings in all, each fixed with a test that failed first. The suite went 226 → 237. The full list is in
 [the ledger](records/2026-12-08-folder-based-workflow/ledger.md) under "Final review".
 
-**Still open, and his to do:** `main` has no branch protection, so all three checks run and report but none is
-required. A red check blocks no merge — and the PR that once turned the public app into the private one was a
-merge.
+**Still open, and his to do:** `main` is protected by a ruleset that requires the test suite on three platforms,
+but not `public-build-check` or `docs-privacy-check`. Those two report and cannot block a merge — and the PR that
+once turned the public app into the private one was a merge. Adding the two contexts to that ruleset closes it.
+
+The review and I both got this wrong at first: the classic branch-protection API returns 404 for a repository
+protected by a ruleset, which reads as "unprotected" unless you go and look at the rulesets.
 
 ## What it deliberately did not change
 

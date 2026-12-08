@@ -35,12 +35,15 @@ ledger of the run that declined them.
 - **The privacy check does not attempt to catch a sentence that reads badly about him,** only patterns. Both
   copies of `CLAUDE.md` say so, and say that judgement belongs to whoever is writing. *If wrong:* a future session
   trusts a green check and commits something embarrassing about him to a public file.
-- **The two CI checks detect; they do not gate.** `main` has no branch protection
-  (`gh api repos/Dapper-D/job-board/branches/main/protection` → 404), so no status check is required and a red
-  check blocks nothing — and PR #23, the incident that motivated `public-build-check.mjs`, was a merge. Because
-  this run also commits straight to main, the push-triggered check fires *after* the content is already public.
-  Turning on branch protection with both checks required is his to do and would close it. *If wrong:* a leak or a
-  private-build merge is noticed rather than prevented.
+- **The two newer CI checks detect; they do not gate.** `main` *is* protected — by a repository **ruleset**
+  named "Protect main", not by classic branch protection, which is why
+  `gh api repos/Dapper-D/job-board/branches/main/protection` returns 404 and an earlier version of this entry
+  wrongly said the branch was unprotected. The ruleset requires three status checks, and all three are the test
+  suite: `test (ubuntu-latest)`, `test (windows-latest)`, `test (macos-latest)`. Neither
+  `public-build-check` nor `docs-privacy-check` is among them, so both run and report but neither can block a
+  merge — and PR #23, the incident that motivated `public-build-check.mjs`, was a merge. Adding those two
+  contexts to the existing ruleset is his to do and would close it. *If wrong:* a leak or a private-build merge is
+  noticed rather than prevented.
 - **The collaborator's first name was replaced with "a collaborator" in the copied records,** where it sat beside
   a sentence about authorship. The code uses no name. *If wrong:* the records read slightly more abstractly about
   which honest sentence the check refuses.
