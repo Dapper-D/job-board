@@ -86,6 +86,17 @@ const mismatched = blocks.filter(b => {
 });
 ok(mismatched.length === 0, 'every answer sits under the question it was written for');
 
+// The document buttons: a real click, because a missing helper shows up as a page error and nothing else.
+// Removing the apply panel by line range once took download() with it and every file button silently did nothing.
+const docRequests = [];
+page.on('request', (r) => { if (/\/documents\//.test(r.url())) docRequests.push(r.url()); });
+for (const label of ['Resume PDF', 'Cover letter PDF', 'Download both']) {
+  const b = page.locator(`button:has-text("${label}")`).first();
+  ok(await b.count() > 0, `the card offers ${label}`);
+  if (await b.count()) { await b.click(); await wait(300); }
+}
+ok(docRequests.length >= 3, `the document buttons actually fetch (saw ${docRequests.length} requests)`);
+
 if (shots) await page.screenshot({ path: join(shots, 'questions-answered.png'), fullPage: true });
 await browser.close();
 await srv.close?.();

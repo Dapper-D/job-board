@@ -1,5 +1,13 @@
 # B3spoken changelog
 
+## 0.1.22
+
+### Fixed
+- **Resume PDF, Cover letter PDF and Download both work again.** In 0.1.21 they did nothing at all: taking the
+  apply panel out removed the little function those three buttons use to hand a file to your browser, which had
+  nothing to do with Apply but sat in the middle of it. Nothing else was affected, and no document was lost - they
+  were made and saved as normal, the buttons just could not fetch them.
+
 ## 0.1.21
 
 ### The big change: Apply no longer opens a browser

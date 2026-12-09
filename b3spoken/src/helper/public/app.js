@@ -494,6 +494,24 @@ function card(j) {
   drawStatusBadge(li, j.track?.status);
   return li;
 }
+// Fetches a made document and hands it to the browser as a download. Nothing to do with the apply
+// assistant - it is what the Resume PDF, Cover letter PDF and Download both buttons call.
+async function download(jobId, kind, name) {
+  const r = await fetch(
+    `/api/jobs/${encodeURIComponent(jobId)}/documents/${kind}`,
+    { headers: { "x-b3spoken-token": token } },
+  );
+  if (!r.ok) return;
+  const url = URL.createObjectURL(await r.blob());
+  const a = el("a");
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
 function showFiles(box, jobId, d) {
   box.replaceChildren();
   if (d.note) box.append(el("span", "problems", d.note));
