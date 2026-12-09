@@ -1,6 +1,6 @@
-// The apply panel and the setup page are plain browser scripts, so their wording is pinned here as source text: it
-// is the part of the feature a person reads before they press Submit. (The dev-only scripts/apply-ui-check.mjs
-// drives them in a real browser.)
+// The questions box and the setup page are plain browser scripts, so their wording is pinned here as source
+// text: it is what he reads before he pastes an answer into a real application. (The dev-only
+// scripts/questions-ui-check.mjs drives them in a real browser.)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -8,29 +8,9 @@ import { readFileSync } from 'node:fs';
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const appJs = read('src/helper/public/app.js');
 
-test('the review panel tells the person to close the Chrome window, and does not send edits to the employer box', () => {
-  assert.match(appJs, /close the B3spoken Chrome window/i);
-  assert.doesNotMatch(appJs, /fix anything in Chrome/i);
-  assert.match(appJs, /by file name only/);
-});
 
-test('the panel shows each box\'s character count against its own limit, and the debugging-port warning', () => {
-  assert.match(appJs, /of \$\{f\.maxlength\} characters/);
-  assert.match(appJs, /a\.transport === "port"/);
-  assert.match(appJs, /debugging connection open/);
-});
 
-test('with no Chrome the card keeps its plain link and says why', () => {
-  assert.match(appJs, /j\.applyNeedsChrome/);
-  assert.match(appJs, /once Google Chrome is installed/);
-});
 
-test('the Chrome profile is explained in SECURITY.md and on the setup page', () => {
-  for (const [name, text] of [['SECURITY.md', readFileSync(new URL('../../SECURITY.md', import.meta.url), 'utf8')], ['setup.html', read('src/helper/public/setup.html')]]) {
-    assert.match(text, /chrome-profile/, name);
-    assert.match(text, /personal email/i, name);
-  }
-});
 
 test('every answer key has an input on the setup page, or is filled from the pay and start-date answers above it', () => {
   const html = read('src/helper/public/setup.html');
@@ -67,12 +47,6 @@ test('every answer is copyable on its own', () => {
   assert.match(appJs, /Copy/, 'each answer has a copy action');
 });
 
-test('the card says which kind of Apply this is, visibly and not only in a tooltip', () => {
-  // Before: a driveable job and a plain link both read "Apply" and differed only by a title attribute, which is
-  // why he could not find the apply assistant at all.
-  assert.match(appJs, /Apply with B3spoken/, 'a form B3spoken can fill says so on the control');
-  assert.match(appJs, /Apply on their site/, 'a form it cannot fill says so too');
-});
 
 test('the box does not claim more checking than it does', () => {
   // checkDraft has no credential, job-title or seniority check, so "Every answer comes from your own resume"

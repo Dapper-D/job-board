@@ -205,270 +205,13 @@ test('a card shows the employer’s own words, with a bare "About us" heading dr
   assert.ok(queryJobs([j('We monitor alerts.')], {}).jobs[0].snippet.length);
 });
 
-test('apply: one session at a time, refused during a refresh, cancel goes back to idle, no submit route, nothing typed in a log', async (t) => {
-  const dir = tmp();
-  const ok = makeJob({ source: 'greenhouse', company: 'Acme', nativeId: 1, title: 'Developer', url: 'https://boards.greenhouse.io/acme/jobs/1', location: 'Vancouver, BC', postedAt: new Date(Date.now() - 864e5).toISOString(), description: 'Build things' });
-  const other = makeJob({ source: 'greenhouse', company: 'Acme', nativeId: 2, title: 'Analyst', url: 'https://boards.greenhouse.io/acme/jobs/2', location: 'Vancouver, BC', postedAt: new Date(Date.now() - 864e5).toISOString(), description: 'Build things' });
-  const wd = makeJob({ source: 'workday', company: 'Beta', nativeId: 3, title: 'Dev', url: 'https://beta.wd1.myworkdayjobs.com/en/job/3', location: 'Vancouver, BC', postedAt: new Date(Date.now() - 864e5).toISOString(), description: 'Build things' });
-  const { gz, meta } = makePool([ok, other, wd]);
-  writeFileSync(join(dir, 'pool.json.gz'), gz); writeFileSync(join(dir, 'pool-meta.json'), JSON.stringify(meta));
-  let opened = 0, gate = null, chrome = null;
-  const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => { await gate; return {}; }, cdp: () => { opened++; return new Promise((_, no) => { chrome = no; }); } } }); // Chrome is slow to answer: the session stays live until we say it gave up
-  await app.refresh();
-  const srv = createServer(app, { token: 'tok' });
-  const port = await srv.listen(0);
-  const base = `http://127.0.0.1:${port}`, h = { 'x-b3spoken-token': 'tok' };
-  const post = (p, body = {}) => fetch(`${base}${p}`, { method: 'POST', headers: h, body: JSON.stringify(body) });
-  const cancel = async () => { const p = post('/api/apply/cancel'); await new Promise(r => setTimeout(r, 20)); chrome?.(new Error('no chrome')); return p; }; // a cancel waits for the pending browser start
-  const status = async () => (await (await fetch(`${base}/api/status`, { headers: h })).json()).apply;
-  const id = encodeURIComponent(ok.id);
-  try {
-    assert.equal((await status()).state, 'idle');
-    assert.equal((await post('/api/apply/continue')).status, 409); // nothing to continue
-    // a job with no adapter is refused cleanly, and nothing was opened
-    assert.equal((await post(`/api/jobs/${encodeURIComponent(wd.id)}/apply`)).status, 422);
-    assert.equal(opened, 0);
-    assert.equal((await post(`/api/jobs/${encodeURIComponent('nope')}/apply`)).status, 404);
-    // apply starts, and the board can watch it
-    const first = await post(`/api/jobs/${id}/apply`);
-    assert.equal(first.status, 202);
-    const body = await first.json();
-    assert.equal(body.jobId, ok.id);
-    assert.ok(['attaching', 'documents', 'navigating'].includes(body.state), body.state);
-    const s1 = await status();
-    assert.equal(s1.jobId, ok.id);
-    assert.notEqual(s1.state, 'idle');
-    // a second one, for the same job or another, is refused and the first is untouched
-    assert.equal((await post(`/api/jobs/${id}/apply`)).status, 409);
-    assert.equal((await post(`/api/jobs/${encodeURIComponent(other.id)}/apply`)).status, 409);
-    assert.equal(opened, 1);
-    assert.equal((await status()).jobId, ok.id);
-    // no route submits
-    assert.equal((await post('/api/apply/submit')).status, 404);
-    assert.equal((await post(`/api/jobs/${id}/apply/submit`)).status, 404);
-    // an answer the store refuses is a 400 and the message carries no value
-    for (const key of ['workAuth', 'notAKey']) { // a never-stored key, and an unknown one
-      const refused = await post('/api/apply/answer', { key, value: 'SECRET-VALUE-123' });
-      assert.equal(refused.status, 400, key);
-      assert.doesNotMatch(await refused.text(), /SECRET-VALUE-123/);
-    }
-    // cancel goes back to idle, and then another can start
-    assert.equal((await cancel()).status, 200);
-    assert.equal((await status()).state, 'idle');
-    assert.equal((await post('/api/apply/answer', { key: 'phone', value: '604-555-0100' })).status, 409); // no session: the setup panel owns writing answers
-    assert.equal((await post(`/api/jobs/${encodeURIComponent(other.id)}/apply`)).status, 202);
-    await cancel();
-    // refused while a refresh is running
-    let release; gate = new Promise(r => { release = r; });
-    const running = app.refresh();
-    assert.equal((await post(`/api/jobs/${id}/apply`)).status, 409);
-    release(); await running; gate = null;
-    // an error that carries a typed value is never logged with it
-    const logged = [];
-    t.mock.method(console, 'error', (...a) => logged.push(a.map(x => (x instanceof Error ? `${x.message}\n${x.stack}` : String(x))).join(' ')));
-    app.applyAnswer = () => { throw Object.assign(new Error('boom SECRET-VALUE-456\n    at SECRET-VALUE-789 (x.js:1:1)'), { code: 'EBOOM', syscall: 'read' }); };
-    assert.equal((await post('/api/apply/answer', { key: 'phone', value: 'x' })).status, 500);
-    assert.ok(logged.length > 0);
-    assert.doesNotMatch(logged.join('\n'), /SECRET-VALUE/);
-    assert.match(logged.join('\n'), /code=EBOOM syscall=read/);
-  } finally { await srv.close(); }
-});
 
-test('apply: a cancel still closing Chrome still counts as the live session', async () => {
-  const { fakePage, PAGE_URL } = await import('./helpers/fake-page.mjs');
-  const { startFakeCdp } = await import('./helpers/fake-cdp.mjs');
-  const { connect } = await import('../src/helper/apply/cdp.mjs');
-  const dir = tmp();
-  const j = (n) => makeJob({ source: 'greenhouse', company: 'Acme', nativeId: n, title: `Developer ${n}`, url: `https://boards.greenhouse.io/acme/jobs/${n}`, location: 'Vancouver, BC', postedAt: new Date(Date.now() - 864e5).toISOString(), description: 'Python, Flask, REST APIs, pytest, Docker.' });
-  const a = j(1), b = j(2);
-  const { gz, meta } = makePool([a, b]);
-  writeFileSync(join(dir, 'pool.json.gz'), gz); writeFileSync(join(dir, 'pool-meta.json'), JSON.stringify(meta));
-  const { api, script } = fakePage([]); // no form on the page: the session pauses with its channel open
-  const fake = await startFakeCdp(script); api.fake = fake;
-  let release, closing = new Promise(r => { release = r; }), opened = 0;
-  const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => ({}), cdp: async () => {
-    opened++;
-    const conn = await connect({ port: fake.port });
-    return { conn: new Proxy(conn, { get: (t, k) => k === 'close' ? async () => { await closing; await t.close(); } : Reflect.get(t, k) }), kill() {} };
-  }, allowOfflinePrep: true } });
-  app.uploadResume({ filename: 'r.docx', dataBase64: readFileSync(new URL('./fixtures/resume/sample-resume.docx', import.meta.url)).toString('base64') });
-  app.saveProfile({ targetRoles: ['Developer'], province: 'BC', done: true });
-  await app.refresh();
-  for (let i = 0; i < 200 && (await app.status()).preparing?.running !== false; i++) await new Promise(r => setTimeout(r, 20));
-  try {
-    app.startApply(a.id);
-    for (let i = 0; i < 750 && (await app.status()).apply.state !== 'blocked'; i++) await new Promise(r => setTimeout(r, 20));
-    assert.equal((await app.status()).apply.state, 'blocked');
-    const cancelling = app.applyCancel(); // marks the session cancelled, then waits on the browser to close
-    const again = app.applyCancel(); // a double click must not release the lock early
-    await new Promise(r => setTimeout(r, 20));
-    assert.throws(() => app.startApply(b.id), { status: 409 });
-    assert.equal(opened, 1);
-    await Promise.race([again, new Promise(r => setTimeout(r, 50))]);
-    assert.throws(() => app.startApply(b.id), { status: 409 }); // still closing, whatever the second cancel did
-    assert.equal(opened, 1);
-    release(); await Promise.all([cancelling, again]);
-    assert.equal((await app.status()).apply.state, 'idle');
-    closing = Promise.resolve();
-    app.startApply(b.id); // now it may
-    assert.equal(opened, 2);
-    await app.applyCancel();
-  } finally { release(); await fake.stop(); }
-});
 
-test('apply: review counts as live, an answer and a continue work with a live session, and documents are not prepared meanwhile', async () => {
-  const { fakePage } = await import('./helpers/fake-page.mjs');
-  const { startFakeCdp } = await import('./helpers/fake-cdp.mjs');
-  const { connect } = await import('../src/helper/apply/cdp.mjs');
-  const { writeAnswer, readAnswers } = await import('../src/helper/apply/answers.mjs');
-  const dir = tmp();
-  const j = (n) => makeJob({ source: 'greenhouse', company: 'Acme', nativeId: n, title: n === 4242 ? 'Software Developer' : 'Python Developer', url: `https://boards.greenhouse.io/acme/jobs/${n}`, location: 'Vancouver, BC', postedAt: new Date(Date.now() - 864e5).toISOString(), description: 'Python, Flask, REST APIs, pytest, Docker.' });
-  const a = j(4242), b = j(4243);
-  const { gz, meta } = makePool([a, b]);
-  writeFileSync(join(dir, 'pool.json.gz'), gz); writeFileSync(join(dir, 'pool-meta.json'), JSON.stringify(meta));
-  for (const [k, v] of Object.entries({ firstName: 'Jordan', lastName: 'Lee', email: 'me@example.com', phone: '604-555-0142' })) writeAnswer(dir, k, v);
-  const FIX = JSON.parse(readFileSync(new URL('./fixtures/apply/greenhouse-form.json', import.meta.url), 'utf8'));
-  const { api, script } = fakePage(FIX.map(n => ({ tag: n.tag, type: n.tag === 'input' ? n.type : '', id: n.id ?? '', name: n.name ?? '', automationId: n.automationId ?? '', label: n.label ?? '', autocomplete: n.autocomplete ?? '', required: !!n.required, maxlength: n.maxlength ?? null })));
-  const fake = await startFakeCdp(script); api.fake = fake;
-  const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => ({}), allowOfflinePrep: true, cdp: async () => ({ conn: await connect({ port: fake.port }), kill() {} }) } });
-  app.uploadResume({ filename: 'r.docx', dataBase64: readFileSync(new URL('./fixtures/resume/sample-resume.docx', import.meta.url)).toString('base64') });
-  app.saveProfile({ targetRoles: ['Software Developer'], province: 'BC', done: true });
-  await app.refresh();
-  for (let i = 0; i < 200 && (await app.status()).preparing?.running !== false; i++) await new Promise(r => setTimeout(r, 20));
-  try {
-    const started = app.startApply(a.id);
-    assert.equal(started.jobId, a.id);
-    for (let i = 0; i < 750 && (await app.status()).apply.state !== 'review'; i++) await new Promise(r => setTimeout(r, 25));
-    const at = (await app.status()).apply;
-    assert.equal(at.state, 'review', at.reason || at.step);
-    assert.throws(() => app.startApply(b.id), { status: 409 }); // review is still live: the window is the person's
-    // documents are not prepared while a session is live
-    const before = (await app.status()).preparing;
-    await app.prepareAll();
-    assert.deepEqual((await app.status()).preparing, before);
-    // an answer with a live session is stored, and the response is the session state
-    const r = app.applyAnswer('phone', '604-555-0199');
-    assert.equal(r.jobId, a.id);
-    assert.equal(readAnswers(dir).fields.phone.value, '604-555-0199');
-    assert.equal((await app.applyContinue()).state, 'done');
-    assert.equal(api.typed.some(t => /SECRET/.test(t)), false);
-    app.startApply(b.id); // finished: the next one may start
-    await app.applyCancel();
-  } finally { await fake.stop(); }
-});
 
-test('apply: a cancel while Chrome is still starting waits for that Chrome to be closed', async () => {
-  const { fakePage } = await import('./helpers/fake-page.mjs');
-  const { startFakeCdp } = await import('./helpers/fake-cdp.mjs');
-  const { connect } = await import('../src/helper/apply/cdp.mjs');
-  const dir = tmp();
-  const j = (n) => makeJob({ source: 'greenhouse', company: 'Acme', nativeId: n, title: `Developer ${n}`, url: `https://boards.greenhouse.io/acme/jobs/${n}`, location: 'Vancouver, BC', postedAt: new Date(Date.now() - 864e5).toISOString(), description: 'Build things' });
-  const a = j(1), b = j(2);
-  const { gz, meta } = makePool([a, b]);
-  writeFileSync(join(dir, 'pool.json.gz'), gz); writeFileSync(join(dir, 'pool-meta.json'), JSON.stringify(meta));
-  const { api, script } = fakePage([]);
-  const fake = await startFakeCdp(script); api.fake = fake;
-  let start, started = new Promise(r => { start = r; }), killed = 0, opened = 0;
-  const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => ({}), cdp: async () => {
-    opened++;
-    await started; // Chrome takes a while to come up
-    return { conn: await connect({ port: fake.port }), kill() { killed++; } };
-  } } });
-  await app.refresh();
-  try {
-    app.startApply(a.id);
-    const cancelling = app.applyCancel(); // resolves at once inside the session: Chrome does not exist yet
-    await new Promise(r => setTimeout(r, 30));
-    assert.throws(() => app.startApply(b.id), { status: 409 });
-    assert.equal(killed, 0);
-    start(); await cancelling; // Chrome came up, and was closed before the lock let go
-    assert.equal(killed, 1);
-    assert.equal((await app.status()).apply.state, 'idle');
-    app.startApply(b.id); assert.equal(opened, 2);
-    start(); await app.applyCancel();
-  } finally { start(); await fake.stop(); }
-});
 
-test('the board is told which jobs Apply can drive, by the same test the apply route makes', async () => {
-  const dir = tmp();
-  const day = new Date(Date.now() - 864e5).toISOString();
-  const mk = (source, n, url) => makeJob({ source, company: 'Acme', nativeId: n, title: `Developer ${n}`, url, location: 'Vancouver, BC', postedAt: day, description: 'Build things' });
-  const ok = mk('greenhouse', 1, 'https://boards.greenhouse.io/acme/jobs/1');
-  const wd = mk('workday', 2, 'https://beta.wd1.myworkdayjobs.com/en/job/2');
-  const embedded = mk('greenhouse', 3, 'https://careers.acme.com/jobs?gh_jid=3'); // a company page embedding a board: no form URL
-  const { gz, meta } = makePool([ok, wd, embedded]);
-  writeFileSync(join(dir, 'pool.json.gz'), gz); writeFileSync(join(dir, 'pool-meta.json'), JSON.stringify(meta));
-  const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => ({}) } });
-  await app.refresh();
-  const srv = createServer(app, { token: 'tok' });
-  const port = await srv.listen(0);
-  try {
-    const r = await (await fetch(`http://127.0.0.1:${port}/api/jobs?province=BC&remote=no`, { headers: { 'x-b3spoken-token': 'tok' } })).json();
-    const by = Object.fromEntries(r.jobs.map(j => [j.id, j.canApply]));
-    assert.equal(by[ok.id], true);
-    assert.equal(by[wd.id], false);
-    assert.equal(by[embedded.id], false);
-    const pj = async u => (await (await fetch(`http://127.0.0.1:${port}/api/paste`, { method: 'POST', headers: { 'x-b3spoken-token': 'tok' }, body: JSON.stringify({ url: u }) })).json());
-    const pasted = await pj(ok.url); // already in the list: the answer carries the job
-    assert.equal(pasted.job?.canApply, true);
-  } finally { await srv.close(); }
-});
 
-test('with no Chrome on the computer Apply is not offered: the card keeps its link, says why, and status says so', async () => {
-  const dir = tmp();
-  const day = new Date(Date.now() - 864e5).toISOString();
-  const mk = (n, url, extra = {}) => makeJob({ source: 'greenhouse', company: 'Acme', nativeId: n, title: `Developer ${n}`, url, location: 'Vancouver, BC', postedAt: day, description: 'Build things', ...extra });
-  const ok = mk(1, 'https://boards.greenhouse.io/acme/jobs/1');
-  const { gz, meta } = makePool([ok]);
-  writeFileSync(join(dir, 'pool.json.gz'), gz); writeFileSync(join(dir, 'pool-meta.json'), JSON.stringify(meta));
-  const hasChrome = { v: false };
-  const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => ({}), findChrome: () => (hasChrome.v ? '/usr/bin/google-chrome' : '') } });
-  await app.refresh();
-  const srv = createServer(app, { token: 'tok' });
-  const port = await srv.listen(0);
-  const get = async p => (await (await fetch(`http://127.0.0.1:${port}${p}`, { headers: { 'x-b3spoken-token': 'tok' } })).json());
-  try {
-    let r = await get('/api/jobs?province=BC&remote=no');
-    assert.equal(r.jobs[0].canApply, false);
-    assert.equal(r.jobs[0].applyNeedsChrome, true);
-    assert.equal((await get('/api/status')).chrome, false);
-    hasChrome.v = true;
-    r = await get('/api/jobs?province=BC&remote=no');
-    assert.equal(r.jobs[0].canApply, true);
-    assert.equal(r.jobs[0].applyNeedsChrome, undefined);
-    assert.equal((await get('/api/status')).chrome, true);
-  } finally { await srv.close(); }
-});
 
-test('Apply is offered only when the button and the link lead to the same form', async () => {
-  const { drivable } = await import('../src/helper/apply/adapters/index.mjs');
-  const base = { source: 'greenhouse', url: 'https://boards.greenhouse.io/acme/jobs/1' };
-  assert.ok(drivable(base));
-  assert.ok(drivable({ ...base, applyUrl: base.url }));
-  assert.equal(drivable({ ...base, applyUrl: 'https://boards.greenhouse.io/acme/jobs/2' }), null, 'a different posting');
-  assert.equal(drivable({ ...base, applyUrl: 'https://careers.acme.com/apply?gh_jid=1' }), null, 'a different site');
-  const lever = { source: 'lever', url: 'https://jobs.lever.co/acme/abc' };
-  assert.ok(drivable({ ...lever, applyUrl: 'https://jobs.lever.co/acme/abc/apply' }), 'the same form by another spelling');
-});
 
-test('apply: refused while the board is still making its documents, then allowed', async () => {
-  const dir = tmp();
-  const jobs = [1, 2, 3].map(n => makeJob({ source: 'greenhouse', company: 'Acme', nativeId: n, title: 'Software Developer', url: `https://boards.greenhouse.io/acme/jobs/${n}`, location: 'Vancouver, BC', postedAt: new Date(Date.now() - 864e5).toISOString(), description: 'Python, Flask, REST APIs, pytest, Docker.' }));
-  const { gz, meta } = makePool(jobs);
-  writeFileSync(join(dir, 'pool.json.gz'), gz); writeFileSync(join(dir, 'pool-meta.json'), JSON.stringify(meta));
-  const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => ({}), allowOfflinePrep: true, cdp: async () => { throw new Error('no browser in this test'); } } });
-  app.uploadResume({ filename: 'r.docx', dataBase64: readFileSync(new URL('./fixtures/resume/sample-resume.docx', import.meta.url)).toString('base64') });
-  app.saveProfile({ targetRoles: ['Software Developer'], province: 'BC', done: true });
-  await app.refresh();
-  for (let i = 0; i < 400 && (await app.status()).preparing?.running !== false; i++) await new Promise(r => setTimeout(r, 20));
-  app.saveProfile({ ...app.profile(), payGoal: 130000 }); // the documents are out of date: the next prepare makes them again
-  const running = app.prepareAll(); // its first step runs synchronously, so the board is "preparing" from here
-  assert.equal(app.startApply && (() => { try { app.startApply(jobs[0].id); return 'started'; } catch (e) { return `${e.status}: ${e.message}`; } })(), '409: The board is still making your resumes and cover letters (documents). Try again in a moment.');
-  await running;
-  for (let i = 0; i < 400 && (await app.status()).preparing?.running !== false; i++) await new Promise(r => setTimeout(r, 20));
-  app.startApply(jobs[0].id);
-  await app.applyCancel();
-});
 
 test('every answer key has a writer: the setup panel, or the profile figures the setup page already asks for', async () => {
   const { KEYS } = await import('../src/helper/apply/keys.mjs');
@@ -500,7 +243,7 @@ test('pay and start date come from the profile as numbers, and a stored answer a
   assert.equal(readAnswers(dir).fields.payTarget, undefined, 'nothing is written back to the store');
 });
 
-test('apply: a cover letter that claims a project built with someone else as the person\'s own is not attached, and says so', async () => {
+test('a cover letter that claims a project built with someone else as his own is not offered, and says why', async () => {
   const dir = tmp();
   const j = makeJob({ source: 'greenhouse', company: 'Acme', nativeId: 7, title: 'Software Developer', url: 'https://boards.greenhouse.io/acme/jobs/7', location: 'Vancouver, BC', postedAt: new Date(Date.now() - 864e5).toISOString(), description: 'React, Node.js, Python, REST APIs and Docker.' });
   const { gz, meta } = makePool([j]);
@@ -512,13 +255,15 @@ test('apply: a cover letter that claims a project built with someone else as the
   for (let i = 0; i < 400 && (await app.status()).preparing?.running !== false; i++) await new Promise(r => setTimeout(r, 20));
   const made = app.documents(j.id);
   assert.ok(made?.letter.join(' ').includes('In my Shift Planner project'), 'the rules-only letter, made before any tick, speaks of it as the person\'s own');
-  let p = app.applyPaths(j.id);
-  assert.ok(p.letter && !p.caution, 'nothing is held back while no project is marked');
+  // The check lives on the card where he downloads the letter, read against his CURRENT ticks: he may tick a
+  // project as joint long after the letter was written.
+  let files = app.documentIndex()[j.id];
+  assert.ok(files.letter && !files.caution, 'nothing is held back while no project is marked');
   app.saveSharedProjects({ shared: ['Shift Planner'] });
-  p = app.applyPaths(j.id);
-  assert.equal(p.letter, null);
-  assert.match(p.caution, /alone built Shift Planner/);
-  assert.ok(p.resume);
+  files = app.documentIndex()[j.id];
+  assert.equal(files.letter, undefined, 'the letter is not offered');
+  assert.match(files.caution, /alone built Shift Planner/);
+  assert.ok(files.resume, 'the resume is still offered');
 });
 
 // ---- the questions box ----

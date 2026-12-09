@@ -37,15 +37,6 @@ Please **don't** open a public issue for a security problem. Use GitHub's **Secu
 - career-ops is installed at a tested commit pinned in `app/kit.json`, never "whatever is on main today". Updates only move it forward to the next tested commit.
 - The AI tools are the vendors' official npm packages, installed into the kit's own `tools` folder.
 
-## The Chrome window the apply assistant opens
-
-When you press Apply on a supported job board, B3spoken opens Google Chrome with a profile of its own, kept in B3spoken's data folder (on Windows, `%LOCALAPPDATA%\B3spoken\chrome-profile`). It is separate from your everyday Chrome, so it is empty the first time. It fills the application form and stops before Submit; you read the form and press Submit yourself.
-
-- That profile accumulates what any browser profile does: cookies, saved sessions and logins for every employer site you sign in to inside it. Sign in to each employer once there, as you would anywhere. **Never use it for personal email, banking or anything else.**
-- Close the B3spoken Chrome window when you have finished with an application. Chrome allows one window per profile, so the next application cannot open until the last one is closed.
-- B3spoken drives that window over a private pipe where it can. If it cannot, it falls back to a local debugging port, which has no password and stays open for as long as the window does; the apply panel tells you when that has happened. Close the window as soon as you have submitted.
-- To remove everything the profile holds, close the window and delete the `chrome-profile` folder. B3spoken makes a fresh one next time.
-
 ## What it can't protect against
 
 - Anything already running as your user account (malware) can read your files. That's true of any app.

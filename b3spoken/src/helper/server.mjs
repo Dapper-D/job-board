@@ -9,16 +9,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { queryJobs, PROVINCES, VIEWS, viewCounts, DEFAULT_AGE_DAYS } from './jobs.mjs';
 
 import { readAsset } from './assets.mjs';
-import { drivable } from './apply/adapters/index.mjs';
 
-// Whether Apply can drive this job's form: the same test startApply makes, so the board never offers a button
-// the helper would answer with a 422.
-// Also false when Chrome is not on this computer: the click would be taken over and nothing would open, so the
-// card keeps its plain link and says why (`applyNeedsChrome`).
-const applyFlags = (j, chrome) => {
-  const ok = !!drivable(j);
-  return { canApply: ok && chrome, ...(ok && !chrome ? { applyNeedsChrome: true } : {}) };
-};
 const page = f => readAsset(`src/helper/public/${f}`);
 const STATIC = { '/app.js': 'text/javascript; charset=utf-8', '/roles.js': 'text/javascript; charset=utf-8', '/app.css': 'text/css; charset=utf-8', '/setup.js': 'text/javascript; charset=utf-8' };
 const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/setup': 'setup.html' };
@@ -33,7 +24,7 @@ async function readBody(req, max = 1e6) {
   try { return text ? JSON.parse(text) : {}; } catch { throw Object.assign(new Error('bad JSON'), { status: 400 }); }
 }
 
-// Errors from the apply session and the browser can carry a typed value in their message, so the message is never
+// Errors can carry a typed value in their message, so the message is never
 // logged: only the kind of error and where it happened.
 const logError = e => {
   const head = `${e?.name || 'Error'}: ${e?.message}`, stack = String(e?.stack || '');
@@ -72,9 +63,8 @@ export function createServer(app, { token = randomBytes(24).toString('base64url'
       if (route === 'GET /api/jobs') {
         const p = Object.fromEntries(url.searchParams);
         const province = PROVINCES.includes(p.province) ? p.province : '';
-        const chrome = app.chromeFound?.() !== false;
         const page = queryJobs(app.jobs(), { q: String(p.q || '').slice(0, 200), province, remote: p.remote, source: p.source, maxAgeDays: Number(p.maxAgeDays) || DEFAULT_AGE_DAYS, offset: Math.max(0, Number(p.offset) || 0), limit: Math.max(1, Number(p.limit) || 50), sort: p.sort === 'date' ? 'date' : 'score', view: VIEWS.includes(p.view) ? p.view : '', minLabel: ['Good', 'Strong'].includes(p.minLabel) ? p.minLabel : '' });
-        return send(res, 200, { ...page, jobs: page.jobs.map(j => { const r = app.reviewOf?.(j.id); return { ...j, ...applyFlags(j, chrome), ...(r ? { review: r } : {}) }; }), counts: viewCounts(app.jobs()) }); // AI traps are found when jobs are scored (see main.mjs)
+        return send(res, 200, { ...page, jobs: page.jobs.map(j => { const r = app.reviewOf?.(j.id); return { ...j, ...(r ? { review: r } : {}) }; }), counts: viewCounts(app.jobs()) }); // AI traps are found when jobs are scored (see main.mjs)
       }
       const conM = url.pathname.match(/^\/api\/jobs\/(.+)\/contacts$/);
       if (conM && req.method === 'POST') return send(res, 200, await app.contacts(decodeURIComponent(conM[1]), { refresh: (await readBody(req)).refresh === true }));
@@ -118,12 +108,7 @@ export function createServer(app, { token = randomBytes(24).toString('base64url'
       if (route === 'GET /api/health') return send(res, 200, await app.healthCheck());
       if (route === 'POST /api/jobbank/check') return send(res, 200, await app.checkJobBank());
       // Apply assistant. Four routes and no more: nothing here submits an application.
-      const applyM = url.pathname.match(/^\/api\/jobs\/([^/]+)\/apply$/);
-      if (applyM && req.method === 'POST') return send(res, 202, app.startApply(decodeURIComponent(applyM[1])));
-      if (route === 'POST /api/apply/continue') return send(res, 200, await app.applyContinue());
-      if (route === 'POST /api/apply/answer') { const b = await readBody(req); return send(res, 200, app.applyAnswer(String(b.key ?? ''), b.value)); }
-      if (route === 'POST /api/apply/cancel') return send(res, 200, await app.applyCancel());
-      // Setup panel for the apply assistant: stored answers, the answer bank, and projects built with someone else.
+      // Setup panel: stored answers, the answer bank, and projects built with someone else.
       if (route === 'GET /api/answers') return send(res, 200, app.contactAnswers());
       if (route === 'PUT /api/answers') return send(res, 200, app.saveContactAnswers(await readBody(req)));
       if (route === 'POST /api/bank/seed') return send(res, 200, app.seedLetters(await readBody(req, 40e6)));
