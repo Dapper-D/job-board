@@ -7,7 +7,8 @@ For what is live right now, see [`../STATE.md`](../STATE.md). For decisions alre
 
 | Started | What | Status |
 |---|---|---|
-| 2026-12-08 | [Folder-based working record](2026-12-08-folder-based-workflow.md) | in progress |
+| 2026-12-08 | [The questions box](2026-12-08-questions-box.md) | built on the private branch |
+| 2026-12-08 | [Folder-based working record](2026-12-08-folder-based-workflow.md) | done |
 | 2026-11-26 | [Apply assistant, slice 1](2026-11-26-apply-assistant.md) | built and reviewed; pushed, not merged; needs one real Windows run |
 | 2026-11-26 | [Using the whole page, and showing the whole portfolio](2026-11-26-resume-page-fill.md) | shipped |
 | 2026-11-05 | [B3spoken, before there was a record](2026-11-05-b3spoken-product.md) | live (reconstructed) |

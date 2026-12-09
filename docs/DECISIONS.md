@@ -48,6 +48,29 @@ ledger of the run that declined them.
   a sentence about authorship. The code uses no name. *If wrong:* the records read slightly more abstractly about
   which honest sentence the check refuses.
 
+## 2026-12-09 — The questions box
+
+- **`checkDraft` has no credential, job-title or seniority check, and that is the largest known gap in the
+  honesty machinery.** "I am a certified AWS Solutions Architect and hold a CISSP", "I led a team of eight
+  engineers at my last company" — both pass every check and are shown as drafted answers. `checkDraft` catches a
+  placeholder, another company's name, an unsupported duration and a sole claim on a shared project; it does not
+  catch an invented qualification. Not fixed with the questions box because it is a change to the checker the
+  whole apply feature shares and needs its own design: a naive certification regex would start refusing honest
+  sentences. Mitigated by the box's copy, which now says answers are *checked against* his resume rather than
+  drawn from it, and says to read each one. *If wrong:* an invented credential reaches an application he did not
+  read carefully — the one failure mode his standing rule exists to prevent.
+- **The review no longer drafts application answers at all.** That path invented the questions from the posting
+  and ran none of them through `checkDraft` or `soleClaim`, so it could hand him a sole-credit claim on a jointly
+  built project to paste into a form. *If wrong:* nothing — the questions box answers the form's real questions
+  and checks each one.
+- **Five identifier keys may fill from the store on a loose match, but only when the question is the ask.** The
+  first version keyed on the key alone, and "Describe your experience with GitHub Actions." came back as his
+  GitHub URL. `FLOOR` still governs everything else, so the hourly/yearly pay hazard is untouched. *If wrong:* a
+  question phrased as a bare request for something he has stored is answered from the store.
+- **A sole claim split across two sentences still escapes `soleClaim`**, which needs the project name and the
+  ownership verb in one sentence. Unchanged from before this work; widening it needs cross-sentence tracking that
+  would start refusing honest prose. *If wrong:* unchanged — this is the paraphrase gap already recorded above.
+
 ## 2026-12-08 — Apply assistant onto the private build
 
 - **A merge from a main-based branch into `private-job-city-address` silently deletes the private identity.**

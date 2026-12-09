@@ -22,8 +22,10 @@ Last checked: 2026-12-08.
   As of 2026-12-08 its 38 commits are cherry-picked onto `private-job-city-address`, so the owner can test Apply
   in the build he actually runs (port 4748, his own resume and tracker); 674 tests pass there. Merging into
   `main` still waits on the Windows run below.
-- **Folder-based working record** — [`work/2026-12-08-folder-based-workflow.md`](work/2026-12-08-folder-based-workflow.md).
-  This. In progress.
+- **The questions box** — [`work/2026-12-08-questions-box.md`](work/2026-12-08-questions-box.md). Built on
+  `private-job-city-address`, 730 tests. Replaces the old Application answers button, which answered invented
+  questions and checked nothing it said. Not on `main`.
+- **Folder-based working record** — [`work/2026-12-08-folder-based-workflow.md`](work/2026-12-08-folder-based-workflow.md). Done.
 
 ## Waiting on him
 
@@ -65,3 +67,5 @@ branch is a push.
   on main. It is described on `private-job-city-address` in that branch's own `CLAUDE.md`.
 - The apply assistant has never run on Windows, and its three form fixtures were written from memory rather than
   captured from a live page.
+- `checkDraft` has no credential, job-title or seniority check. An invented certification passes every check the
+  software has. See [`DECISIONS.md`](DECISIONS.md); it is the largest known gap in the honesty machinery.
