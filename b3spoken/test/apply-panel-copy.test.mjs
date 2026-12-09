@@ -66,3 +66,10 @@ test('an answer he can keep, and an unanswered one he can fill in', () => {
 test('every answer is copyable on its own', () => {
   assert.match(appJs, /Copy/, 'each answer has a copy action');
 });
+
+test('the card says which kind of Apply this is, visibly and not only in a tooltip', () => {
+  // Before: a driveable job and a plain link both read "Apply" and differed only by a title attribute, which is
+  // why he could not find the apply assistant at all.
+  assert.match(appJs, /Apply with B3spoken/, 'a form B3spoken can fill says so on the control');
+  assert.match(appJs, /Apply on their site/, 'a form it cannot fill says so too');
+});

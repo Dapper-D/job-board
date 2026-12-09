@@ -325,9 +325,11 @@ function card(j) {
   if (href) {
     // Some sources give the application form; others only the posting. Say which this is.
     const form = !!safeLink(j.applyUrl);
-    const a = el("a", "apply", form ? "Apply" : "View posting");
+    // Say on the control itself which of the three this is. A tooltip is not findable: before this, a form
+    // B3spoken can fill and one it cannot both read "Apply" and differed only by a title attribute.
+    const a = el("a", "apply", form ? "Apply on their site" : "View posting");
     a.title = form
-      ? "Opens this employer's application form."
+      ? "Opens this employer's application form in your browser."
       : "Opens the job posting on the employer's site. Their Apply button is on that page.";
     a.href = href;
     a.target = "_blank";
@@ -335,7 +337,7 @@ function card(j) {
     // A supported source: Apply starts a session that fills the form in your own Chrome. The link stays an
     // ordinary link underneath, so anything the click does not handle behaves as it always did.
     if (j.canApply) {
-      a.textContent = "Apply";
+      a.textContent = "Apply with B3spoken";
       a.title =
         "Opens this application in your Chrome and fills in what it can. You read it and submit it yourself.";
       a.addEventListener("click", (ev) => {
