@@ -18,13 +18,14 @@ Last checked: 2026-12-08.
 ## In flight
 
 - **Apply assistant, slice 1** — [`work/2026-11-26-apply-assistant.md`](work/2026-11-26-apply-assistant.md).
-  Built, reviewed twice. Branch `apply-assistant-slice-1` is pushed and **not merged into main**.
-  As of 2026-12-08 its 38 commits are cherry-picked onto `private-job-city-address`, so the owner can test Apply
-  in the build he actually runs (port 4748, his own resume and tracker); 674 tests pass there. Merging into
-  `main` still waits on the Windows run below.
-- **The questions box** — [`work/2026-12-08-questions-box.md`](work/2026-12-08-questions-box.md). Built on
-  `private-job-city-address`, 730 tests. Replaces the old Application answers button, which answered invented
-  questions and checked nothing it said. Not on `main`.
+  **Merged into `main` by the owner as PR #26 on 2026-12-09**, and cherry-picked onto
+  `private-job-city-address` the day before so he can test Apply in the build he actually runs (port 4748, with
+  his own resume and tracker). It is on both branches and in neither release yet. **It has still never run on
+  Windows** — see what is waiting on him, below.
+- **The questions box** — [`work/2026-12-08-questions-box.md`](work/2026-12-08-questions-box.md). On both
+  branches as of 2026-12-09: built on `private-job-city-address` (730 tests), then cherry-picked onto `main`
+  (727 tests) after PR #26 put the apply assistant on main and left the public build still shipping the old
+  unchecked Application answers button.
 - **Folder-based working record** — [`work/2026-12-08-folder-based-workflow.md`](work/2026-12-08-folder-based-workflow.md). Done.
 
 ## Waiting on him

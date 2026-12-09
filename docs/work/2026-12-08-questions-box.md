@@ -1,6 +1,10 @@
 # The questions box
 
-**Status:** built on `private-job-city-address`. 730 tests pass.
+**Status:** on both branches. Built on `private-job-city-address` (730 tests), cherry-picked onto `main` on
+2026-12-09 (727 tests) — because PR #26 put the apply assistant on `main` and left the public build still
+shipping the old unchecked Application answers button. `public-build-check` was run on the cherry-picked result
+before it landed, since the cherry-pick crossed from the private branch to `main`, which is the direction that
+caused PR #23.
 
 He pastes the questions an application actually asks; each one comes back answered from his own resume and saved
 answers, or handed back with a reason. He copies what he wants and pastes it himself.
