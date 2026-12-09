@@ -1,5 +1,41 @@
 # B3spoken changelog
 
+## 0.1.21 (private build)
+
+### The big change: Apply no longer opens a browser
+- **B3spoken does not fill in application forms any more.** It used to open Chrome and type into the employer's
+  form while you watched. That is gone. You apply on the employer's own site, the way you would anyway, and the
+  Apply link on a card is now just a link.
+- **Why:** it only ever worked on four job boards, it had never once been run on Windows, and it was the most
+  complicated part of the app by a long way. The part that was actually worth keeping is below.
+
+### New: paste the questions a form asks, get answers back
+- **Every job card has a box for the questions.** Paste what the application actually asks - all of them at once,
+  numbered, bulleted or one per line - and press Answer these. Each question comes back with its own answer and
+  a Copy button.
+- **Answers come from your own material.** Your resume, and the answers you have saved. Each one is checked
+  before you see it: it will not name a company that is not this employer, invent a length of time your resume
+  does not support, or claim you were the only one on a project you marked as shared.
+- **Questions B3spoken should not answer for you are handed back**, with the question restated - work
+  authorization, sponsorship, criminal record, security clearance and the like. A wrong answer there is a false
+  statement on an application, so it stays yours.
+- **A question it has no answer for gets a box.** Fill it in once - notice period, driver's licence, how many
+  days you can work onsite - and every later form answers it for you.
+- **Anything already saved is filled from your saved answers**, never written by the AI. Your LinkedIn comes from
+  your LinkedIn, not from a model's guess at one.
+- **It replaces "Application answers"**, which answered questions it had invented from the posting and checked
+  nothing it said.
+
+### Cover letters
+- **A letter that says you were the ONLY one on a project you marked as shared is flagged**, with a note on the
+  card. The letter is still offered: it is yours and you send it. Saying you built something you built with
+  someone else is not flagged - you did build it.
+
+### Everything else
+- The "Check link" box and the board are unchanged. Your resume, saved answers and tracker are untouched by this
+  update.
+
+## 0.1.20
 ## 0.1.20 (private build)
 
 ### Setup
