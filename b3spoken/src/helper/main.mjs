@@ -1552,8 +1552,10 @@ export function createApp(
     track,
     dueCount: () => Object.values(tracker()).filter((e) => dueToday(e)).length,
     // The letter is read against his CURRENT ticks for projects built with someone else: he may tick one long
-    // after the letter was written, and a letter saying "I built" about a joint project is a sentence nobody
-    // asked for, in his name. Such a letter is not offered, and the card says why. The resume still is.
+    // after the letter was written. The check is narrow - it fires only on a claim that he was the ONLY one
+    // ("by myself", "alone", "the sole author"), because building something with someone else does not make
+    // "I built it" untrue. When it fires the letter is still offered, with a note: it is his document and he
+    // sends it himself. Withholding it would be deciding for him.
     documentIndex: () =>
       Object.fromEntries(
         Object.entries(readJson(join(dir, "documents", "index.json"), {}))
@@ -1563,14 +1565,13 @@ export function createApp(
               ? soleClaim((d.letter || []).join("\n"), applyLibrary())
               : null;
             const files = { ...d.files };
-            if (claimed) delete files.letter;
             return [
               id,
               {
                 ...files,
                 ...(d.note ? { note: d.note } : {}),
                 ...(claimed
-                  ? { caution: `Your cover letter says you alone built ${claimed}, which you built with someone else, so it is not offered here. Fix that sentence and make the documents again.` }
+                  ? { caution: `Your cover letter says you built ${claimed} alone, and you have it marked as built with someone else. Worth a look before you send it.` }
                   : {}),
               },
             ];
