@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { findAiTrap, usesTrap } from '../src/helper/tailor/guard.mjs';
 import { cleanDraft, draftPrompt, cleanDraftInput } from '../src/helper/tailor/drafts.mjs';
+import { REVIEW_PROMPT, cleanReview } from '../src/helper/tailor/review.mjs';
 import { makeJob } from '../src/scan/job.mjs';
 import { createApp } from '../src/helper/main.mjs';
 
@@ -166,9 +167,9 @@ test('AI review: scores out of 10, requirements matched to evidence, checked and
   const r = cleanReview({ call: 'stretch', techScore: 12, fitScore: '6', summary: 'x'.repeat(900), requirements: [{ requirement: 'Python', match: 'strong', evidence: 'Built a Python API' }, { requirement: '' }], gaps: ['Kafka'], leadWith: ['Budget Tracker'] });
   assert.equal(r.call, 'Stretch'); assert.equal(r.techScore, 10); assert.equal(r.fitScore, 6); assert.equal(r.summary.length, 600);
   assert.deepEqual(r.requirements, [{ requirement: 'Python', required: true, match: 'Strong', evidence: 'Built a Python API' }]);
-  // Application answers come with Apply and Stretch reviews; Skip has none.
-  assert.deepEqual(cleanReview({ call: 'Apply', techScore: 7, fitScore: 7, answers: [{ q: 'Start date?', a: 'I can start [date].' }, { q: '', a: 'x' }] }).answers, [{ q: 'Start date?', a: 'I can start [date].' }]);
-  assert.deepEqual(cleanReview({ call: 'Skip', techScore: 2, fitScore: 2, answers: [{ q: 'Start date?', a: 'Now.' }] }).answers, []);
+  // The review no longer carries application answers at all: that path invented the questions and
+  // checked nothing it said. The questions box answers the form's real questions, and checks each one.
+  assert.ok(!cleanReview({ call: 'Apply', techScore: 7, fitScore: 7, answers: [{ q: 'Start date?', a: 'Now.' }] }).answers?.length);
   assert.deepEqual(namedContacts('Recruiter: Jane Smith. Contact Priya Patel, Talent Acquisition Partner.').map(p => p.name), ['Jane Smith', 'Priya Patel']);
   const job = { source: 'jobbank', company: 'Acme', title: 'Developer', url: 'https://www.jobbank.gc.ca/jobsearch/jobposting/123', description: 'Recruiter: Jane Smith' };
   const got = await findContacts(job, { robots: async () => true, get: async url => ({ text: /jobbank/.test(url) ? 'How to apply: By email hiring@acme-dev.ca or noreply@jobbank.gc.ca' : '' }) });
@@ -302,4 +303,13 @@ test('a claim planted anywhere in the letter is caught, and the posting’s own 
     assert.ok(ok({ hook: claim, bullets: [] }), claim);
   // and an honest draft still passes
   assert.equal(draft({ hook: 'Beta builds good tools.', proof: 'I used Python at Acme.', bullets: [] }).problem, '');
+});
+
+test('the review no longer invents application questions', () => {
+  // That was the unchecked path: answers the AI guessed at, never run through checkDraft or soleClaim. The
+  // questions box answers the questions the form actually asks, and checks every one.
+  assert.doesNotMatch(REVIEW_PROMPT({ title: 'Dev', company: 'Acme', description: 'x' }, 'resume', {}), /"answers"/);
+  const r = cleanReview({ techScore: 7, fitScore: 7, call: 'Apply', summary: 'Fits.', requirements: [], gaps: [],
+    leadWith: [], eligibility: 'ok', answers: [{ q: 'Why us?', a: 'Because.' }] });
+  assert.ok(!r.answers || !r.answers.length, 'an answers array from the AI is dropped');
 });
