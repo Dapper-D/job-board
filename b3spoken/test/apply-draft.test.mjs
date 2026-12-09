@@ -129,7 +129,9 @@ test('dir is required', async () => {
 
 test('a hand-written bank entry is checked like a draft: a sole claim on a joint project is blank', async () => {
   const ctx = mk({ library: { ...library, entries: [...library.entries, { id: 'e3', kind: 'projects', heading: 'Under50 - budget tracker', shared: true, details: [], bullets: [{ id: 'e3b1', text: 'Tracked budgets.', flagged: false }] }] } });
-  saveAnswer(ctx.dir, Q, 'In my Under50 project, I built the whole budget tracker.');
+  // Only a claim that he was the ONLY one is refused: building it with someone else does not make
+  // "I built it" untrue, and refusing that refused an accurate sentence.
+  saveAnswer(ctx.dir, Q, 'In my Under50 project, I built the whole budget tracker by myself.');
   const r = await answerFor(Q, ctx);
   assert.equal(r.blank, true, JSON.stringify(r));
   assert.match(r.why, /Under50/);

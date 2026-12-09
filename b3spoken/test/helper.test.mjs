@@ -263,15 +263,26 @@ test('a cover letter that claims a project built with someone else as his own is
   const made = app.documents(j.id);
   assert.ok(made?.letter.join(' ').includes('In my Shift Planner project'), 'the rules-only letter, made before any tick, speaks of it as the person\'s own');
   // The check lives on the card where he downloads the letter, read against his CURRENT ticks: he may tick a
-  // project as joint long after the letter was written.
+  // project as joint long after the letter was written. It fires only on a claim that he was the ONLY one.
   let files = app.documentIndex()[j.id];
-  assert.ok(files.letter && !files.caution, 'nothing is held back while no project is marked');
+  assert.ok(files.letter && !files.caution, 'nothing is flagged while no project is marked');
   app.saveSharedProjects({ shared: ['Shift Planner'] });
   files = app.documentIndex()[j.id];
-  assert.equal(files.letter, undefined, 'the letter is not offered');
-  assert.match(files.caution, /alone built Shift Planner/);
-  assert.ok(files.resume, 'the resume is still offered');
+  // "In my Shift Planner project" says he worked on it, not that he was alone on it, so nothing is flagged.
+  assert.ok(files.letter, 'the letter is still offered');
+  assert.equal(files.caution, undefined, 'owning a shared project is not claiming it alone');
+
+  // Now make the letter claim he was the only one. That IS untrue, so it is flagged - and still offered,
+  // because it is his document and he sends it himself.
+  const idxFile = join(dir, 'documents', 'index.json');
+  const idx = JSON.parse(readFileSync(idxFile, 'utf8'));
+  idx[j.id].letter = ['I built Shift Planner entirely by myself.'];
+  writeFileSync(idxFile, JSON.stringify(idx));
+  files = app.documentIndex()[j.id];
+  assert.ok(files.letter, 'his own document is still offered');
+  assert.match(files.caution, /built Shift Planner alone/);
 });
+
 
 // ---- the questions box ----
 const boxApp = async (dir, ask) => {

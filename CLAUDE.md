@@ -27,8 +27,12 @@ These come from the owner and do not expire.
 
 - **Never state anything untrue about him.** No invented skills, numbers, job titles, dates or credentials — in a
   resume, a cover letter, or an application answer. If the evidence for a claim is not in his resume, the claim
-  does not get made. **Never claim sole authorship of work built with someone else:** where a project is marked
-  as shared, an unqualified "I built X" is refused. That is what `soleClaim` and `checkDraft` are for.
+  does not get made. **Never claim to have been the ONLY one on work built with someone else.** Where a project is
+  marked as shared, "I built it by myself / alone / single-handedly / I am the sole author" is refused. A plain
+  "I built X" is NOT refused and must not be: he did build it, and building it with someone else does not make
+  that untrue. The broader rule was tried and he rejected it on 2026-12-09 — it refused accurate sentences.
+  `soleClaim` and `checkDraft` hold this line. Where it fires on a document he already has, he is told and the
+  document is still offered: it is his, and he sends it himself.
 - **Never get around a CAPTCHA or a bot check**, and never drive a browser on his behalf. B3spoken had an apply
   assistant that filled employers' forms over the Chrome DevTools protocol; he had it removed entirely on
   2026-12-09. Do not rebuild it, and do not add anything that automates a site he is applying to.

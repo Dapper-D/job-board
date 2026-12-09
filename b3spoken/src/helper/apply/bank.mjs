@@ -182,11 +182,12 @@ function companyNames(text) {
 // The shared flag is set in setup (shared.mjs: the person ticks the projects built with someone else, and
 // startApply passes the library through withShared). Without a tick this check is INERT. Inert is not passing.
 // src/helper/resume/library.mjs has no shared/joint marker of its own, so this reads an explicit `shared: true`.
-// A sentence that names a shared project and claims it (an ownership verb, "by me", "my <project>", "solo") with
-// no co-author marker is refused, with or without an "I". "with Next.js" is not a co-author: "with" counts only
-// when a person follows it, so an honest "with Jude" is refused too (unsure means blank).
+// A sentence that names a shared project and claims it EXCLUSIVELY - "by myself", "alone", "solely", "the sole
+// author", "single-handedly" - with no co-author marker is refused. A plain ownership verb is not enough: "I
+// built X" is true of someone who built X with someone else, and refusing it refused honest prose.
 const OWN_VERB = /\b(?:built|build|created|developed|designed|wrote|made|engineered|architected|implemented|launched|authored|coded|shipped|led|owned|deployed|delivered|founded|started)\b/;
-const SOLE_WORDS = /\b(?:by me|by myself|my own|on my own|solely|sole|single ?handed\w*|solo|alone|mine|entirely|all by myself)\b/;
+// Bare "myself" too - "I built Under 50 myself" says he was the only one. "taught/teaching myself" is not that.
+const SOLE_WORDS = /\b(?:by me|my own|on my own|solely|sole|single ?handed\w*|solo|alone|mine|entirely)\b|(?<!taught )(?<!teaching )\bmyself\b/;
 const CO_AUTHOR = /\b(?:we|our|ours|us|jointly|joint|together|alongside|partners?|partnered|teammates?|colleagues?|classmates?|co ?(?:built|developed|created|authored|designed|wrote|founders?|authors?|owners?|led)|collaborat\w*|paired|pair programming|pairing|group project|team project|team effort|and i|and me|me and|(?:with|by|in) (?:a |an |my |our |the |another )?(?:partner|friend|friends|teammate|team|colleague|classmate|peer|developer|engineer|someone|group)|as (?:a|part of a) (?:team|group))\b/;
 const MY_THING = /\b(?:is|was) my\b|\bmy (?:own |personal |solo |side )?(?:project|app|application|tool|creation|product|site|website)\b/;
 // "with Jude": a capitalised word after "with" that is neither a known technology nor a word on the resume is a
@@ -223,7 +224,10 @@ export function soleClaim(text, library) {
       const s = squash(plain(sentence));
       if (!hasName(s, name)) continue;
       const rest = ` ${s} `.split(` ${name} `).join(' ');
-      const claims = OWN_VERB.test(s) || SOLE_WORDS.test(s) || s.includes(`my ${name}`) || MY_THING.test(s);
+      // Owning the work is not claiming it alone. He DID build it; that he built it with someone else does not
+      // make "I built it" untrue, and refusing that refused an ordinary, accurate sentence. Only a claim of
+      // EXCLUSIVITY - alone, by myself, solely, the sole author, single-handedly - is the thing that is not true.
+      const claims = SOLE_WORDS.test(s);
       // A sole-credit phrase in the sentence outranks a name after "with": "by myself with Svelte" is a sole claim.
       if (claims && !CO_AUTHOR.test(rest) && (SOLE_WORDS.test(s) || !withPerson(sentence, lib))) return projectName(e.heading);
     }

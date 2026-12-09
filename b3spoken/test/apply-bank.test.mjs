@@ -122,9 +122,11 @@ test('checkDraft: over maxlength fails; no maxlength means no limit', () => {
 });
 
 test('checkDraft: sole ownership of a shared project fails; honest wording passes', () => {
-  let r = checkDraft('I built Under50 to track spending.', ctx);
+  let r = checkDraft('I built Under50 single-handedly to track spending.', ctx);
   assert.equal(r.ok, false);
   assert.match(r.why, /Under50/);
+  // Plain ownership of a shared project is true and passes: he did build it.
+  assert.equal(checkDraft('I built Under50 to track spending.', ctx).ok, true);
   assert.equal(checkDraft('I designed and developed Under50 on my own.', ctx).ok, false);
   assert.equal(checkDraft('I built Under50 with a partner.', ctx).ok, true);
   assert.equal(checkDraft('We built Under50 together.', ctx).ok, true);
@@ -158,17 +160,23 @@ test('checkDraft: a known other employer is refused wherever it appears; the cal
 const refused = (t, extra = {}) => checkDraft(t, { ...ctx, ...extra }).ok === false;
 const passes = (t, extra = {}) => checkDraft(t, { ...ctx, ...extra }).ok === true;
 
-test('shared project: "with <technology>" is not a co-author', () => {
-  assert.ok(refused('I built Under50 with Next.js.'));
-  assert.ok(refused('I built Under50 with PostgreSQL and Prisma.'));
+test('shared project: "with <technology>" is not a co-author, so it cannot rescue an exclusive claim', () => {
+  assert.ok(refused('I built Under50 by myself with Next.js.'));
+  assert.ok(refused('I built Under50 entirely on my own with PostgreSQL and Prisma.'));
   assert.ok(passes('I built Under50 with a friend.'));
   assert.ok(passes('I built Under50 with my teammate.'));
+  // No exclusive claim at all: naming the stack is not claiming anything about who else worked on it.
+  assert.ok(passes('I built Under50 with Next.js.'));
 });
 
-test('shared project: no subject, passive, "by me", other verbs, "my project"', () => {
-  for (const t of ['Built Under50 end to end.', 'Under50 was built by me.', 'I shipped Under50.', 'Under50 is my project.',
-    'I led Under50.', 'I owned Under50 from start to finish.', 'I deployed Under50 to production.', 'I delivered Under50 on my own.',
-    'Delivered Under50.', 'My Under50 app tracks spending. I built Under50 and Under50 again.']) assert.ok(refused(t), t);
+test('shared project: an exclusive claim is refused however it is phrased; plain ownership is not', () => {
+  // Refused: the sentence says he was the only one.
+  for (const t of ['Under50 was built by me.', 'I delivered Under50 on my own.', 'I built Under50 entirely by myself.',
+    'Under50 was mine alone.']) assert.ok(refused(t), t);
+  // Not refused: he built it, and so did someone else. Both are true and the first is ordinary resume prose.
+  for (const t of ['Built Under50 end to end.', 'I shipped Under50.', 'Under50 is my project.', 'I led Under50.',
+    'I owned Under50 from start to finish.', 'I deployed Under50 to production.', 'Delivered Under50.',
+    'My Under50 app tracks spending. I built Under50 and Under50 again.']) assert.ok(passes(t), t);
 });
 
 test('shared project: plural and co-author wording passes, even when the name appears twice', () => {
@@ -244,9 +252,9 @@ test('shared project: "with <Name>" is a co-author, "with <technology>" is not',
   assert.ok(passes('I built Under50 with Jude.'));
   assert.ok(passes('I worked on Under50 with Jude.'));
   assert.ok(passes('Built Under50 with Jude and Next.js.'));
-  assert.ok(refused('I built Under50 with Next.js.'));
-  assert.ok(refused('I built Under50 with PostgreSQL.'));
-  assert.ok(refused('I built Under50 with React and Prisma.'));
+  assert.ok(refused('I built Under50 by myself with Next.js.'));
+  assert.ok(refused('I built Under50 on my own with PostgreSQL.'));
+  assert.ok(refused('I built Under50 solo, with React and Prisma.'));
 });
 
 test('classify: a prose cue beats a soft factual word, not a hard one', () => {
@@ -271,10 +279,12 @@ test('placeholders: __NAME__ and %NAME%', () => {
 // ---- third review round ----
 test('shared project: a sole-credit phrase is not rescued by a name or technology after "with"', () => {
   for (const t of ['I built Under50 by myself with Svelte.', 'I built Under50 entirely on my own with Bootstrap.',
-    'Under50 is my own project, made with Svelte.', 'I built Under50 with Great Care.', 'I built Under50 with Nuxt.',
-    'I built Under50 with Laravel.', 'I built Under50 solo with Jude watching.', 'I built Under50 with Next.js and PostgreSQL.',
-    'I built Under50 with Tailwind CSS.', 'I built Under50 with Great Care and Pride.'])
+    'Under50 is my own project, made with Svelte.', 'I built Under50 solo.'])
     assert.ok(refused(t), t);
+  // Naming the stack, or how carefully he worked, claims nothing about who else was on it.
+  for (const t of ['I built Under50 with Great Care.', 'I built Under50 with Nuxt.', 'I built Under50 with Laravel.',
+    'I built Under50 with Next.js and PostgreSQL.', 'I built Under50 with Tailwind CSS.'])
+    assert.ok(passes(t), t);
   for (const t of ['I built Under50 with Jude.', "I built Under50 with Jude's help.", 'I built Under50 with Jude Smith.']) assert.ok(passes(t), t);
 });
 
@@ -290,13 +300,17 @@ test('classify: "Do you have a car?" is factual', () => {
 });
 
 test('shared project: a common word or tech-shaped token after "with" is not a person', () => {
-  for (const t of ['I built Under50 with Passion.', 'I built Under50 with Pride.', 'I built Under50 with Zig.js.', 'I built Under50 with MongoDB2.', 'I built Under50 with ZxCvB.'])
+  // None of these claim exclusivity, so none are refused; what the test pins is that the word after "with" is
+  // not read as a co-author, which only matters once a sentence DOES claim he was the only one.
+  for (const t of ['I built Under50 by myself, with Passion.', 'I built Under50 solo with Zig.js.',
+                   'I built Under50 alone with MongoDB2.', 'I built Under50 on my own with ZxCvB.'])
     assert.ok(refused(t), t);
 });
 
 // ---- final review ----
 test('shared project: "Under 50" and "Under-50" are the same project as "Under50"', () => {
-  for (const t of ['I built Under 50 myself.', 'I built Under-50 by myself.', 'I created the Under 50 app.', 'Under 50 is my project.']) assert.ok(refused(t), t);
+  for (const t of ['I built Under 50 myself.', 'I built Under-50 by myself.', 'I created the Under 50 app on my own.',
+    'Under 50 was mine alone.']) assert.ok(refused(t), t);
   assert.ok(passes('I built Under 50 with Jude.'));
 });
 
@@ -308,7 +322,8 @@ test('durations: months are a length of time too', () => {
 
 test('soleClaim names the joint project a text claims alone, and is quiet otherwise', async () => {
   const { soleClaim } = await import('../src/helper/apply/bank.mjs');
-  assert.equal(soleClaim('In my Under50 project, I built the whole thing.', library), 'Under50');
+  assert.equal(soleClaim('In my Under50 project, I built the whole thing myself.', library), 'Under50');
+  assert.equal(soleClaim('In my Under50 project, I built the pricing page.', library), null, 'owning it is not claiming it alone');
   assert.equal(soleClaim('In our Under50 project, I built the pricing page.', library), null);
   assert.equal(soleClaim('I enjoy building tools.', library), null);
   assert.equal(soleClaim('In my Under50 project, I built it.', { entries: [] }), null);
@@ -320,4 +335,18 @@ test('shared project: a sole claim with no ownership verb is still a sole claim'
   for (const t of ['I am the sole author of Under 50.', 'I was the sole developer on Under 50.', 'Under 50 was a sole effort.'])
     assert.ok(refused(t), t);
   assert.ok(passes('I built Under 50 with Jude.'));
+});
+
+// ---- owning work is not claiming it alone ----
+test('saying you built a shared project is fine; saying you built it ALONE is not', () => {
+  // He built it. That he built it with someone else does not make "I built it" untrue, and refusing that was
+  // refusing an ordinary, accurate sentence. Only a claim of EXCLUSIVITY is the thing that is not true.
+  for (const t of ['I built Under50.', 'I built Under50 and shipped it to production.',
+                   'I designed and developed Under50.', 'In my Under50 project I built the budgeting engine.',
+                   'Under 50 is my project.', 'I created the Under 50 app.'])
+    assert.ok(passes(t), t);
+  for (const t of ['I built Under50 by myself.', 'I am the sole author of Under 50.',
+                   'I single-handedly created Under50.', 'I built Under 50 alone.',
+                   'I built Under50 entirely on my own.', 'Under50 was a solo project.'])
+    assert.ok(refused(t), t);
 });
