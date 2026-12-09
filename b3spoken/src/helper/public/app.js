@@ -1101,7 +1101,7 @@ function drawQuestionBox(box, j) {
   const out = el("div");
   box.replaceChildren(
     el("h3", null, "Their questions, answered from your resume"),
-    el("p", "tip", "Paste what the form asks. Every answer comes from your own resume and saved answers, and anything B3spoken should not answer for you is handed back."),
+    el("p", "tip", "Paste what the form asks. Answers are drawn from your resume and your saved answers and checked against them, and anything B3spoken should not answer for you is handed back \u2014 but read each one before you paste it."),
     ta, go, out,
   );
   go.addEventListener("click", async () => {

@@ -19,7 +19,7 @@ const BLANK = {
 };
 
 // Only what the resume supports: a flagged entry or bullet is not evidence and is not shown to the model.
-function libraryFacts(lib) {
+export function libraryFacts(lib) {
   const out = [];
   if (typeof lib?.summary === 'string') out.push(`Summary: ${lib.summary}`);
   for (const s of Array.isArray(lib?.skills) ? lib.skills : []) {
