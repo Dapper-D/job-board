@@ -1,7 +1,18 @@
 # Apply assistant — slice 1
 
-**Status:** built and reviewed. Branch `apply-assistant-slice-1`, pushed, **not merged**. Waiting on one real
-application run on Windows before it should be trusted.
+**Status: removed.** Merged into `main` as PR #26 on 2026-12-09 and deleted entirely the same day, at the
+owner's request. About 5,000 lines: the CDP transport, the Chrome launcher, the session, the host allowlist, the
+no-submit guard and the per-board adapters, with their tests and the apply panel.
+
+It never ran once on Windows, the only platform it targeted. What settled it was that merging it put untested
+browser automation into the build other people download.
+
+**What survived is the part that mattered:** the answer store, the answer bank, the question classifier,
+`checkDraft` and `soleClaim`. Those are what the [questions box](2026-12-08-questions-box.md) runs on, and the
+cover-letter sole-claim check moved to where he downloads the letter rather than dying with the apply path.
+
+This page is kept for the reasoning below, which is still the record of how the honesty machinery was built and
+why it works the way it does. The code is in git history. `CLAUDE.md` says not to rebuild the browser half.
 
 The owner presses Apply on one job. B3spoken opens its own Chrome, fills in that application form, and stops. He
 reads every filled box and presses Submit himself. It never submits, never touches a bot check — it pauses and
