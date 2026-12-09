@@ -1,7 +1,7 @@
 # Working on this repo
 
 This is **B3spoken**: a desktop helper that finds real job postings, tailors a resume and cover letter to one
-posting, and fills in the application form so the owner can check it and submit it himself. A GitHub Action scans
+posting, and answers the questions an application asks so he can check each answer and paste it himself. A GitHub Action scans
 for jobs **twice a day** (04:17 and 16:17 UTC) and publishes them as the `job-pool` release; the desktop app
 reads that.
 
