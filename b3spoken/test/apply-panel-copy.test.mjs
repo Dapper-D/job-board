@@ -73,3 +73,10 @@ test('the card says which kind of Apply this is, visibly and not only in a toolt
   assert.match(appJs, /Apply with B3spoken/, 'a form B3spoken can fill says so on the control');
   assert.match(appJs, /Apply on their site/, 'a form it cannot fill says so too');
 });
+
+test('the box does not claim more checking than it does', () => {
+  // checkDraft has no credential, job-title or seniority check, so "Every answer comes from your own resume"
+  // over-promised: a drafted answer is checked against the resume, not derived from it.
+  assert.doesNotMatch(appJs, /Every answer comes from your own resume/);
+  assert.match(appJs, /read each one before you paste it/i, 'it says plainly that he is the last check');
+});
