@@ -29,16 +29,17 @@ These come from the owner and do not expire.
   resume, a cover letter, or an application answer. If the evidence for a claim is not in his resume, the claim
   does not get made. **Never claim sole authorship of work built with someone else:** where a project is marked
   as shared, an unqualified "I built X" is refused. That is what `soleClaim` and `checkDraft` are for.
-- **Never get around a CAPTCHA or a bot check.** The apply assistant pauses and hands the window to him. It does
-  not solve, guess at, or route around a challenge.
+- **Never get around a CAPTCHA or a bot check**, and never drive a browser on his behalf. B3spoken had an apply
+  assistant that filled employers' forms over the Chrome DevTools protocol; he had it removed entirely on
+  2026-12-09. Do not rebuild it, and do not add anything that automates a site he is applying to.
 - **Never scrape LinkedIn, Indeed or Glassdoor.** Jobs come from sources that allow it.
 - **The release signing key never passes through Claude.** Do not read it, print it, or ask for it.
 - **Never approve a release and never merge a pull request.** Those are his.
 - **Commit and push only when he asks. Open a pull request only when he asks.** This environment has a hook that
   asks for a push after every turn — it is advisory, and it does not override this. He was offered the chance to
   loosen this rule on 2026-12-08 and chose to keep it.
-- **He submits every application himself.** The software fills the form and stops. There is no apply-all button,
-  and the board's design stays as it is until he presses Apply on one job.
+- **He submits every application himself, by hand, on the employer's own site.** B3spoken writes answers he can
+  copy; it does not fill a form, click anything, or submit. There is no apply-all button.
 - **Keep his immigration paperwork out of every public file.** `main` is public.
 - **Every branch here is public.** The repository is public, so `private-job-city-address` is readable by anyone
   too — "private build" means "not the public release", not a private repo. His reasons for wanting something, his
