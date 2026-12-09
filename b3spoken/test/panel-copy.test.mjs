@@ -54,3 +54,13 @@ test('the box does not claim more checking than it does', () => {
   assert.doesNotMatch(appJs, /Every answer comes from your own resume/);
   assert.match(appJs, /read each one before you paste it/i, 'it says plainly that he is the last check');
 });
+
+test('every helper the board calls is actually defined in app.js', () => {
+  // Removing the apply panel by line range also took download(), which has nothing to do with it: it is what
+  // the Resume PDF, Cover letter PDF and Download both buttons call. Every file button threw and did nothing.
+  const defined = new Set([...appJs.matchAll(/(?:^|\n)(?:async )?function ([A-Za-z_$][\w$]*)/g)].map(m => m[1]));
+  for (const m of appJs.matchAll(/(?:^|\n)const ([A-Za-z_$][\w$]*) = (?:async )?[({]/g)) defined.add(m[1]);
+  // The ones a card's own buttons reach for. If a future removal takes one again, this says so.
+  for (const name of ['download', 'showFiles', 'drawQuestionBox', 'drawQuestionAnswers', 'trackerControls'])
+    assert.ok(defined.has(name), `${name} is called by the board but not defined in app.js`);
+});
