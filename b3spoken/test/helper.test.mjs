@@ -93,6 +93,13 @@ test('local server: host check, token, origin, and the board works end to end', 
     assert.equal(r.total, 1);
     const one = await (await fetch(`${base}/api/jobs/${encodeURIComponent(r.jobs[0].id)}`, { headers: h })).json();
     assert.equal(one.description, 'Build things');
+    // Pasting a link to a job already in the pool returns that job. This route once decorated the job with the
+    // apply assistant's flags; when that was removed the decoration was left behind and the route returned
+    // nothing, which only the exe smoke test in CI caught.
+    const pasted = await (await fetch(`${base}/api/paste`, { method: 'POST', headers: h,
+      body: JSON.stringify({ url: r.jobs[0].url }) })).json();
+    assert.ok(pasted?.job?.id, 'a pasted link to a known job comes back with that job');
+    assert.equal(pasted.job.id, r.jobs[0].id);
     const saved = await (await fetch(`${base}/api/settings`, { method: 'PUT', headers: h, body: JSON.stringify({ keywords: ['developer'], province: 'BC' }) })).json();
     assert.deepEqual(saved.keywords, ['developer']);
     assert.deepEqual(JSON.parse(readFileSync(join(dir, 'settings.json'), 'utf8')).keywords, ['developer']);

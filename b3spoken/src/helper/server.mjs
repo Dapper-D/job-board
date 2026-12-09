@@ -132,7 +132,7 @@ export function createServer(app, { token = randomBytes(24).toString('base64url'
       // Board: tracker, pasted links, documents already made.
       if (route === 'GET /api/tracker') return send(res, 200, { entries: app.tracker(), due: app.dueCount(), documents: app.documentIndex() });
       if (req.method === 'PUT' && url.pathname.startsWith('/api/tracker/')) return send(res, 200, app.track(decodeURIComponent(url.pathname.slice('/api/tracker/'.length)), await readBody(req)));
-      if (route === 'POST /api/paste') { const r = await app.paste(String((await readBody(req)).url || '').slice(0, 2000)); return send(res, 200, r?.job ? { ...r, job: { ...r.job, ...applyFlags(r.job, app.chromeFound?.() !== false) } } : r); }
+      if (route === 'POST /api/paste') { const r = await app.paste(String((await readBody(req)).url || '').slice(0, 2000)); return send(res, 200, r); }
       // Onboarding: resume, library, roles and answers.
       if (route === 'POST /api/resume') return send(res, 200, app.uploadResume(await readBody(req, 15e6)));
       if (route === 'POST /api/resume/ai') { const b = await readBody(req, 4e6); return send(res, 200, await app.resumeWithAi(b.provider, b.answers)); }
