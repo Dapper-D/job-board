@@ -64,3 +64,43 @@ test('the Canadian pool filenames do not change', () => {
   assert.deepEqual(poolFiles('CA'), { pool: 'pool.json.gz', meta: 'pool-meta.json' });
   assert.deepEqual(poolFiles('GB'), { pool: 'pool-GB.json.gz', meta: 'pool-meta-GB.json' });
 });
+
+// ---- fix round 1 ----
+test('a province code inside a bracketed list still counts', () => {
+  assert.deepEqual(countriesOf('Remote (Victoria, BC)'), ['CA']);
+  assert.deepEqual(countriesOf('Remote (Burlington, ON)'), ['CA']);
+  assert.deepEqual(countriesOf('Hybrid (Richmond, BC)'), ['CA']);
+  assert.equal(isCanada('Remote (Victoria, BC)', true), true);
+});
+test('a bracketed place keeps the country or state that disambiguates it', () => {
+  assert.deepEqual(countriesOf('Remote (Vancouver, WA)'), []);
+  assert.deepEqual(countriesOf('Remote (Ontario, CA, United States)'), []);
+  assert.deepEqual(countriesOf('Ontario, CA, United States'), []);
+  assert.equal(isCanada('Remote (Vancouver, WA)', true), false);
+});
+test('a UK county or postcode shape beside a foreign place is not Britain', () => {
+  assert.deepEqual(countriesOf('Berkshire County, MA'), []);
+  assert.deepEqual(countriesOf('Pittsfield, Berkshire, MA'), []);
+  assert.deepEqual(countriesOf('Suite A12BC Dallas TX'), []);
+  assert.deepEqual(countriesOf('Sydney, New South Wales'), []);
+  assert.deepEqual(countriesOf('Reading, Berkshire'), ['GB']);
+  assert.deepEqual(countriesOf('London SW1A 1AA'), ['GB']);
+});
+test('a Canadian-sounding city beside a foreign country or US state is not Canada', () => {
+  assert.deepEqual(countriesOf('Laval, France'), []);
+  assert.deepEqual(countriesOf('Abbotsford, Victoria, Australia'), []);
+  assert.deepEqual(countriesOf('Toronto, OH'), []);
+  assert.deepEqual(countriesOf('Toronto, OH 44101'), []);
+  assert.deepEqual(countriesOf('SEA, SF, NY, Toronto'), ['CA']); // a list of cities, not a state
+  assert.deepEqual(countriesOf('Toronto, ON'), ['CA']);
+});
+test('a source that asserts Canada is the hiring system\'s own country field', () => {
+  const base = { source: 't', company: 'Acme', title: 'Dev', url: 'https://example.com/1' };
+  assert.deepEqual(makeJob({ ...base, location: '3 Locations', canada: true }).countries, ['CA']);
+  assert.deepEqual(makeJob({ ...base, location: 'London, UK', canada: true }).countries, ['CA', 'GB']);
+  assert.deepEqual(makeJob({ ...base, location: '3 Locations' }).countries, []);
+  // the isCanada fallback is not a source assertion: a remote-anywhere job keeps no country
+  const any = makeJob({ ...base, location: 'Remote - Anywhere', remote: true });
+  assert.deepEqual(any.countries, []);
+  assert.equal(any.canada, true);
+});

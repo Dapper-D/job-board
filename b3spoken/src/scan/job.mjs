@@ -70,7 +70,10 @@ export function makeJob({ source, company, nativeId, title, url, applyUrl, locat
   if (link.protocol !== 'https:') return null;
   const loc = decodeEntities(String(location ?? '')).replace(/\s+/g, ' ').trim();
   const isRemote = remote === true || /\bremote\b/i.test(loc);
-  const countryList = countries ?? countriesOf(loc, isRemote);
+  // A source that says the job is Canadian (its list was already filtered to Canada) is the hiring system's own country
+  // field, which is evidence too: "3 Locations" names no place. Only the explicit flag counts, not the isCanada fallback,
+  // so a remote-anywhere job still gets no country.
+  const countryList = countries ?? (canada === true ? [...new Set([...countriesOf(loc, isRemote), 'CA'])].sort() : countriesOf(loc, isRemote));
   return {
     id: `${source}:${String(company || '').toLowerCase()}:${nativeId ?? link.pathname}`,
     source,

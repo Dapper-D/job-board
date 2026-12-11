@@ -23,12 +23,20 @@ const CODES = ['BC', 'AB', 'MB', 'ON', 'QC', 'NB', 'NS', 'PEI', 'YT', 'NT', 'NU'
 // Halifax is here no longer: Halifax, West Yorkshire is a bigger problem than Halifax, NS is a help, and Halifax, NS
 // is still caught by its province name or code.
 const CITIES = ['vancouver', 'burnaby', 'coquitlam', 'new westminster', 'north vancouver', 'abbotsford', 'kelowna', 'nanaimo', 'kamloops', 'prince george', 'calgary', 'edmonton', 'red deer', 'lethbridge', 'regina', 'saskatoon', 'winnipeg', 'toronto', 'mississauga', 'brampton', 'markham', 'vaughan', 'oakville', 'kitchener', 'guelph', 'ottawa', 'kanata', 'barrie', 'oshawa', 'sudbury', 'thunder bay', 'montreal', 'montréal', 'laval', 'gatineau', 'quebec city', 'québec city', 'sherbrooke', 'moncton', 'fredericton', "st. john's", 'charlottetown', 'whitehorse', 'yellowknife', 'iqaluit'];
-export const NOT_CANADA = /\b(uk|united kingdom|england|scotland|wales|northern ireland|britain|great britain|gb|west yorkshire|greater london|greater manchester|usa|united states|u\.s\.|india|germany|europe|emea|apac|latam|wa|washington)\b/i;
+// Countries named in the live pool's own locations (measured 2026-12-11) that can sit beside a Canadian-sounding city:
+// "Laval, France", "Abbotsford, Victoria, Australia". Only names the pool actually carries; not a world list.
+const POOL_FOREIGN = 'france|australia|ireland|mexico|singapore|romania|spain|poland|brazil|japan|china|netherlands|italy|israel|colombia|argentina|philippines|pakistan|ukraine|sweden|switzerland|new zealand|south africa|nigeria|egypt|turkey|portugal|korea|vietnam|indonesia';
+export const NOT_CANADA = new RegExp(`\\b(uk|united kingdom|england|scotland|wales|northern ireland|britain|great britain|gb|west yorkshire|greater london|greater manchester|usa|united states|u\\.s\\.|india|germany|europe|emea|apac|latam|wa|washington|${POOL_FOREIGN})\\b`, 'i');
+// A US state code ending the place ("Toronto, OH", "Toronto, OH 44101"), not one inside a list of cities ("SEA, SF, NY, Toronto").
+// CA is left out: it is Canada's own code as often as California's.
+const US_STATE_END = /,\s*(AL|AK|AZ|AR|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC)(\s+\d{5}(-\d{4})?)?\s*$/;
 
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const CITY_RES = CITIES.map(c => new RegExp(`(^|[^a-z])${esc(c)}([^a-z]|$)`));
 const CODE_RES = CODES.map(c => new RegExp(`(,|\\(|\\s-)\\s*${c}\\b(?!-)`));
 const US = /\b(united states|usa|u\.s\.a?)\b/i;
+// Names that put a part somewhere other than Britain. Weaker evidence (a county, a postcode) never beats these.
+const NOT_BRITAIN = new RegExp(`\\b(united states|usa|u\\.s\\.a?|canada|india|germany|${POOL_FOREIGN})\\b`, 'i');
 const CA_POSTCODE = /\b[A-Z]\d[A-Z]\s*\d[A-Z]\d\b/;
 
 function inCanada(part) {
@@ -40,29 +48,33 @@ function inCanada(part) {
   if (PROVINCES.some(p => low.includes(p))) return true;
   if (CODE_RES.some(re => re.test(part))) return true;
   if (CA_POSTCODE.test(part)) return true;
-  return CITY_RES.some(re => re.test(low)) && !NOT_CANADA.test(part);
+  return CITY_RES.some(re => re.test(low)) && !NOT_CANADA.test(part) && !US_STATE_END.test(part);
 }
 
 // ---- United Kingdom ----
 // Counties and regions that exist in the UK only. Left out on purpose because a US or Canadian place shares them:
 // Surrey, Kent, Essex, Hampshire, Somerset, Devon, Cornwall, Norfolk, Suffolk, Cheshire, Dorset, Northumberland.
-const GB_NAMES = /\b(united kingdom|uk|england|scotland|wales|northern ireland|great britain|britain|gb|yorkshire|greater london|greater manchester|merseyside|tyne and wear|west midlands|east midlands|east anglia|berkshire|buckinghamshire|oxfordshire|hertfordshire|bedfordshire|cambridgeshire|northamptonshire|leicestershire|nottinghamshire|derbyshire|lincolnshire|staffordshire|warwickshire|worcestershire|gloucestershire|wiltshire|herefordshire|shropshire|lancashire|cumbria|county durham|east sussex|west sussex)\b/i;
-const GB_POSTCODE = /\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/;
+// A country name is the strongest evidence and stands even beside other countries ("Remote (Canada, United Kingdom)").
+// "New England" and "New South Wales" are not Britain.
+const GB_COUNTRY = /\b(united kingdom|uk|(?<!new )england|scotland|(?<!new south )wales|northern ireland|great britain|britain|gb|greater london|greater manchester|west yorkshire)\b/i;
+const GB_REGION = /\b(yorkshire|merseyside|tyne and wear|west midlands|east midlands|east anglia|berkshire|buckinghamshire|oxfordshire|hertfordshire|bedfordshire|cambridgeshire|northamptonshire|leicestershire|nottinghamshire|derbyshire|lincolnshire|staffordshire|warwickshire|worcestershire|gloucestershire|wiltshire|herefordshire|shropshire|lancashire|cumbria|county durham|east sussex|west sussex)\b/i;
+// Outward code, one space, inward code: "M1 4BT", "SW1A 1AA". Unspaced forms are not read, so "A12BC" in an address is safe.
+const GB_POSTCODE = /\b[A-Z]{1,2}\d[A-Z\d]?\s\d[A-Z]{2}\b/;
 
-const inBritain = part => GB_NAMES.test(part) || GB_POSTCODE.test(part);
+function inBritain(part) {
+  if (GB_COUNTRY.test(part)) return true;
+  if (NOT_BRITAIN.test(part) || US_STATE_END.test(part)) return false; // "Berkshire County, MA"
+  return GB_REGION.test(part) || GB_POSTCODE.test(part);
+}
 
 const RULES = { CA: inCanada, GB: inBritain };
 
 // ---- Splitting a location into the places it names ----
-// "A / B", "A; B", and the commas inside a bracketed list: "Remote (Canada, United Kingdom, United States)".
+// "A / B" and "A; B". A bracketed list stays whole ("Remote (Canada, United Kingdom, United States)"): each rule reads the
+// whole phrase, so a country name anywhere in it counts, and the foreign-place veto sees the state or country that
+// disambiguates a place ("Remote (Vancouver, WA)") instead of having it split away from the place.
 function placesIn(location) {
-  const out = [];
-  for (const part of String(location || '').split(/\s+\/\s+|\s*;\s*/)) {
-    const m = part.match(/^(.*?)\(([^()]*,[^()]*)\)(.*)$/);
-    if (m) out.push(m[1], ...m[2].split(','), m[3]);
-    else out.push(part);
-  }
-  return out.map(p => p.trim()).filter(Boolean);
+  return String(location || '').split(/\s+\/\s+|\s*;\s*/).map(p => p.trim()).filter(Boolean);
 }
 
 /**

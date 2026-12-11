@@ -100,12 +100,14 @@ applies to `provincesOf`: a part that names no country resolves to a region only
 only one that claims that name.
 
 **What the rule costs, measured.** `countriesOf` run over the published pool (12,071 jobs, every one of them
-currently on the Canadian board) gives an empty list to **1,146 (9.5%)**, exactly one country to 10,822, and two or
-more to 103. By country: Canada 10,920, United Kingdom 108; 103 name both and 5 name the UK alone. The empty
+currently on the Canadian board) gives an empty list to **1,150 (9.5%)**, exactly one country to 10,818, and two or
+more to 103. By country: Canada 10,916, United Kingdom 108; 103 name both and 5 name the UK alone. The empty
 lists are mostly not bare city names but locations that name no place at all: 260 are blank, 402 are "N Locations"
 (Workday's summary of a multi-site job), 254 are remote-anywhere wording ("Remote, Global", "Americas Remote",
-"North America / United States"), 178 are store or site codes such as "VICTORIA STORE - 7074", and 52 are the
+"North America / United States"), 178 are store or site codes such as "VICTORIA STORE - 7074", and 56 are the
 rest, a few of them real Canadian places the rule does not know ("Rimouski", "Mount Pearl, NL", "Moosejaw, SK").
+Counted from the location string alone: `makeJob` also adds Canada when the source itself asserts it (Workday's
+Canada-filtered lists, Job Bank, Apple), which covers most of the blank and "N Locations" rows in practice.
 Those jobs stay on the Canadian board only while `isCanada`'s remote-anywhere branch exists, or while the source
 asserts `canada: true`; once that path is retired they reach no board unless a source supplies the country itself.
 
