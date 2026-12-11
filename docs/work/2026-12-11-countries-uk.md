@@ -1,7 +1,7 @@
 # Countries: the UK first, and room for more
 
-**Status:** built and reviewed on the branch `countries-uk` (22 commits on top of `main` at `bffffd6`, suite
-594 pass / 0 fail). **Not pushed, no pull request, not released.** The owner pushes, opens any pull request,
+**Status:** built and reviewed on the branch `countries-uk` (on top of `main` at `bffffd6`; the suite
+passes with no failures). **Not pushed, no pull request, not released.** The owner pushes, opens any pull request,
 cherry-picks onto the private branch and cuts the release.
 
 Before this work B3spoken was Canada-only, and not by setting: a job's country was a boolean (`canada`) and the

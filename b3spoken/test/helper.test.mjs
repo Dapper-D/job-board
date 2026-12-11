@@ -467,3 +467,11 @@ test('a country with no auth list, currency or name still gets an entry, and a w
   assert.equal(warned.length, 1, 'CA is complete and says nothing');
   assert.match(warned[0], /country ZZ has no name, no currency, no work-authorisation list/);
 });
+
+test('the incomplete-country warning is said once per process, not on every /api/countries request', async () => {
+  const { countriesPayload } = await import('../src/helper/server.mjs');
+  const warned = [];
+  for (let i = 0; i < 3; i++) countriesPayload(['CA', 'YY'], m => warned.push(m));
+  assert.equal(warned.length, 1);
+  assert.match(warned[0], /country YY/);
+});

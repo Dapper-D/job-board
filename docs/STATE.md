@@ -21,7 +21,7 @@ line was last verified 2026-12-08.
 ## In flight
 
 - **Countries, the UK first** — [`work/2026-12-11-countries-uk.md`](work/2026-12-11-countries-uk.md). Built and
-  reviewed on the branch `countries-uk` (22 commits off `main` at `bffffd6`, 594 tests, all three checks pass).
+  reviewed on the branch `countries-uk` (off `main` at `bffffd6`; the suite and all three checks pass).
   **Not pushed, no pull request, nothing released, nothing from it live.** The scan still publishes only
   `pool.json.gz` until it is merged and the workflow runs.
 

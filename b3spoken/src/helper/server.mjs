@@ -16,10 +16,14 @@ import { COUNTRIES } from '../scan/country.mjs';
 const COUNTRY_NAMES = { CA: 'Canada', GB: 'the United Kingdom' };
 // What setup and the board know about each country. A country missing its auth list, currency or name still gets an
 // entry (the page stays usable) and a warning naming exactly what is absent.
+const warnedCountries = new Set(); // one warning per country per process: the page asks on every load
 export function countriesPayload(codes = COUNTRIES, warn = console.warn) {
   return codes.map(code => {
     const missing = [['name', COUNTRY_NAMES[code]], ['currency', CURRENCY[code]], ['work-authorisation list', AUTH_BY_COUNTRY[code]]].filter(([, v]) => !v).map(([k]) => k);
-    if (missing.length) warn(`B3spoken: country ${code} has no ${missing.join(', no ')}; add it to COUNTRY_NAMES in server.mjs and to CURRENCY and AUTH_BY_COUNTRY in profile.mjs.`);
+    if (missing.length && !warnedCountries.has(code)) {
+      warnedCountries.add(code);
+      warn(`B3spoken: country ${code} has no ${missing.join(', no ')}; add it to COUNTRY_NAMES in server.mjs and to CURRENCY and AUTH_BY_COUNTRY in profile.mjs.`);
+    }
     return { code, name: COUNTRY_NAMES[code] || code, currency: CURRENCY[code] || '', auth: AUTH_BY_COUNTRY[code] ?? [], regions: regionsFor(code).map(r => ({ code: r, name: regionName(code, r) })) };
   });
 }
