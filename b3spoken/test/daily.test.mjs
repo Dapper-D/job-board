@@ -116,3 +116,15 @@ test('Canada keeps the absolute floor of 100 even with no baseline', () => {
   assert.equal(checkCountries({ CA: 50 }, {}).failures.length, 1);
   assert.equal(checkCountries({ CA: 50 }, undefined).failures.length, 1);
 });
+
+test('Canada is always checked: absent from both maps is a failure, with or without a readable baseline', () => {
+  assert.match(checkCountries({ GB: 300 }, {}).failures[0], /CA has 0 jobs/);
+  assert.equal(checkCountries({ GB: 300 }, undefined).failures.length, 1);
+  assert.match(checkCountries({}, {}, { baselineUnreadable: true }).failures[0], /CA has 0 jobs/);
+  assert.equal(checkCountries({ GB: 300 }, { CA: 5000, GB: 300 }).failures.length, 1);
+});
+
+test('a country other than Canada that is in neither map produces nothing', () => {
+  assert.deepEqual(checkCountries({ CA: 5000 }, { CA: 5000 }), { failures: [], warnings: [] });
+  assert.deepEqual(checkCountries({ CA: 5000, GB: 300 }, { CA: 5000 }).failures, []);
+});

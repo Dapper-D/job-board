@@ -60,7 +60,7 @@ jobs:
         run: |
           gh release view job-pool -R "$REPO" >/dev/null 2>&1 || gh release create job-pool -R "$REPO" --prerelease --target main \
             --title "B3spoken job pool (testing)" \
-            --notes "Daily Canada job pool for B3spoken helpers, rebuilt every morning. Job-site listings stay under their sites' terms (see b3spoken/SOURCES.md) and may not be passed on to other job boards or aggregators."
+            --notes "Daily job pools for B3spoken helpers (Canada in pool.json.gz, other countries in pool-<CC>.json.gz), rebuilt twice a day. Job-site listings stay under their sites' terms (see b3spoken/SOURCES.md) and may not be passed on to other job boards or aggregators."
           # gh deletes every asset named in a --clobber call before it uploads any of them, and uploads them in parallel,
           # so the order of names inside one call guarantees nothing. Two sequential calls do: every pool is in place
           # before any meta is touched, so a helper that refreshes mid-upload is not shown a meta ahead of its pool.

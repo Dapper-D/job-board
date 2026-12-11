@@ -51,11 +51,12 @@ export function writePools(pool, { out, generatedAt, attribution = [], counts = 
 //     old guard was built for). A smaller baseline is noise: a thin country wobbling 42 -> 20 must not stop Canada;
 //   - Canada being under CANADA_FLOOR, with or without a baseline.
 // Everything else thin gets a warning. If yesterday's report could not be read (baselineUnreadable), the half-loss
-// test is skipped on purpose and says so; the Canada floor still applies. The run is never failed by the read itself.
+// test is skipped on purpose and says so; the Canada floor still applies. Canada is always checked, even when it is
+// in neither count map: its absence is itself the failure (writePools writes no file for a country with no jobs). The run is never failed by the read itself.
 export function checkCountries(today = {}, yesterday = {}, { canadaFloor = CANADA_FLOOR, warnBelow = THIN_WARNING, halfLossFrom = HALF_LOSS_FROM, baselineUnreadable = false } = {}) {
   const failures = [], warnings = [];
-  if (baselineUnreadable) warnings.push('yesterday\'s report.json could not be read, so the check for a country losing half its jobs was skipped today; only the Canada floor applies');
-  for (const cc of new Set([...Object.keys(today), ...Object.keys(yesterday || {})])) {
+  if (baselineUnreadable) warnings.push('yesterday\'s report.json could not be read, so the check for a country losing half its jobs was skipped today; only Canada\'s floor of ' + canadaFloor + ' applies');
+  for (const cc of new Set(['CA', ...Object.keys(today), ...Object.keys(yesterday || {})])) {
     const now = today[cc] || 0, before = (yesterday || {})[cc] || 0;
     if (cc === 'CA' && now < canadaFloor) failures.push(`CA has ${now} jobs, under the floor of ${canadaFloor}`);
     else if (!baselineUnreadable && before >= halfLossFrom && now * 2 < before) failures.push(`${cc} has ${now} jobs, down from ${before} yesterday`);
