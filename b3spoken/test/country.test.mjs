@@ -137,3 +137,35 @@ test('a Canadian province name does not outrank a US state beside it', () => {
   assert.deepEqual(countriesOf('Toronto, Ontario, CA'), ['CA']);   // CA as the ISO code after a real city
   assert.deepEqual(countriesOf('Ontario'), ['CA']);
 });
+
+test('a country listed in COUNTRIES with no rule yet reads as "no evidence", not a crash', () => {
+  COUNTRIES.push('IE');
+  try {
+    assert.deepEqual(countriesOf('Toronto, ON'), ['CA']);
+    assert.deepEqual(countriesOf('Dublin'), []);
+  } finally { COUNTRIES.pop(); }
+  assert.deepEqual(COUNTRIES, ['CA', 'GB']);
+});
+test('country.mjs on its own refuses to answer: the place lists are registered by job.mjs', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const url = new URL('../src/scan/country.mjs', import.meta.url).href;
+  const run = body => execFileSync(process.execPath, ['--input-type=module', '-e', `import * as c from ${JSON.stringify(url)}; ${body}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  assert.throws(() => run("console.log(c.countriesOf('Edinburgh'))"), /job\.mjs/);
+  assert.throws(() => run("console.log(c.namesOtherCountry('Tampa', 'CA'))"), /job\.mjs/);
+  assert.equal(run("console.log(c.COUNTRIES.join())").trim(), 'CA,GB', 'the constants and poolFiles need no registration');
+});
+test('every file that reads a job\'s country through country.mjs also imports job.mjs', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const { join, relative } = await import('node:path');
+  const root = new URL('../src/', import.meta.url).pathname;
+  const walk = d => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(d, e.name)) : e.name.endsWith('.mjs') ? [join(d, e.name)] : []);
+  const offenders = [];
+  for (const f of walk(root)) {
+    const src = readFileSync(f, 'utf8');
+    const m = src.match(/import\s*\{([^}]*)\}\s*from\s*['"][^'"]*country\.mjs['"]/);
+    if (!m || !/\b(countriesOf|namesOtherCountry)\b/.test(m[1])) continue;
+    if (f.endsWith('/scan/job.mjs') || /import[^;]*from\s*['"][^'"]*\/job\.mjs['"]/.test(src)) continue;
+    offenders.push(relative(root, f));
+  }
+  assert.deepEqual(offenders, []);
+});

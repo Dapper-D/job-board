@@ -74,7 +74,9 @@ const GB_POSTCODE = /\b[A-Z]{1,2}\d[A-Z\d]?\s\d[A-Z]{2}\b/;
 // Bare names of places that exist in one country only, handed in by whoever owns the list (this module imports nothing,
 // so it cannot read src/helper/places-gb.mjs itself). See registerCities.
 const CITY_LISTS = {};
+let citiesRegistered = false;
 export function registerCities(code, names) {
+  citiesRegistered = true;
   CITY_LISTS[code] = (names || []).map(n => new RegExp(`(^|[^a-z])(?<!new )${esc(String(n).toLowerCase())}([^a-z]|$)`));
 }
 
@@ -100,7 +102,15 @@ function placesIn(location) {
 // Evidence a place is somewhere else that this module cannot hold itself (it imports nothing): the helper's list of
 // written-out US states, Canadian provinces and foreign country names. Registered by job.mjs, like the UK cities.
 let FOREIGN_TEST = () => false;
-export function registerForeign(test) { FOREIGN_TEST = test; }
+let foreignRegistered = false;
+export function registerForeign(test) { FOREIGN_TEST = test; foreignRegistered = true; }
+
+// The place lists are registered by job.mjs as a side effect of importing it. Reading a job's country without them would
+// answer differently depending on what else was imported ("Edinburgh" is [] here, ['GB'] with job.mjs), so it is refused.
+function needRegistered() {
+  if (!citiesRegistered || !foreignRegistered)
+    throw new Error('country.mjs was used without job.mjs: import job.mjs first, it registers the place lists this module reads');
+}
 
 const NOT_HOME = { CA: NOT_CANADA, GB: NOT_BRITAIN };
 const NOWHERE = /^(remote|work from home|wfh|anywhere|worldwide|home[- ]based|[\s()\-,/:])*$/i;
@@ -112,10 +122,11 @@ const NOWHERE = /^(remote|work from home|wfh|anywhere|worldwide|home[- ]based|[\
  * shipped); for any other home it is refused, so a worldwide job is not filed under one country.
  */
 export function namesOtherCountry(location, home) {
+  needRegistered();
   const text = String(location || '');
   if (NOWHERE.test(text)) return home !== 'CA';
   return placesIn(text).some(part =>
-    COUNTRIES.some(c => c !== home && RULES[c](part)) || (NOT_HOME[home] || NOT_CANADA).test(part) || US.test(part) || US_STATE_END.test(part) || FOREIGN_TEST(part));
+    COUNTRIES.some(c => c !== home && RULES[c]?.(part)) || (NOT_HOME[home] || NOT_CANADA).test(part) || US.test(part) || US_STATE_END.test(part) || FOREIGN_TEST(part));
 }
 
 // Words that say how or where a job is done without naming a place. What is left after they, digits and punctuation go
@@ -132,7 +143,9 @@ export function namesNoPlace(location) {
  * `remote` is accepted for the callers that have it; "remote" is not a place, so it adds nothing.
  */
 export function countriesOf(location, remote = false) {
+  needRegistered();
   const parts = placesIn(location);
-  return COUNTRIES.filter(code => parts.some(RULES[code])).sort();
+  // A country in COUNTRIES with no rule yet has no evidence to give: adding one is data first, a rule second.
+  return COUNTRIES.filter(code => RULES[code] && parts.some(RULES[code])).sort();
 }
 
