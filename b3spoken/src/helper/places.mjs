@@ -3,6 +3,8 @@
 // province has to come from the city's name as well as from province names and codes.
 // A job can list several places ("Vancouver / Toronto"): it is in every province one of them is in.
 
+import * as gb from './places-gb.mjs';
+
 const fold = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 const NAMES = {
@@ -88,4 +90,30 @@ export function provincesOf(location) {
     }
   }
   return out;
+}
+
+// ---- Regions by country ----
+// One entry per country: its region codes in display order (REGIONS) and a lookup (regionsOf). Canada's is the code above;
+// a third country is one module like places-gb.mjs plus one line here.
+const CA_REGIONS = {
+  BC: 'British Columbia', AB: 'Alberta', SK: 'Saskatchewan', MB: 'Manitoba', ON: 'Ontario', QC: 'Quebec', NB: 'New Brunswick',
+  NS: 'Nova Scotia', PE: 'Prince Edward Island', NL: 'Newfoundland and Labrador', YT: 'Yukon', NT: 'Northwest Territories', NU: 'Nunavut',
+};
+const REGISTRY = { CA: { REGIONS: CA_REGIONS, regionsOf: provincesOf }, GB: gb };
+const entryFor = country => (Object.hasOwn(REGISTRY, country) ? REGISTRY[country] : null);
+
+/** regionsOf("Leeds, UK", "GB") -> Set {'YH'}. An unknown country has no regions. */
+export function regionsOf(location, country) {
+  const e = entryFor(country);
+  return e ? e.regionsOf(location) : new Set();
+}
+/** regionsFor("GB") -> ['LDN', 'SE', ...] in display order; [] for an unknown country. */
+export function regionsFor(country) {
+  const e = entryFor(country);
+  return e ? Object.keys(e.REGIONS) : [];
+}
+/** regionName("CA", "BC") -> "British Columbia"; an unknown code comes back as itself. */
+export function regionName(country, code) {
+  const e = entryFor(country);
+  return e && Object.hasOwn(e.REGIONS, code) ? e.REGIONS[code] : code;
 }

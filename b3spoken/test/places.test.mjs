@@ -73,3 +73,90 @@ test('a UK location resolves to no province', () => {
   for (const loc of ['Halifax, West Yorkshire', 'Surrey, GB', 'Richmond, Greater London'])
     assert.equal(provincesOf(loc).size, 0, loc);
 });
+
+// ---- Region lookup per country (registry) ----
+import { regionsOf, regionsFor, regionName } from '../src/helper/places.mjs';
+import { CITIES_GB, REGIONS as GB_REGIONS } from '../src/helper/places-gb.mjs';
+
+const R = (l, c = 'GB') => [...regionsOf(l, c)].sort().join(',');
+
+test('UK regions come from counties, cities and postcode areas', () => {
+  assert.deepEqual([...regionsOf('Manchester, Greater Manchester', 'GB')], ['NW']);
+  assert.deepEqual([...regionsOf('Edinburgh, Scotland', 'GB')], ['SCT']);
+  assert.deepEqual([...regionsOf('Reading, Berkshire', 'GB')], ['SE']);
+  assert.deepEqual([...regionsOf('London, UK', 'GB')], ['LDN']);
+});
+test('a region lookup never crosses countries', () => {
+  assert.equal(regionsOf('Toronto, ON', 'GB').size, 0);
+  assert.equal(regionsOf('London, UK', 'CA').size, 0);
+  assert.equal(regionsOf('Toronto, ON', 'CA').has('ON'), true);
+});
+test('an unknown country has no regions and does not throw', () => {
+  assert.equal(regionsOf('Berlin, Germany', 'DE').size, 0);
+  assert.deepEqual(regionsFor('DE'), []);
+  assert.equal(regionsOf('London, UK', 'constructor').size, 0);
+});
+test('the registry lists each country\'s regions in display order, with names', () => {
+  assert.deepEqual(regionsFor('GB'), ['LDN', 'SE', 'SW', 'EE', 'EM', 'WM', 'NW', 'NE', 'YH', 'SCT', 'WLS', 'NIR']);
+  assert.equal(regionsFor('CA')[0], 'BC');
+  assert.equal(regionsFor('CA').length, 13);
+  assert.equal(regionName('CA', 'BC'), 'British Columbia');
+  assert.equal(regionName('GB', 'YH'), 'Yorkshire and the Humber');
+  assert.equal(regionName('GB', 'ZZ'), 'ZZ');
+  assert.equal(regionName('DE', 'BE'), 'BE');
+  assert.equal(R('Burnaby, Canada', 'CA'), 'BC');
+});
+test('UK postcodes and the straddling areas', () => {
+  assert.equal(R('SW1A 1AA'), 'LDN');
+  assert.equal(R('Leeds LS1 4AP'), 'YH');
+  assert.equal(R('Cardiff CF10 1EP'), 'WLS');
+  assert.equal(R('Belfast BT1 5GS'), 'NIR');
+  assert.equal(R('Croydon CR0 1AA'), 'LDN,SE');
+  assert.equal(R('Toronto, M5V 3L9'), '');
+  assert.equal(R('Unit A12BC'), '');
+});
+test('a UK place with a county, postcode or country needs no further evidence', () => {
+  assert.equal(R('London, England'), 'LDN');
+  assert.equal(R('Guildford, Surrey, UK'), 'SE');
+  assert.equal(R('Newcastle, England'), 'NE');
+  assert.equal(R('Stoke-on-Trent'), 'WM');
+  assert.equal(R('Cardiff, Wales'), 'WLS');
+  assert.equal(R('Belfast, Northern Ireland'), 'NIR');
+});
+test('names shared with Canadian or US places are not British on their own', () => {
+  for (const l of ['London', 'Reading', 'Surrey', 'Cambridge', 'Birmingham', 'Manchester', 'Richmond, Surrey', 'Hamilton'])
+    assert.equal(R(l), '', l);
+});
+test('a part naming Canada or a US state never yields a UK region', () => {
+  for (const l of ['Berkshire County, MA', 'Manchester, NH', 'London, Ontario, Canada', 'Leeds, AL', 'Glasgow, KY',
+    'Birmingham, Alabama, United States', 'Reading, PA', 'Cambridge, MA 02139', 'Bristol, CT', 'Vancouver, BC'])
+    assert.equal(R(l), '', l);
+});
+test('an explicit UK country name outranks the veto, and "new" places are not British', () => {
+  assert.equal(R('Remote (Canada, United Kingdom)'), '');
+  assert.equal(R('Leeds, United Kingdom'), 'YH');
+  assert.equal(R('Sydney, New South Wales'), '');
+  assert.equal(R('Boston, New England'), '');
+});
+test('"greater manchester" and "west yorkshire" are used up, and several places give several regions', () => {
+  assert.equal(R('Greater London'), 'LDN');
+  assert.equal(R('West Yorkshire'), 'YH');
+  assert.equal(R('Edinburgh / Leeds / Bristol, UK'), 'SCT,SW,YH');
+  assert.equal(R('Leeds / Bristol'), 'YH');
+});
+test('every city on the bare-name list resolves to a region on its own', () => {
+  assert.ok(CITIES_GB.length > 40);
+  for (const c of CITIES_GB) {
+    const got = regionsOf(c, 'GB');
+    assert.equal(got.size, 1, `${c} -> ${[...got]}`);
+    assert.ok(GB_REGIONS[[...got][0]], c);
+  }
+  assert.deepEqual([...regionsOf('Edinburgh', 'GB')], ['SCT']);
+});
+test('the bare-name list holds no name a Canadian or US place of size shares', () => {
+  for (const n of ['london', 'surrey', 'cambridge', 'richmond', 'hamilton', 'windsor', 'kingston', 'halifax', 'birmingham', 'newcastle',
+    'victoria', 'durham', 'essex', 'kent', 'cornwall', 'hull', 'chatham', 'woodstock', 'stratford', 'perth', 'bedford', 'brantford',
+    'lincoln', 'peterborough', 'oxford', 'exeter', 'manchester', 'liverpool', 'bristol', 'brighton', 'aberdeen', 'portsmouth',
+    'southampton', 'coventry', 'swansea'])
+    assert.ok(!CITIES_GB.includes(n), n);
+});
