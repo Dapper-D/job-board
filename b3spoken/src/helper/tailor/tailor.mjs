@@ -10,17 +10,12 @@
 // Nothing is invented. Flagged lines (not yet checked by the person) are never used.
 import { Doc, wrap, textWidth } from "./pdf.mjs";
 import { norm, requireResumeContent } from "../resume/library.mjs";
-import { termsIn } from "./match.mjs";
+import { termsIn, rulesFor } from "./match.mjs";
 
-// The one line about working here that the resume prints: the one the person wrote for the country the job is in.
-// A job in no picked country, or in a country with no line, prints nothing. A line is never borrowed from another
-// country: "no sponsorship needed" is true in one place only. A job in two picked countries uses the first of its
-// countries that has a line.
-const authLineFor = (profile, job) => {
-  const codes = job?.countries?.length ? job.countries : job?.country ? [job.country] : [];
-  for (const code of codes) { const line = (profile?.countries || []).find((c) => c.code === code)?.workAuthLine; if (line && String(line).trim()) return line; }
-  return "";
-};
+// The one line about working here that the resume prints: the one the person wrote for the job's country of record
+// (see rulesFor). A job in no picked country, in a country with no line, or in two picked countries prints nothing:
+// a line such as "no sponsorship needed" is true in one place only, and it is never borrowed from another country.
+const authLineFor = (profile, job) => String(rulesFor(profile, job)?.workAuthLine || "").trim();
 
 const PAGE = { w: 612, h: 792, margin: 50 };
 const LINK = [0.02, 0.27, 0.58]; // dark blue for links; reads as a link, prints fine
@@ -205,7 +200,7 @@ export function planResume(lib, job, { order = [], ai = null, profile = {} } = {
     contact: (lib.contact?.lines || []).slice(0, 2),
     headline, // the role sought (used in the summary and file names, never printed as a title held)
     // Their own sentence about working here, if they wrote one. Never invented from the dropdown alone.
-    summary: [withSeeking(summary, headline), String(authLineFor(profile, job)).trim().replace(/([^.!?])$/, "$1.")].filter(Boolean).join(" "),
+    summary: [withSeeking(summary, headline), authLineFor(profile, job).trim().replace(/([^.!?])$/, "$1.")].filter(Boolean).join(" "),
     skills,
     experience,
     projects,

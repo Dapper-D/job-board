@@ -4,6 +4,7 @@ import { parsePay, scoreJob, REGION_WORDS, CITIZEN_ONLY_BY_COUNTRY } from '../sr
 import { readFileSync } from 'node:fs';
 import { extractText } from '../src/helper/resume/extract.mjs';
 import { buildLibrary } from '../src/helper/resume/library.mjs';
+import { draftPrompt } from '../src/helper/tailor/drafts.mjs';
 import { marketFor } from '../src/helper/tailor/career.mjs';
 import { planResume } from '../src/helper/tailor/tailor.mjs';
 
@@ -79,15 +80,40 @@ test('a job in a country the person did not pick scores without country stops', 
   assert.deepEqual(stopsOf(job, profile), []);
   assert.doesNotThrow(() => scoreJob({ title: 'Engineer', description: '' }, ctx({})));
 });
-test('a job in two picked countries is judged by the better of the two', () => {
-  const job = { title: 'Engineer', countries: ['CA', 'GB'], salary: '£45,000 a year', description: '' };
-  const profile = { countries: [
-    { code: 'CA', payFloor: 90000, payFloorUnit: 'year', currency: 'CAD' },
-    { code: 'GB', payFloor: 55000, payFloorUnit: 'year', currency: 'GBP' } ] };
-  // The CAD floor cannot judge pounds, the GBP floor does: the CA reading has no stop, so the job is not skipped.
-  assert.deepEqual(stopsOf(job, profile), []);
-  const both = { countries: [{ ...profile.countries[0], currency: 'CAD' }, { ...profile.countries[1], payFloor: 60000 }] };
-  assert.deepEqual(stopsOf({ ...job, countries: ['GB'] }, both).length, 1);
+const both = { countries: [
+  { code: 'CA', currency: 'CAD', payFloor: 90000, payFloorUnit: 'year', payGoal: 120000, payGoalUnit: 'year', workAuth: 'needs-sponsorship', workAuthLine: 'Open work permit (Canada)' },
+  { code: 'GB', currency: 'GBP', payFloor: 55000, payFloorUnit: 'year', payGoal: 70000, payGoalUnit: 'year', workAuth: 'citizen', workAuthLine: 'British citizen' } ] };
+test('work-authorisation stops on a two-country job use the better reading', () => {
+  const job = { title: 'Engineer', countries: ['CA', 'GB'], description: 'We cannot provide visa sponsorship.' };
+  assert.deepEqual(stopsOf(job, both), []); // the GB citizen needs none
+});
+test('a pay floor still stops a two-country job when the figure is in a currency one of the countries judges', () => {
+  const ca = { title: 'Engineer', countries: ['CA', 'GB'], salary: 'CA$50,000 a year', description: '' };
+  assert.ok(stopsOf(ca, both).some(s => /\$50,000/.test(s) && /\$90,000/.test(s)));
+  assert.ok(stopsOf({ ...ca, countries: ['CA'] }, both).some(s => /below your lowest/.test(s)));
+  const gb = { title: 'Engineer', countries: ['CA', 'GB'], salary: '£45,000 a year', description: '' };
+  assert.ok(stopsOf(gb, both).some(s => /£45,000/.test(s) && /£55,000/.test(s)));
+});
+test('a pound figure on a two-country job keeps the UK goal reason and the same score as a UK-only job', () => {
+  const j = { title: 'Engineer', countries: ['CA', 'GB'], salary: '£80,000 a year', description: '' };
+  const two = scoreJob(j, ctx(both)), one = scoreJob({ ...j, countries: ['GB'] }, ctx(both));
+  assert.ok(two.reasons.some(r => /Pay reaches your goal \(up to £80,000/.test(r)));
+  assert.equal(two.score, one.score);
+  assert.deepEqual(two.stops, []);
+});
+test('a bare "citizens only" is not worded as British citizenship', () => {
+  const job = { title: 'Engineer', countries: ['GB'], description: 'Canadian citizens only.' };
+  const stops = stopsOf(job, { countries: [{ code: 'GB', workAuth: 'settled' }] });
+  assert.ok(stops.length === 1 && !/British/.test(stops[0]));
+});
+test('the resume line and negotiation figures of a two-country job are never one country’s by alphabet', () => {
+  const j = { countries: ['CA', 'GB'], title: 'Engineer' };
+  assert.doesNotMatch(JSON.stringify(planResume(lib, j, { profile: both })), /Open work permit|British citizen/);
+  const p = draftPrompt('negotiate', { offer: '50,000' }, { job: { ...j, company: 'A', description: 'x' }, resume: 'r', profile: both });
+  assert.doesNotMatch(p, /\$120,000|\$90,000|£/);
+  // One country of record: its own line and its own currency.
+  assert.match(JSON.stringify(planResume(lib, { ...j, countries: ['GB'] }, { profile: both })), /British citizen/);
+  assert.match(draftPrompt('negotiate', { offer: '50,000' }, { job: { ...j, countries: ['GB'], company: 'A', description: 'x' }, resume: 'r', profile: both }), /goal is £70,000/);
 });
 test('each country has its own region words and citizenship wording', () => {
   assert.ok(REGION_WORDS.CA && REGION_WORDS.GB && CITIZEN_ONLY_BY_COUNTRY.CA && CITIZEN_ONLY_BY_COUNTRY.GB);

@@ -270,14 +270,18 @@ export const CITIZEN_ONLY_BY_COUNTRY = {
   GB: /\b(british citizenship (is )?required|must be a (british|uk) citizen|(british|uk) citizens only|citizens only)\b/i,
 };
 const CITIZEN_WORDS = { CA: "Canadian", GB: "British" };
-// A security clearance is not about citizenship and applies the same way in every country.
+// A clearance requirement is its own stop, worded as one and the same in every country. It keeps the old gate (only
+// a person who is not a citizen is stopped by it); that gate is unchanged from before countries existed.
 const CLEARANCE = /\bsecret\b.*clearance|clearance.*\bsecret\b/i;
 export const SYMBOL = { CAD: "$", GBP: "£" };
-// The person's answers for the country a job is in: the first of the job's countries they picked, in the job's order.
-// undefined when the job has no country, or none the person picked.
+// The country of record for a job: the person's answers for the one country the job is in. This is what the resume's
+// work-authorisation line, the negotiation figures and the review read, so they can never disagree. A job in two
+// picked countries has no single country of record (job.countries is sorted, so "the first" would only mean
+// alphabetical), and nothing is printed rather than a guess; so is a job in no picked country or in none at all.
 export const rulesFor = (profile, job) => {
   const codes = job?.countries?.length ? job.countries : job?.country ? [job.country] : [];
-  return codes.map((c) => countryIn(profile, c)).find(Boolean);
+  const mine = codes.map((c) => countryIn(profile, c)).filter(Boolean);
+  return mine.length === 1 ? mine[0] : undefined;
 };
 // parsePay turns US dollars into Canadian ones before it returns them, so a USD figure is a CAD amount.
 export const payCurrency = (pay) => (pay?.currency === "USD" ? "CAD" : pay?.currency);
@@ -335,23 +339,19 @@ function featuresOf(job) {
 // One country's reading of a job's hard stops. `owned` is false when the job is not in this country at all, which
 // leaves only the region stop.
 function judgeIn(rules, job, feat, owned) {
-  const out = { stops: [], region: [], pay: feat.pay, floor: null, goal: null, cur: rules.currency };
+  const out = { stops: [], region: [] };
   const words = REGION_WORDS[rules.code];
   const title = job.title || "";
   const region = words && job.remote && !words.here.test(title) && words.other.exec(title);
   if (region) out.region.push(`Remote, but for another region only (${region[0]})`);
   if (!owned) return out;
-  const pay = feat.pay;
-  out.floor = yearly(rules.payFloor, rules.payFloorUnit);
-  out.goal = yearly(rules.payGoal, rules.payGoalUnit);
-  // A pound figure is never held against a Canadian-dollar floor, nor the reverse: no stop and no score either way.
-  if (pay && out.floor && rules.currency && payCurrency(pay) === rules.currency && pay.max < out.floor)
-    out.stops.push(`Pay tops out at ${money(pay.max, rules.currency)} a year, below your lowest (${money(out.floor, rules.currency)})`);
   const desc = job.description || "";
   if (rules.workAuth === "needs-sponsorship" && NO_SPONSOR.test(desc)) out.stops.push("Says it won’t sponsor a work permit");
   const citizenOnly = CITIZEN_ONLY_BY_COUNTRY[rules.code];
   if (rules.workAuth && rules.workAuth !== "citizen") {
-    if (citizenOnly?.test(desc)) out.stops.push(`Needs ${CITIZEN_WORDS[rules.code]} citizenship`);
+    const m = citizenOnly?.exec(desc);
+    // A bare "citizens only" names no country, so the card says only what the posting said.
+    if (m) out.stops.push(/^citizens only$/i.test(m[0]) ? "Says citizens only" : `Needs ${CITIZEN_WORDS[rules.code]} citizenship`);
     if (CLEARANCE.test(desc)) out.stops.push("Needs a security clearance");
   }
   return out;
@@ -372,7 +372,19 @@ export function scoreJob(job, ctx) {
   const own = jobCountries.map((c) => countryIn(p, c)).filter(Boolean);
   const judges = (own.length ? own : p.countries || []).map((rules) => judgeIn(rules, job, feat, own.length > 0));
   const chosen = judges.reduce((best, j) => (!best || j.stops.length + j.region.length < best.stops.length + best.region.length ? j : best), null);
-  const { pay, floor, goal, cur } = chosen || {};
+  // Pay is judged apart from the other stops. Only a picked country whose currency is the figure's can judge it;
+  // it stops the job when at least one such country has a floor and every one that does says the pay is below it.
+  // (A reading that cannot read the figure must not win by having no stops.) That country also supplies the floor and
+  // goal for the score.
+  const pay = feat.pay;
+  const judgers = pay ? own.filter((r) => r.currency && r.currency === payCurrency(pay)) : [];
+  const withFloor = judgers.filter((r) => yearly(r.payFloor, r.payFloorUnit));
+  if (withFloor.length && withFloor.every((r) => pay.max < yearly(r.payFloor, r.payFloorUnit))) {
+    const r = withFloor[0];
+    stops.push(`Pay tops out at ${money(pay.max, r.currency)} a year, below your lowest (${money(yearly(r.payFloor, r.payFloorUnit), r.currency)})`);
+  }
+  const payRules = judgers.find((r) => yearly(r.payGoal, r.payGoalUnit)) || withFloor[0] || judgers[0];
+  const cur = payRules?.currency, floor = payRules && yearly(payRules.payFloor, payRules.payFloorUnit), goal = payRules && yearly(payRules.payGoal, payRules.payGoalUnit);
   stops.push(...(chosen?.stops || []));
   for (const ind of p.avoidIndustries || [])
     if (
