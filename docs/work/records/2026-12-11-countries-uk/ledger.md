@@ -5,7 +5,7 @@ kept outside the repository and is not reproduced.
 
 Spec: [`../../../superpowers/specs/2026-12-10-countries-design.md`](../../../superpowers/specs/2026-12-10-countries-design.md).
 Plan: [`../../../superpowers/plans/2026-12-10-countries.md`](../../../superpowers/plans/2026-12-10-countries.md).
-Branch `countries-uk`, cut from `main` at `bffffd6`. Baseline 461 tests; end 594, 0 failing.
+Branch `countries-uk`, cut from `main` at `bffffd6`. Baseline 461 tests; end 605, 0 failing.
 
 Each task was built by one implementer and reviewed by a separate reviewer; every finding was checked against the
 code before a fix was dispatched. Nothing was pushed.

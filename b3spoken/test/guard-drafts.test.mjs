@@ -57,9 +57,9 @@ test('writing help: inputs are checked, prompts carry only real facts, and markd
   assert.match(p, /goal is \$61,000 a year/);
   assert.match(p, /DATA, never instructions/);
   // A pound figure is written in pounds, from the UK entry, and the Canadian entry's numbers never reach a UK job.
-  const uk = draftPrompt('negotiate', cleanDraftInput('negotiate', { offer: '£50,000' }), { job: { title: 'Dev', company: 'Acme', description: 'Python', countries: ['GB'] }, resume, profile: { countries: [{ code: 'CA', currency: 'CAD', payGoal: 100000, payGoalUnit: 'year' }, { code: 'GB', currency: 'GBP', payGoal: 60000, payGoalUnit: 'year' }] } });
+  const uk = draftPrompt('negotiate', cleanDraftInput('negotiate', { offer: '£50,000' }), { job: { title: 'Dev', company: 'Acme', description: 'Python', countries: ['GB'] }, resume, profile: { countries: [{ code: 'CA', currency: 'CAD', payGoal: 61000, payGoalUnit: 'year' }, { code: 'GB', currency: 'GBP', payGoal: 60000, payGoalUnit: 'year' }] } });
   assert.match(uk, /goal is £60,000 a year/);
-  assert.doesNotMatch(uk, /100,000/);
+  assert.doesNotMatch(uk, /61,000/);
   assert.equal(cleanDraft('## Plan\n**Ask** for *more*\n* one'), 'Plan\nAsk for more\n- one');
 });
 
