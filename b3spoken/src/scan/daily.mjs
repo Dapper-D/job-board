@@ -19,7 +19,9 @@ import { COUNTRIES, poolFiles } from './country.mjs';
 import { describeMissing, previousDescriptions } from './describe.mjs';
 
 const DESCRIPTION_MAX = 8000;
-export const CANADA_FLOOR = 100;
+export const CANADA_FLOOR = 100;      // Canada publishing fewer jobs than this fails the run, whatever yesterday was
+export const THIN_WARNING = 100;      // any country under this gets a warning, never a failure
+export const HALF_LOSS_FROM = 100;    // the half-loss test needs a yesterday of at least this many; below it, churn is noise
 
 // One pool and one meta per country, written through poolFiles. A job goes into every country in its countries
 // list; one with none goes nowhere. `canada` is set from the list here, never inherited from the record: a deduped
@@ -44,16 +46,21 @@ export function writePools(pool, { out, generatedAt, attribution = [], counts = 
   return { countsByCountry, files };
 }
 
-// The small-pool guard, per country. Every country with jobs is published. The run fails only for a country that had
-// jobs yesterday and has lost more than half of them (the failure the old guard was built for), or for Canada
-// being under the absolute floor. A country with no entry yesterday has no baseline and never fails the run.
-export function checkCountries(today = {}, yesterday = {}, floor = CANADA_FLOOR) {
+// The small-pool guard, per country. Every country with jobs is published. The run fails for:
+//   - a country that had at least HALF_LOSS_FROM jobs yesterday and has lost more than half of them (the failure the
+//     old guard was built for). A smaller baseline is noise: a thin country wobbling 42 -> 20 must not stop Canada;
+//   - Canada being under CANADA_FLOOR, with or without a baseline.
+// Everything else thin gets a warning. If yesterday's report could not be read (baselineUnreadable), the half-loss
+// test is skipped on purpose and says so; the Canada floor still applies. The run is never failed by the read itself.
+export function checkCountries(today = {}, yesterday = {}, { canadaFloor = CANADA_FLOOR, warnBelow = THIN_WARNING, halfLossFrom = HALF_LOSS_FROM, baselineUnreadable = false } = {}) {
   const failures = [], warnings = [];
+  if (baselineUnreadable) warnings.push('yesterday\'s report.json could not be read, so the check for a country losing half its jobs was skipped today; only the Canada floor applies');
   for (const cc of new Set([...Object.keys(today), ...Object.keys(yesterday || {})])) {
     const now = today[cc] || 0, before = (yesterday || {})[cc] || 0;
-    if (before > 0 && now * 2 < before) failures.push(`${cc} has ${now} jobs, down from ${before} yesterday`);
-    else if (cc === 'CA' && now < floor) failures.push(`CA has ${now} jobs, under the floor of ${floor}`);
-    else if (now > 0 && now < floor) warnings.push(`${cc} has only ${now} jobs; publishing it anyway`);
+    if (cc === 'CA' && now < canadaFloor) failures.push(`CA has ${now} jobs, under the floor of ${canadaFloor}`);
+    else if (!baselineUnreadable && before >= halfLossFrom && now * 2 < before) failures.push(`${cc} has ${now} jobs, down from ${before} yesterday`);
+    else if (now < before && now * 2 < before) warnings.push(`${cc} has ${now} jobs, down from ${before} yesterday; too few to stop the run`);
+    else if (now > 0 && now < warnBelow) warnings.push(`${cc} has only ${now} jobs; publishing it anyway`);
   }
   return { failures, warnings };
 }
@@ -73,12 +80,20 @@ export async function buildPool(employers, { log = () => {}, known = {}, countri
 
 // What earlier days learned lives in the last published report.json (job-pool release): boards found through job
 // sites (knownBoards) and hiring systems found for listed employers (discovered). A local file can be given instead.
-export async function previousReport(file, repo = process.env.GITHUB_REPOSITORY || 'Dapper-D/job-board') {
+// No earlier report (the release has none yet: a 404) is an empty baseline. A report that could not be read (network
+// error, server error, bad JSON) also gives {} so the run goes on, but marks it unreadable: true and logs it, so the
+// half-loss guard is skipped on purpose and not by accident.
+export async function previousReport(file, repo = process.env.GITHUB_REPOSITORY || 'Dapper-D/job-board', { get = fetch, log = console.warn } = {}) {
   try {
     if (file) return JSON.parse(readFileSync(file, 'utf8'));
-    const r = await fetch(`https://github.com/${repo}/releases/download/job-pool/report.json`, { signal: AbortSignal.timeout(30000) });
-    return r.ok ? await r.json() : {};
-  } catch { return {}; }
+    const r = await get(`https://github.com/${repo}/releases/download/job-pool/report.json`, { signal: AbortSignal.timeout(30000) });
+    if (r.ok) return await r.json();
+    if (r.status === 404) return {};
+    throw new Error(`HTTP ${r.status}`);
+  } catch (err) {
+    log(`WARNING: could not read yesterday's report.json (${err.message || err}). Starting without what earlier days learned, and without the half-loss check.`);
+    return { unreadable: true };
+  }
 }
 export async function previousKnownBoards(file, repo) { return (await previousReport(file, repo)).knownBoards || {}; }
 
@@ -163,7 +178,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   console.log('\n' + md);
   console.log('NEWBOARDS ' + JSON.stringify(newBoards));
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
-  const guard = checkCountries(countsByCountry, prev.countsByCountry);
+  const guard = checkCountries(countsByCountry, prev.countsByCountry, { baselineUnreadable: !!prev.unreadable });
   for (const w of guard.warnings) console.warn('Warning: ' + w);
   if (guard.failures.length) { for (const f of guard.failures) console.error('Pool is suspiciously small, not publishing: ' + f); process.exit(1); }
 }

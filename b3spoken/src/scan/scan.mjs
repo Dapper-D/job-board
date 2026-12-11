@@ -93,5 +93,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   writeFileSync(join(out, 'pool.json'), JSON.stringify({ generatedAt: stamp, count: pool.length, jobs: pool }));
   writeFileSync(join(out, 'report.json'), JSON.stringify({ generatedAt: stamp, employers: report }, null, 2));
   const failed = report.filter(r => !r.ok).length;
-  console.log(`\n${pool.length} unique jobs in Canada (${jobs.length - pool.length} duplicates merged) from ${report.length - failed} employers (${failed} failed). Written to ${out}/`);
+  console.log(`\n${pool.length} unique jobs (${jobs.length - pool.length} duplicates merged) from ${report.length - failed} employers (${failed} failed). Written to ${out}/`);
 })();

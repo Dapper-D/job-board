@@ -61,11 +61,9 @@ jobs:
           gh release view job-pool -R "$REPO" >/dev/null 2>&1 || gh release create job-pool -R "$REPO" --prerelease --target main \
             --title "B3spoken job pool (testing)" \
             --notes "Daily Canada job pool for B3spoken helpers, rebuilt every morning. Job-site listings stay under their sites' terms (see b3spoken/SOURCES.md) and may not be passed on to other job boards or aggregators."
-          # Each country's meta goes after its pool, so a helper refreshing mid-upload is never shown a meta ahead of its pool.
-          # One call, not atomic across assets: Canada's (the names every installed copy reads) first, then the rest.
-          files=()
-          for gz in pool/pool.json.gz $(ls pool/pool-*.json.gz 2>/dev/null | sort); do
-            files+=("$gz")
-            case "$gz" in pool/pool.json.gz) files+=(pool/pool-meta.json) ;; *) files+=("pool/pool-meta-$(basename "$gz" .json.gz | sed 's/^pool-//').json") ;; esac
-          done
-          gh release upload job-pool -R "$REPO" --clobber "${files[@]}" pool/report.json
+          # gh deletes every asset named in a --clobber call before it uploads any of them, and uploads them in parallel,
+          # so the order of names inside one call guarantees nothing. Two sequential calls do: every pool is in place
+          # before any meta is touched, so a helper that refreshes mid-upload is not shown a meta ahead of its pool.
+          # Canada's pool.json.gz and pool-meta.json keep their names; each other country adds pool-<CC>.json.gz and pool-meta-<CC>.json.
+          gh release upload job-pool -R "$REPO" --clobber pool/pool*.json.gz
+          gh release upload job-pool -R "$REPO" --clobber pool/pool-meta*.json pool/report.json

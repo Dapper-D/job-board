@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { writePools, checkCountries } from '../src/scan/daily.mjs';
+import { writePools, checkCountries, previousReport } from '../src/scan/daily.mjs';
 import { checkPool } from '../src/helper/pool.mjs';
 
 const job = (id, countries, extra = {}) => ({ id, title: 't' + id, company: 'c', source: 'greenhouse', url: 'https://x/' + id, description: 'd', countries, canada: countries.includes('CA'), ...extra });
@@ -66,8 +66,46 @@ test('a country that loses most of yesterday’s jobs fails the run', () => {
   assert.deepEqual(checkCountries({ CA: 2600 }, { CA: 5000 }).failures, []);
 });
 
-test('a country that goes missing entirely fails when it had jobs yesterday', () => {
-  assert.equal(checkCountries({ CA: 5000 }, { CA: 5000, GB: 40 }).failures.length, 1);
+test('a country that goes missing entirely fails when it had a real baseline yesterday', () => {
+  assert.equal(checkCountries({ CA: 5000 }, { CA: 5000, GB: 400 }).failures.length, 1);
+});
+
+test('a country under the baseline floor halving warns and does not fail, so a thin country cannot block Canada', () => {
+  for (const [today, yesterday] of [[{ CA: 5000, GB: 20 }, { CA: 5000, GB: 42 }], [{ CA: 5000 }, { CA: 5000, GB: 1 }], [{ CA: 5000 }, { CA: 5000, GB: 40 }]]) {
+    const r = checkCountries(today, yesterday);
+    assert.deepEqual(r.failures, []);
+    assert.match(r.warnings.join('|'), /GB/);
+  }
+});
+
+test('an above-floor country halving still fails, at exactly the floor', () => {
+  assert.equal(checkCountries({ CA: 5000, GB: 40 }, { CA: 5000, GB: 100 }).failures.length, 1);
+  assert.deepEqual(checkCountries({ CA: 5000, GB: 50 }, { CA: 5000, GB: 100 }).failures, []); // exactly half is not more than half
+});
+
+test('Canada\'s floor fires whatever the baseline, and its own warning threshold is separate', () => {
+  assert.equal(checkCountries({ CA: 99 }, { CA: 5000 }).failures.length, 1);
+  assert.equal(checkCountries({ CA: 99 }, { CA: 150 }).failures.length, 1);
+  assert.equal(checkCountries({ CA: 5000, GB: 99 }, {}, { warnBelow: 500 }).failures.length, 0);
+  assert.equal(checkCountries({ CA: 90 }, {}, { canadaFloor: 50 }).failures.length, 0);
+});
+
+test('an unreadable baseline skips the half-loss check loudly, keeps Canada\'s floor, and does not fail by itself', () => {
+  const r = checkCountries({ CA: 150, GB: 10 }, { CA: 11381, GB: 5000 }, { baselineUnreadable: true });
+  assert.deepEqual(r.failures, []);
+  assert.match(r.warnings[0], /could not be read/);
+  assert.equal(checkCountries({ CA: 50 }, {}, { baselineUnreadable: true }).failures.length, 1);
+});
+
+test('previousReport: a missing report is an empty baseline, a failed read is marked and logged', async () => {
+  const logs = [], log = m => logs.push(m);
+  assert.deepEqual(await previousReport(undefined, 'o/r', { get: async () => ({ ok: false, status: 404 }), log }), {});
+  assert.deepEqual(await previousReport(undefined, 'o/r', { get: async () => ({ ok: true, json: async () => ({ countsByCountry: { CA: 5 } }) }), log }), { countsByCountry: { CA: 5 } });
+  assert.deepEqual(logs, []);
+  assert.deepEqual(await previousReport(undefined, 'o/r', { get: async () => { throw new Error('ECONNRESET'); }, log }), { unreadable: true });
+  assert.deepEqual(await previousReport(undefined, 'o/r', { get: async () => ({ ok: false, status: 503 }), log }), { unreadable: true });
+  assert.equal(logs.length, 2);
+  assert.match(logs[0], /could not read yesterday's report.json \(ECONNRESET\)/);
 });
 
 test('a country seen for the first time has no baseline and does not fail the run', () => {
