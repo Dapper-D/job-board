@@ -4,13 +4,16 @@ import { join } from 'node:path';
 import { SOURCES } from '../scan/sources/index.mjs';
 import { dedupe } from '../scan/scan.mjs';
 import { readJson, writeJson } from './paths.mjs';
-import { provincesOf } from './places.mjs';
+import { regionsOf } from './places.mjs';
 import { isCanada } from '../scan/job.mjs';
+import { countriesOf } from '../scan/country.mjs';
 
 const JOBBANK_EVERY_MS = 6 * 3600e3; // Job Bank at most every 6 hours (it asks for 5 s between requests)
 const JOBBANK_RETRY_MS = 3600e3; // after a partial result, try again in an hour
 
-export async function refreshJobBank(dir, settings, { now = Date.now(), force = false, log = () => {}, fetchJobs } = {}) {
+// Job Bank is a Canadian government feed: a helper that is not set to Canada never asks it for anything.
+export async function refreshJobBank(dir, settings, { now = Date.now(), force = false, log = () => {}, fetchJobs, countries = ['CA'] } = {}) {
+  if (!countries.includes('CA')) return { fetchedAt: now, keywords: settings.keywords || [], jobs: [] };
   const file = join(dir, 'jobbank.json');
   const have = readJson(file, null);
   if (!force && have && now - have.fetchedAt < (have.missed ? JOBBANK_RETRY_MS : JOBBANK_EVERY_MS) && JSON.stringify(have.keywords) === JSON.stringify(settings.keywords || [])) return have;
@@ -31,12 +34,16 @@ export function mergeJobs(poolJobs = [], jobBankJobs = []) {
 const PROVINCE_NAMES = { BC: 'british columbia', AB: 'alberta', SK: 'saskatchewan', MB: 'manitoba', ON: 'ontario', QC: 'quebec|québec', NB: 'new brunswick', NS: 'nova scotia', PE: 'prince edward island', NL: 'newfoundland|labrador', YT: 'yukon', NT: 'northwest territories', NU: 'nunavut' };
 export const PROVINCES = Object.keys(PROVINCE_NAMES);
 
-// In the province by its name, its code ("Burnaby, BC") or one of its cities ("Burnaby, Canada", "Toronto Office").
-export function inProvince(job, code) {
-  if (!PROVINCE_NAMES[code]) return true;
-  const where = provincesOf(job.location);
-  // A posting that names no province ("Canada Off-Site", "2 Locations", or nothing at all) might well be
-  // in this one. Hiding it loses real jobs, so it stays and the person decides.
+// In a region of one country: by its name, its code ("Burnaby, BC") or one of its cities ("Burnaby, Canada").
+// A job that is not in that country at all is never in its region. Only once the country matches does a posting that
+// names no region ("Canada Off-Site", "2 Locations", or nothing at all) stay: it might well be in this one, and hiding
+// it loses real jobs, so the person decides. That generosity must not cross countries, or UK jobs would pass an
+// Ontario filter.
+export const jobCountries = job => (Array.isArray(job.countries) ? job.countries : job.canada ? ['CA'] : []);
+export function inRegion(job, country, code) {
+  if (!jobCountries(job).includes(country)) return false;
+  if (country === 'CA' && !PROVINCE_NAMES[code]) return true;
+  const where = regionsOf(job.location, country);
   return where.size ? where.has(code) : true;
 }
 
@@ -67,18 +74,29 @@ export function viewCounts(jobs, now = Date.now()) {
   }
   return out;
 }
-export const canadaFirst = (places, remote = false) => places.length < 2 ? places
-  : [...places].sort((a, b) => Number(isCanada(b, remote)) - Number(isCanada(a, remote))); // stable: same-country places keep their order
+// Is this place in that country? Canada also takes "North America" and "anywhere" for remote jobs, as it always has.
+const placeIn = (place, country, remote) => (country === 'CA' ? isCanada(place, remote) : countriesOf(place, remote).includes(country));
+// One posting open to several places lists the person's own countries' places first, in the order they picked
+// them, so it does not read as a job they cannot take. Stable: places in the same country keep their order.
+export function homeFirst(places, countries = ['CA'], remote = false) {
+  if (places.length < 2) return places;
+  const rank = p => { const i = countries.findIndex(c => placeIn(p, c, remote)); return i < 0 ? countries.length : i; };
+  return [...places].sort((a, b) => rank(a) - rank(b));
+}
 
 // Resumes and cover letters are made ahead of time only for matches at or above this score. Weaker Stretch matches stay
 // on the board, and their documents are made when the person asks for them.
 export const PREP_MIN_SCORE = 45;
-export function queryJobs(jobs, { q = '', province = '', remote = '', maxAgeDays = DEFAULT_AGE_DAYS, source = '', offset = 0, limit = 50, now = Date.now(), sort = 'score', showSkipped = false, minLabel = '', minScore = 0, view = '' } = {}) {
+export function queryJobs(jobs, { q = '', country = '', region = '', remote = '', maxAgeDays = DEFAULT_AGE_DAYS, source = '', offset = 0, limit = 50, now = Date.now(), sort = 'score', showSkipped = false, minLabel = '', minScore = 0, view = '' } = {}) {
   const today = new Date(now).toISOString().slice(0, 10);
   const LABELS = ['Stretch', 'Good', 'Strong'];
   const words = String(q).toLowerCase().split(/\s+/).filter(Boolean);
   const days = Math.min(MAX_AGE_DAYS, Math.max(1, Number(maxAgeDays) || DEFAULT_AGE_DAYS));
   const cutoff = now - days * 864e5;
+  // country: one code or several. region: one code or a list (for the first country), or { CA: [...], GB: [...] }.
+  const countries = [].concat(country || []);
+  const regionsBy = region && typeof region === 'object' && !Array.isArray(region) ? region : { [countries[0]]: region };
+  const regionList = c => [].concat(regionsBy[c] || []).filter(Boolean);
   const hits = jobs.filter(j => {
     if (expired(j, now)) return false;
     if (view === 'tracked') { if (!j.track?.status && !j.track?.notes) return false; }
@@ -97,7 +115,12 @@ export function queryJobs(jobs, { q = '', province = '', remote = '', maxAgeDays
     if (minScore && j.match && !j.pasted && !j.track && !((j.match.score ?? 0) >= minScore)) return false;
     if (source && j.source !== source) return false;
     if (remote === 'only' && !j.remote) return false;
-    if (province && !(inProvince(j, province) || (remote !== 'no' && j.remote))) return false;
+    if (countries.length && !j.pasted && !j.track) {
+      // The job must be in one of the person's countries, and in one of that country's regions they picked, if any.
+      // Remote jobs stay unless remote is off, but still only in the person's own countries.
+      const ok = countries.some(c => jobCountries(j).includes(c) && (!regionList(c).length || regionList(c).some(r => inRegion(j, c, r)) || (remote !== 'no' && j.remote)));
+      if (!ok) return false;
+    }
     if (!j.pasted && !j.track && !(Date.parse(j.postedAt || j.firstSeen) >= cutoff)) return false; // saved and pasted jobs stay until they expire
     if (words.length) { const hay = `${j.title} ${j.company} ${j.department || ''} ${j.location}`.toLowerCase(); if (!words.every(w => hay.includes(w))) return false; }
     return true;
@@ -116,7 +139,7 @@ export function queryJobs(jobs, { q = '', province = '', remote = '', maxAgeDays
     return HEADING.test(t.slice(0, nl).trim()) ? t.slice(nl + 1).trim() : t;
   };
   const slim = ({ description, ...rest }) => {
-    const places = canadaFirst(String(rest.location || '').split(' / '), rest.remote);
+    const places = homeFirst(String(rest.location || '').split(' / '), countries.length ? countries : ['CA'], rest.remote);
     return { ...rest, location: places.slice(0, 3).join(' / '), moreLocations: Math.max(0, places.length - 3), snippet: roleText(description).slice(0, 280) };
   };
   if (sort === 'score') hits.sort((a, b) => (b.match?.score ?? 0) - (a.match?.score ?? 0) || String(b.postedAt || '').localeCompare(String(a.postedAt || '')));

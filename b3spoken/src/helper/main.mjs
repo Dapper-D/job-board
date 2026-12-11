@@ -167,8 +167,31 @@ export function createApp(
   const pastedFile = join(dir, "pasted.json");
   // Jobs you've tracked are kept on this computer, so they stay in their tab after they leave the daily pool.
   const keptFile = join(dir, "tracked-jobs.json");
+  // The countries the person is set to search, in the order they picked them. Before setup, Canada.
+  const pickedCountries = () => {
+    const codes = ob.profile().countries.map((c) => c.code);
+    return codes.length ? codes : ["CA"];
+  };
+  const countryLabel = (code) => ({ CA: "Canadian", GB: "UK" })[code] || code;
+  // What the daily job pools say, as one: total jobs, the oldest build, and each pool's checksum.
+  const poolInfo = () => {
+    const m = Object.values(pool?.metas || {});
+    if (!m.length) return null;
+    return {
+      count: m.reduce((n, x) => n + (x.count || 0), 0),
+      generatedAt: m.map((x) => x.generatedAt).sort()[0],
+      sha256: m.map((x) => x.sha256).join("+"),
+    };
+  };
+  // The board's own filters for the countries picked: Canada's province is a setting, the others come from the profile.
+  const boardFilter = () => {
+    const prof = ob.profile(), region = {};
+    for (const c of prof.countries)
+      region[c.code] = c.code === "CA" && settings.province ? [settings.province] : c.regions;
+    return { country: pickedCountries(), region, remote: settings.remote };
+  };
   const remerge = () => {
-    const live = [...(pool?.pool.jobs || []), ...readJson(pastedFile, [])],
+    const live = [...(pool?.jobs || []), ...readJson(pastedFile, [])],
       liveIds = new Set(live.map((j) => j.id));
     merged = mergeJobs(
       [...live, ...readJson(keptFile, []).filter((j) => !liveIds.has(j.id))],
@@ -185,25 +208,32 @@ export function createApp(
     try {
       if (!offline) {
         try {
-          await (deps.updatePool || updatePool)(dir, { log });
+          const got = await (deps.updatePool || updatePool)(dir, { countries: pickedCountries(), log });
+          // One country failing does not stop the others: say which one, and keep its last good copy.
+          for (const [code, msg] of Object.entries(got?.errors || {}))
+            state.problems.push(
+              `Couldn't get today's ${countryLabel(code)} job pool (${msg}); showing the last good copy.`,
+            );
         } catch (e) {
           state.problems.push(
             `Couldn't get today's job pool (${e.message}); showing the last good copy.`,
           );
         }
       }
-      pool = loadPool(dir);
+      pool = loadPool(dir, pickedCountries());
       if (!pool)
         state.problems.push(
           "No job pool on this computer yet. Check the internet connection and refresh.",
         );
-      if (!offline && !process.env.B3SPOKEN_SKIP_JOBBANK) {
+      if (!pickedCountries().includes("CA")) jobBank = null; // Job Bank is Canadian: not asked for, and none of its jobs shown
+      else if (!offline && !process.env.B3SPOKEN_SKIP_JOBBANK) {
         state.jobBankTry = Date.now();
         try {
           jobBank = await refreshJobBank(dir, settings, {
             force,
             log,
             fetchJobs: deps.jobBank,
+            countries: pickedCountries(),
             now: state.jobBankTry,
           });
         } catch (e) {
@@ -255,8 +285,7 @@ export function createApp(
     return queryList(
       reviewedJobs().map((j) => (t[j.id] ? { ...j, track: t[j.id] } : j)),
       {
-        province: settings.province,
-        remote: settings.remote,
+        ...boardFilter(),
         maxAgeDays: MAX_AGE_DAYS,
         minLabel: "Stretch",
         minScore: PREP_MIN_SCORE,
@@ -318,8 +347,7 @@ export function createApp(
       const tried = readJson(reviewTriesFile, {});
       const left = Math.max(0, settings.reviewsPerDay - reviewsToday());
       const queue = queryList(board(), {
-        province: settings.province,
-        remote: settings.remote,
+        ...boardFilter(),
         minLabel: "Stretch",
         limit: 200,
       })
@@ -337,8 +365,7 @@ export function createApp(
       }
       // 2. AI-picked documents for the best jobs, skipping any the AI review said to Skip.
       const best = queryList(board(), {
-        province: settings.province,
-        remote: settings.remote,
+        ...boardFilter(),
         minLabel: "Good",
         limit: AI_PREP_LIMIT,
       }).jobs.filter(
@@ -441,7 +468,7 @@ export function createApp(
     scoredKey = "",
     scoring = false;
   const scoreKey = () =>
-    `${merged.length}|${pool?.meta.sha256}|${JSON.stringify(ob.profile())}|${JSON.stringify(ob.library())}`;
+    `${merged.length}|${poolInfo()?.sha256}|${JSON.stringify(ob.profile())}|${JSON.stringify(ob.library())}`;
   function scorer() {
     const lib = ob.library(),
       prof = ob.profile();
@@ -1236,6 +1263,9 @@ export function createApp(
     },
     // "Check Job Bank now": test the connection; if it works, fetch Job Bank's jobs straight away.
     async checkJobBank() {
+      // Job Bank is Canada's: a helper not set to Canada makes no request to it.
+      if (!pickedCountries().includes("CA"))
+        return { ok: false, lines: [], advice: "Job Bank is Canada's job site, and your setup has no Canadian search, so B3spoken does not ask it for anything.", at: new Date().toISOString(), refreshing: false };
       const r = await (deps.checkJobBank || checkJobBank)({
         keyword: settings.keywords[0] || "software developer",
       });
@@ -1330,11 +1360,11 @@ export function createApp(
           "Check the internet connection, then press Refresh.",
         );
       else {
-        const hours = (Date.now() - Date.parse(pool.meta.generatedAt)) / 3600e3;
+        const hours = (Date.now() - Date.parse(poolInfo().generatedAt)) / 3600e3;
         add(
           hours <= 36 ? "PASS" : "WARN",
           "Today's job list",
-          `${pool.meta.count.toLocaleString()} jobs, built ${Math.max(0, Math.round(hours))} hours ago and checked against its SHA-256.`,
+          `${poolInfo().count.toLocaleString()} jobs, built ${Math.max(0, Math.round(hours))} hours ago and checked against its SHA-256.`,
           hours <= 36
             ? ""
             : "Press Refresh to get the newest list. If it stays old, the daily scan may have failed on GitHub.",
@@ -1584,9 +1614,10 @@ export function createApp(
       newIdeas: newIdeas().length,
       pool: pool
         ? {
-            count: pool.meta.count,
-            generatedAt: pool.meta.generatedAt,
-            sha256: pool.meta.sha256,
+            count: poolInfo().count,
+            generatedAt: poolInfo().generatedAt,
+            sha256: poolInfo().sha256,
+            countries: Object.keys(pool.metas),
           }
         : null,
       jobBank: jobBank
@@ -1761,8 +1792,9 @@ export function onboarding(dir, { getSettings, setSettings, ask }) {
         setSettings({
           ...getSettings(),
           keywords: searchRoles(prof),
-          province: prof.province,
-          remote: prof.remote,
+          // The board's saved filters come from the first country picked (Canada's province is the one setting).
+          province: (prof.countries.find((c) => c.code === "CA")?.regions[0]) || "",
+          remote: { any: "yes", remote: "only", onsite: "no" }[prof.countries[0]?.mode] || "yes",
         });
       return prof;
     },

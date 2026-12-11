@@ -7,6 +7,7 @@ import { gunzipSync } from 'node:zlib';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { request } from '../scan/http.mjs';
+import { poolFiles } from '../scan/country.mjs';
 import { readJson, writeJson, writeBytes, ensureDir } from './paths.mjs';
 
 export const RELEASE = 'https://github.com/Dapper-D/job-board/releases/download/job-pool';
@@ -25,29 +26,57 @@ export function checkPool(gz, meta) {
   return pool;
 }
 
-// get(url, opts) is injectable for tests; by default it is the safe HTTP client.
-export async function updatePool(dir, { release = RELEASE, get = request, log = () => {} } = {}) {
-  ensureDir(dir);
-  const metaFile = join(dir, 'pool-meta.json'), poolFile = join(dir, 'pool.json.gz');
+// One country's pool: exactly the single-country download and check this file has always done.
+async function updateOne(dir, country, { release, get, log }) {
+  const { pool, meta: metaName } = poolFiles(country);
+  const metaFile = join(dir, metaName), poolFile = join(dir, pool);
   const have = readJson(metaFile, null);
-  const meta = (await get(`${release}/pool-meta.json`, { allow: HOSTS, parse: 'json', gapMs: 0 })).json;
+  const meta = (await get(`${release}/${metaName}`, { allow: HOSTS, parse: 'json', gapMs: 0 })).json;
   if (have && meta?.sha256 === have.sha256 && existsSync(poolFile)) {
-    log('job pool is already up to date');
+    log(`job pool ${country} is already up to date`);
     return { updated: false, meta: have };
   }
   if (!meta || !(meta.bytes > 0) || meta.bytes > MAX_POOL_BYTES) throw new Error('the pool description is missing or unreadable');
-  const r = await get(`${release}/pool.json.gz`, { allow: HOSTS, parse: 'buffer', gapMs: 0, maxBytes: MAX_POOL_BYTES, timeoutMs: 120_000, accept: 'application/octet-stream' });
+  const r = await get(`${release}/${pool}`, { allow: HOSTS, parse: 'buffer', gapMs: 0, maxBytes: MAX_POOL_BYTES, timeoutMs: 120_000, accept: 'application/octet-stream' });
   checkPool(r.buffer, meta); // throws before anything is saved
   writeBytes(poolFile, r.buffer);
   writeJson(metaFile, meta);
-  log(`job pool updated: ${meta.count} jobs from ${meta.generatedAt}`);
+  log(`job pool ${country} updated: ${meta.count} jobs from ${meta.generatedAt}`);
   return { updated: true, meta };
 }
 
-// Reads the saved pool, checking it again (the file could have been changed on disk).
-export function loadPool(dir) {
-  const meta = readJson(join(dir, 'pool-meta.json'), null);
-  const poolFile = join(dir, 'pool.json.gz');
-  if (!meta || !existsSync(poolFile)) return null;
-  try { return { meta, pool: checkPool(readFileSync(poolFile), meta) }; } catch { return null; }
+// Fetches one pool per country. One country failing never stops the others: its last good copy stays, and the
+// reason comes back in `errors` for the caller to show. Returns { updated, metas, errors }, each keyed by country code.
+// get(url, opts) is injectable for tests; by default it is the safe HTTP client.
+export async function updatePool(dir, { countries = ['CA'], release = RELEASE, get = request, log = () => {} } = {}) {
+  ensureDir(dir);
+  const updated = {}, metas = {}, errors = {};
+  for (const country of countries) {
+    try {
+      const r = await updateOne(dir, country, { release, get, log });
+      updated[country] = r.updated; metas[country] = r.meta;
+    } catch (e) {
+      updated[country] = false; errors[country] = e.message || String(e);
+      const have = readJson(join(dir, poolFiles(country).meta), null);
+      if (have) metas[country] = have;
+    }
+  }
+  return { updated, metas, errors };
+}
+
+// Reads each saved pool, checking it again (the file could have been changed on disk). A country whose pool is
+// missing or fails the check is left out; null when none loads. A job listed in two pools appears once.
+export function loadPool(dir, countries = ['CA']) {
+  const metas = {}, seen = new Set(), jobs = [];
+  for (const country of countries) {
+    const files = poolFiles(country);
+    const meta = readJson(join(dir, files.meta), null), poolFile = join(dir, files.pool);
+    if (!meta || !existsSync(poolFile)) continue;
+    try {
+      const pool = checkPool(readFileSync(poolFile), meta);
+      metas[country] = meta;
+      for (const j of pool.jobs) if (!seen.has(j.id)) { seen.add(j.id); jobs.push(j); }
+    } catch { /* this country only */ }
+  }
+  return Object.keys(metas).length ? { metas, jobs } : null;
 }

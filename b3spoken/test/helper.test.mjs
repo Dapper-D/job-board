@@ -7,7 +7,7 @@ import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { dataDir } from '../src/helper/paths.mjs';
 import { checkPool, updatePool, loadPool } from '../src/helper/pool.mjs';
-import { mergeJobs, queryJobs, inProvince, refreshJobBank } from '../src/helper/jobs.mjs';
+import { mergeJobs, queryJobs, inRegion, refreshJobBank } from '../src/helper/jobs.mjs';
 import { createServer } from '../src/helper/server.mjs';
 import { createApp, cleanSettings } from '../src/helper/main.mjs';
 import { findOnPath } from '../src/helper/ai.mjs';
@@ -32,12 +32,12 @@ test('pool is checked by size and SHA-256 before it is saved', async () => {
   assert.throws(() => checkPool(bad, meta), /SHA-256/);
   const dir = tmp();
   const get = async (url, o) => url.endsWith('meta.json') ? { json: meta } : { buffer: o.parse === 'buffer' ? bad : gz };
-  await assert.rejects(updatePool(dir, { get }), /SHA-256/);
+  assert.match((await updatePool(dir, { get })).errors.CA, /SHA-256/); // reported, not thrown
   assert.equal(loadPool(dir), null); // nothing saved from a bad download
   const good = async (url) => url.endsWith('meta.json') ? { json: meta } : { buffer: gz };
-  assert.equal((await updatePool(dir, { get: good })).updated, true);
-  assert.equal((await updatePool(dir, { get: good })).updated, false); // same checksum: no second download
-  assert.equal(loadPool(dir).pool.jobs.length, 1);
+  assert.equal((await updatePool(dir, { get: good })).updated.CA, true);
+  assert.equal((await updatePool(dir, { get: good })).updated.CA, false); // same checksum: no second download
+  assert.equal(loadPool(dir).jobs.length, 1);
   writeFileSync(join(dir, 'pool.json.gz'), Buffer.from('tampered'));
   assert.equal(loadPool(dir), null);
 });
@@ -48,11 +48,11 @@ test('pool and Job Bank are merged without duplicates; filters', async () => {
   const c = job({ id: 2, title: 'Analyst', location: 'Toronto, ON' });
   const all = mergeJobs([a, c], [b]);
   assert.equal(all.length, 2);
-  assert.equal(queryJobs(all, { province: 'BC' }).total, 1);
+  assert.equal(queryJobs(all, { country: 'CA', region: 'BC' }).total, 1);
   assert.equal(queryJobs(all, { q: 'analyst' }).jobs[0].title, 'Analyst');
   assert.equal(queryJobs(all, { maxAgeDays: 3, now: Date.now() + 5 * 864e5 }).total, 0);
-  assert.ok(inProvince({ location: 'Burnaby, British Columbia' }, 'BC'));
-  assert.ok(!inProvince({ location: 'Toronto, ON' }, 'BC'));
+  assert.ok(inRegion({ countries: ['CA'], location: 'Burnaby, British Columbia' }, 'CA', 'BC'));
+  assert.ok(!inRegion({ countries: ['CA'], location: 'Toronto, ON' }, 'CA', 'BC'));
   assert.equal('description' in queryJobs(all).jobs[0], false);
   const many = queryJobs([{ ...a, location: 'A, BC / B, BC / C, BC / D, BC / E, BC' }]).jobs[0];
   assert.equal(many.location, 'A, BC / B, BC / C, BC'); assert.equal(many.moreLocations, 2);

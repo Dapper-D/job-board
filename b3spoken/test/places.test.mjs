@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { provincesOf } from '../src/helper/places.mjs';
-import { inProvince, queryJobs } from '../src/helper/jobs.mjs';
+import { inRegion, queryJobs } from '../src/helper/jobs.mjs';
 import * as jobsMod from '../src/helper/jobs.mjs';
 import { stampFirstSeen } from '../src/scan/daily.mjs';
 
@@ -36,17 +36,17 @@ test('look-alike names go to the right place or nowhere', () => {
 });
 
 test('the board keeps BC jobs named by city only', () => {
-  assert.ok(inProvince({ location: 'Burnaby, Canada' }, 'BC'));
-  assert.ok(!inProvince({ location: 'Burnaby, Canada' }, 'ON'));
+  assert.ok(inRegion({ countries: ['CA'], location: 'Burnaby, Canada' }, 'CA', 'BC'));
+  assert.ok(!inRegion({ countries: ['CA'], location: 'Burnaby, Canada' }, 'CA', 'ON'));
   const now = Date.parse('2026-11-10T12:00:00Z');
   const jobs = [
-    { id: 'a', title: 'Developer', location: 'Surrey, Canada', postedAt: '2026-11-09T00:00:00Z' },
-    { id: 'b', title: 'Developer', location: 'Toronto Office', postedAt: '2026-11-09T00:00:00Z' },
-    { id: 'c', title: 'Developer', location: 'Vancouver, Canada', firstSeen: '2026-11-10' }, // no posting date: first seen today
-    { id: 'd', title: 'Developer', location: 'Vancouver, Canada', firstSeen: '2026-10-01' }, // first seen long ago
-    { id: 'e', title: 'Developer', location: 'Vancouver, Canada' }, // no date at all
+    { id: 'a', title: 'Developer', countries: ['CA'], location: 'Surrey, Canada', postedAt: '2026-11-09T00:00:00Z' },
+    { id: 'b', title: 'Developer', countries: ['CA'], location: 'Toronto Office', postedAt: '2026-11-09T00:00:00Z' },
+    { id: 'c', title: 'Developer', countries: ['CA'], location: 'Vancouver, Canada', firstSeen: '2026-11-10' }, // no posting date: first seen today
+    { id: 'd', title: 'Developer', countries: ['CA'], location: 'Vancouver, Canada', firstSeen: '2026-10-01' }, // first seen long ago
+    { id: 'e', title: 'Developer', countries: ['CA'], location: 'Vancouver, Canada' }, // no date at all
   ];
-  assert.deepEqual(queryJobs(jobs, { province: 'BC', now }).jobs.map(j => j.id).sort(), ['a', 'c']);
+  assert.deepEqual(queryJobs(jobs, { country: 'CA', region: 'BC', now }).jobs.map(j => j.id).sort(), ['a', 'c']);
 });
 
 test('undated jobs keep the day the scan first saw them', () => {
@@ -58,14 +58,14 @@ test('undated jobs keep the day the scan first saw them', () => {
 });
 
 test('a job open to several regions lists its Canadian places first', () => {
-  const { canadaFirst } = jobsMod;
+  const canadaFirst = (places, remote) => jobsMod.homeFirst(places, ['CA'], remote);
   assert.deepEqual(canadaFirst('Remote - US / Remote - Canada / United States'.split(' / '), true), ['Remote - Canada', 'Remote - US', 'United States']);
   assert.deepEqual(canadaFirst('Remote (United Kingdom) / Remote (Canada)'.split(' / '), true), ['Remote (Canada)', 'Remote (United Kingdom)']);
   assert.deepEqual(canadaFirst(['Toronto, ON', 'Montreal, QC'], false), ['Toronto, ON', 'Montreal, QC']); // all Canadian: order kept
   assert.deepEqual(canadaFirst(['New York, NY', 'London, UK'], true), ['New York, NY', 'London, UK']); // none Canadian: order kept
   assert.deepEqual(canadaFirst(['Vancouver, BC'], false), ['Vancouver, BC']);
   // The board's own list leads with the Canadian place.
-  const j = { id: 'x', title: 'Developer', company: 'Acme', location: 'Remote US / Remote Canada', remote: true, postedAt: new Date().toISOString(), description: 'Build things' };
+  const j = { id: 'x', title: 'Developer', company: 'Acme', countries: ['CA'], location: 'Remote US / Remote Canada', remote: true, postedAt: new Date().toISOString(), description: 'Build things' };
   assert.equal(jobsMod.queryJobs([j], { sort: 'date' }).jobs[0].location, 'Remote Canada / Remote US');
 });
 
