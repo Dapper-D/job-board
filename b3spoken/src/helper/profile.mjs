@@ -46,6 +46,8 @@ const fromOldProfile = p => ({
 });
 
 export function cleanProfile(p = {}) {
+  // No slice on the input: the code allow-list and the duplicate check already cap the output at COUNTRIES.length,
+  // and slicing first would let leading duplicates push a real country out.
   const raw = Array.isArray(p.countries) ? p.countries : [fromOldProfile(p)];
   const countries = [];
   for (const c of raw) { const e = cleanCountry(c); if (e && !countries.some(x => x.code === e.code)) countries.push(e); }

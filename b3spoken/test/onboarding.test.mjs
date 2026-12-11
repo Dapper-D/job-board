@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { extractText } from '../src/helper/resume/extract.mjs';
 import { buildLibrary, checkAiLibrary, parseAiJson } from '../src/helper/resume/library.mjs';
 import { suggestRoles, checkTarget } from '../src/helper/roles.mjs';
-import { cleanProfile, yearly, searchRoles } from '../src/helper/profile.mjs';
+import { cleanProfile, countryIn, yearly, searchRoles } from '../src/helper/profile.mjs';
 import { createApp } from '../src/helper/main.mjs';
 
 const fx = f => readFileSync(new URL(`./fixtures/resume/${f}`, import.meta.url));
@@ -69,9 +69,10 @@ test('roles: suggestions from the resume, and a warning for far targets', () => 
 test('profile answers are cleaned; pay floor and goal keep their own units', () => {
   const p = cleanProfile({ targetRoles: 'Software Developer, , Software Developer', payFloor: '$35', payFloorUnit: 'hour', payGoal: '100,000', province: 'BC', workAuth: 'bogus', startDate: 'soon', extraRoles: ['Python Developer'] });
   assert.deepEqual(p.targetRoles, ['Software Developer']);
-  assert.deepEqual([p.payFloor, p.payFloorUnit, p.payGoal, p.payGoalUnit], [35, 'hour', 100000, 'year']);
+  const ca = countryIn(p, 'CA');
+  assert.deepEqual([ca.payFloor, ca.payFloorUnit, ca.payGoal, ca.payGoalUnit], [35, 'hour', 100000, 'year']);
   assert.equal(yearly(35, 'hour'), 72800);
-  assert.deepEqual([p.workAuth, p.startDate], ['', '']);
+  assert.deepEqual([ca.workAuth, p.startDate], ['', '']);
   assert.deepEqual(searchRoles(p), ['Software Developer', 'Python Developer']);
 });
 
