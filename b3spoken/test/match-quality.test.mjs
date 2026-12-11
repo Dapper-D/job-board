@@ -87,11 +87,11 @@ test('a resume that says Cybersecurity counts as security experience', () => {
 });
 
 test('pay: a month is a month, not the start of Montreal, and a stated Canadian range wins over a US one', () => {
-  assert.deepEqual(parsePay('CAD 70,000 - 90,000 More about Zafin'), { min: 70000, max: 90000, unit: 'year' });
-  assert.deepEqual(parsePay('$70,000 - $90,000 Montreal'), { min: 70000, max: 90000, unit: 'year' });
-  assert.deepEqual(parsePay('$122,400 - $176,000 USD and $115,700 - $166,399 CAD'), { min: 115700, max: 166399, unit: 'year' });
+  assert.deepEqual(parsePay('CAD 70,000 - 90,000 More about Zafin'), { min: 70000, max: 90000, unit: 'year', currency: 'CAD' });
+  assert.deepEqual(parsePay('$70,000 - $90,000 Montreal'), { min: 70000, max: 90000, unit: 'year', currency: 'CAD' });
+  assert.deepEqual(parsePay('$122,400 - $176,000 USD and $115,700 - $166,399 CAD'), { min: 115700, max: 166399, unit: 'year', currency: 'CAD' });
   assert.equal(parsePay('$122,400 - $176,000 USD').currency, 'USD'); // US-only postings still convert, and say so
-  assert.deepEqual(parsePay('$25 - $30 an hour'), { min: 52000, max: 62400, unit: 'hour' }); // hourly is kept as a yearly figure
+  assert.deepEqual(parsePay('$25 - $30 an hour'), { min: 52000, max: 62400, unit: 'hour', currency: 'CAD' }); // hourly is kept as a yearly figure
 });
 
 test('titles written with a slash or back to front are not thrown away', () => {

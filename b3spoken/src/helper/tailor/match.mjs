@@ -72,14 +72,14 @@ export function termsIn(textNorm, extra = []) {
 }
 
 // "$90,000 - $110,000", "$45/hr", "35–45 per hour", "120k". Returns { min, max, unit } in dollars per year or null.
-// Pay, turned into a yearly range in Canadian dollars ({ min, max, unit }; currency: 'USD' when it was converted).
+// Pay, turned into a yearly range ({ min, max, unit, currency }). currency is 'CAD', 'USD' (converted to CAD) or 'GBP' (pounds, never converted).
 // Reads "$90,000 - $110,000 per year", "CA$95K–120K", "CA$152K – CA$190K • Offers Equity", "CAD 135300 – 169100 per-year-salary",
 // "USD 120000 – 140000 yearly", "$35/hr", "$28 - $32 hourly", "$800 – $1,200 per week", "$6,000 a month".
 // A single amount with no unit ("$220K • Offers Equity") counts only in a job's salary field (salaryField: true), never in
 // the description, where "$500 signing bonus" would be read as pay. Placeholder ranges ("$1 – $999,999") are ignored.
 // US dollars are converted at a fixed, rounded rate: close enough for a pay floor, never shown as the job's own pay.
 export const USD_TO_CAD = 1.37;
-const CUR = String.raw`(?:(CA|C|CAD|US|USD|AU|A)\s?\$|\$|(CAD|USD)\s+)`;
+const CUR = String.raw`(?:(CA|C|CAD|US|USD|AU|A)\s?\$|\$|£|(CAD|USD|GBP)\s+)`;
 const NUM = String.raw`(\d+(?:\.\d+)?)\s?(k|K)?(?!\s?(?:million|billion|mm?\b|bn?\b))`;
 const UNIT = String.raw`(?:\s*(?:CAD|USD))?\s*(?:(?:per|an|a|\/|-)\s*|per-)?(hour|hr|year|yr|annum|month|mo|week|wk|hourly|annually|annual|yearly|monthly|weekly|(?:per-)?hour-wage|(?:per-)?year-salary)?\b`;
 const PAY_RE = new RegExp(`${CUR}\\s?${NUM}(?:\\s*(?:-|–|—|to)\\s*${CUR}?\\s?${NUM})?(?:\\s*(CAD|USD))?${UNIT}`, 'gi');
@@ -90,6 +90,7 @@ export function parsePay(text, { salaryField = false } = {}) {
   for (const m of s.matchAll(PAY_RE)) {
     const [, cur1, cur2, n1, k1, cur3, cur4, n2, k2, cur5, unitRaw] = m;
     const usd = /^US/i.test(cur1 || cur2 || cur3 || cur4 || cur5 || '');
+    const gbp = /£|\bGBP\b/i.test(m[0]); // pounds are kept as pounds, never converted
     let a = Number(n1) * (k1 ? 1000 : 1), b = n2 ? Number(n2) * (k2 || (k1 && Number(n2) < 1000) ? 1000 : 1) : a;
     const u = String(unitRaw || '').toLowerCase();
     if (!n2 && !u && !(salaryField && (k1 || a >= 1000))) continue; // a lone amount: pay only when it's the salary field
@@ -100,7 +101,7 @@ export function parsePay(text, { salaryField = false } = {}) {
     let min = a * f, max = b * f;
     if (usd) { min *= USD_TO_CAD; max *= USD_TO_CAD; }
     if (min < 15000 || max > 1500000 || max / Math.max(min, 1) > 4) continue; // a placeholder or a stray number, not pay
-    const found = { min: Math.round(min), max: Math.round(max), unit: unit === 'hour' ? 'hour' : 'year', ...(usd ? { currency: 'USD' } : {}) };
+    const found = { min: Math.round(min), max: Math.round(max), unit: unit === 'hour' ? 'hour' : 'year', currency: gbp ? 'GBP' : usd ? 'USD' : 'CAD' };
     // Many postings state the US range first and the Canadian one after. The Canadian figure is this job's pay.
     if (!usd) return found;
     usdFallback = usdFallback || found;

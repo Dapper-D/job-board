@@ -16,23 +16,23 @@ const ctx = makeContext(lib, text, profile, ['Software Developer', 'Python Devel
 const job = (title, description, extra = {}) => ({ id: title, title, company: 'Acme', description, location: 'Vancouver, BC', ...extra });
 
 test('pay is read from common formats and turned into yearly amounts', () => {
-  assert.deepEqual(parsePay('$90,000 - $110,000 per year'), { min: 90000, max: 110000, unit: 'year' });
-  assert.deepEqual(parsePay('CA$95K–120K'), { min: 95000, max: 120000, unit: 'year' });
-  assert.deepEqual(parsePay('$35/hr'), { min: 72800, max: 72800, unit: 'hour' });
-  assert.deepEqual(parsePay('$28 - $32 hourly'), { min: 58240, max: 66560, unit: 'hour' });
+  assert.deepEqual(parsePay('$90,000 - $110,000 per year'), { min: 90000, max: 110000, unit: 'year', currency: 'CAD' });
+  assert.deepEqual(parsePay('CA$95K–120K'), { min: 95000, max: 120000, unit: 'year', currency: 'CAD' });
+  assert.deepEqual(parsePay('$35/hr'), { min: 72800, max: 72800, unit: 'hour', currency: 'CAD' });
+  assert.deepEqual(parsePay('$28 - $32 hourly'), { min: 58240, max: 66560, unit: 'hour', currency: 'CAD' });
   assert.equal(parsePay('We have 3 offices'), null);
   // Formats from the job boards the pool reads
-  assert.deepEqual(parsePay('CA$40.9K – CA$54.5K'), { min: 40900, max: 54500, unit: 'year' });
-  assert.deepEqual(parsePay('CA$152K – CA$190K • Offers Equity'), { min: 152000, max: 190000, unit: 'year' });
-  assert.deepEqual(parsePay('CAD 101000 – 132500 annual'), { min: 101000, max: 132500, unit: 'year' });
-  assert.deepEqual(parsePay('CAD 135300 – 169100 per-year-salary'), { min: 135300, max: 169100, unit: 'year' });
-  assert.deepEqual(parsePay('CAD 20 – 25 per-hour-wage'), { min: 41600, max: 52000, unit: 'hour' });
-  assert.deepEqual(parsePay('$800 – $1,200 per week'), { min: 41600, max: 62400, unit: 'year' });
+  assert.deepEqual(parsePay('CA$40.9K – CA$54.5K'), { min: 40900, max: 54500, unit: 'year', currency: 'CAD' });
+  assert.deepEqual(parsePay('CA$152K – CA$190K • Offers Equity'), { min: 152000, max: 190000, unit: 'year', currency: 'CAD' });
+  assert.deepEqual(parsePay('CAD 101000 – 132500 annual'), { min: 101000, max: 132500, unit: 'year', currency: 'CAD' });
+  assert.deepEqual(parsePay('CAD 135300 – 169100 per-year-salary'), { min: 135300, max: 169100, unit: 'year', currency: 'CAD' });
+  assert.deepEqual(parsePay('CAD 20 – 25 per-hour-wage'), { min: 41600, max: 52000, unit: 'hour', currency: 'CAD' });
+  assert.deepEqual(parsePay('$800 – $1,200 per week'), { min: 41600, max: 62400, unit: 'year', currency: 'CAD' });
   assert.deepEqual(parsePay('USD 100000 – 140000 yearly'), { min: 137000, max: 191800, unit: 'year', currency: 'USD' });
-  assert.deepEqual(parsePay('$112,000 - $140,00 CAD'), { min: 112000, max: 140000, unit: 'year' }); // a typo in the posting
+  assert.deepEqual(parsePay('$112,000 - $140,00 CAD'), { min: 112000, max: 140000, unit: 'year', currency: 'CAD' }); // a typo in the posting
   // A lone amount is pay only in the salary field; placeholders and funding news are never pay.
   assert.equal(parsePay('$220K • Offers Equity'), null);
-  assert.deepEqual(parsePay('$220K • Offers Equity', { salaryField: true }), { min: 220000, max: 220000, unit: 'year' });
+  assert.deepEqual(parsePay('$220K • Offers Equity', { salaryField: true }), { min: 220000, max: 220000, unit: 'year', currency: 'CAD' });
   assert.equal(parsePay('$500 signing bonus'), null);
   assert.equal(parsePay('We raised $15 million last year'), null);
   assert.equal(parsePay('CA$1 – CA$999,999'), null);

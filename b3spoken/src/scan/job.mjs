@@ -53,7 +53,7 @@ export function salaryText(v) {
 }
 
 // When no salary field is sent, many Canadian postings state the range in the text (pay transparency).
-const AMT = String.raw`(?:CA?\$|US\$|\$)\s?\d[\d,]*(?:\.\d+)?\s?[kK]?`;
+const AMT = String.raw`(?:CA?\$|US\$|\$|£)\s?\d[\d,]*(?:\.\d+)?\s?[kK]?`;
 const PAY_RANGE = new RegExp(String.raw`(?:pay|salary|compensation|wage)[^\n]{0,80}\n?[^\n]{0,40}?(${AMT}\s*(?:[-–—]|to)\s*${AMT}(?:\s*(?:CAD|USD|per (?:year|hour|annum)|\/\s?(?:yr|year|hr|hour)|annually|hourly))?)`, 'i');
 export function salaryFromText(text) {
   const m = String(text || '').match(PAY_RANGE);

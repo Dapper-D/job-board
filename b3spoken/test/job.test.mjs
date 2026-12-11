@@ -54,6 +54,7 @@ test('with no salary field, a pay range stated in the description is used', () =
   assert.equal(salaryFromText('Canada Pay Range For This Role\n$67,700 — $94,700 CAD\nUse of AI'), '$67,700 — $94,700 CAD');
   assert.equal(salaryFromText('CAN base pay range per year: $133,000 - $183,000 CAD'), '$133,000 - $183,000 CAD');
   assert.equal(salaryFromText('We pay well and offer $500 for your home office.'), '');
+  assert.equal(salaryFromText('Salary: £55,000 - £65,000 per annum'), '£55,000 - £65,000 per annum');
   assert.equal(makeJob({ ...base, description: 'The salary range is $80,000 to $95,000 per year.' }).salary, '$80,000 to $95,000 per year');
 });
 
