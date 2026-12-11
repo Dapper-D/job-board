@@ -216,7 +216,8 @@ let aiOn = false;
 const query = (v, off, limit) =>
   new URLSearchParams({
     q: $("q").value,
-    province: $("province").value,
+    country: boardCountry(),
+    region: $("region").value,
     remote: $("remote").value,
     maxAgeDays: $("age").value,
     minLabel: $("minLabel").value,
@@ -994,7 +995,7 @@ function listNote(text, action) {
   return li;
 }
 
-const DEFAULTS = { province: "", remote: "", age: "3", minLabel: "", q: "" };
+const DEFAULTS = { country: "", region: "", remote: "", age: "3", minLabel: "", q: "" };
 const activeFilters = () =>
   Object.entries(DEFAULTS).filter(([id, def]) => ($(id)?.value ?? def) !== def).map(([id]) => id);
 
@@ -1102,7 +1103,7 @@ async function load(reset = true) {
             ? "Nothing in this tab yet."
             : "No new jobs today. B3spoken looks again every morning.",
         on.length
-          ? { label: "Clear filters", run: () => { for (const [id, def] of Object.entries(DEFAULTS)) if ($(id)) $(id).value = def; load(); } }
+          ? { label: "Clear filters", run: () => { for (const [id, def] of Object.entries(DEFAULTS)) if ($(id)) $(id).value = def; drawRegions(); load(); } }
           : null,
       ),
     );
@@ -1174,7 +1175,7 @@ function showProblems(list) {
   const box = $("problems");
   box.hidden = !list.length;
   box.replaceChildren(el("span", null, key));
-  if (!list.some((p) => /Job Bank/.test(p))) return;
+  if (!list.some((p) => /Job Bank/.test(p)) || !boardCountries.includes("CA")) return; // Job Bank is Canada's
   const btn = el("button", "small", "Check Job Bank now");
   btn.type = "button";
   const out = el("div");
@@ -1423,6 +1424,37 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 
+// The countries the person picked in setup, and what the board knows about each (its regions, with names).
+let boardCountries = [],
+  countryMeta = [];
+const COUNTRY_NAME = { CA: "Canada", GB: "United Kingdom" };
+const MODE_TO_REMOTE = { any: "yes", remote: "only", onsite: "no" };
+// The country the board is looking at: the one chosen in the filter, or the only one picked.
+const boardCountry = () => $("country").value || (boardCountries.length === 1 ? boardCountries[0] : "");
+// Regions only mean something inside one country, so the region filter offers the chosen country's own.
+function drawRegions() {
+  const sel = $("region"),
+    keep = sel.value,
+    m = countryMeta.find((c) => c.code === boardCountry());
+  sel.replaceChildren(new Option(m ? `Anywhere in ${COUNTRY_NAME[m.code] || m.code}` : "Any region", ""));
+  for (const r of m?.regions || []) sel.append(new Option(r.name, r.code));
+  sel.value = [...sel.options].some((o) => o.value === keep) ? keep : "";
+  sel.hidden = !m; // with several countries and none chosen there is no one list of regions
+}
+function drawCountries(prof) {
+  boardCountries = (prof.countries || []).map((c) => c.code);
+  const sel = $("country");
+  sel.replaceChildren(new Option("All my countries", ""));
+  for (const c of boardCountries) sel.append(new Option(COUNTRY_NAME[c] || c, c));
+  sel.hidden = boardCountries.length < 2;
+}
+// What "remote" starts as before the person has saved a view of their own. It is only the board's view of the
+// list, taken from the setup answers each time until they save; it is never written back as a profile answer.
+function viewRemote(prof) {
+  const r = new Set((prof.countries || []).map((c) => MODE_TO_REMOTE[c.mode] || "yes"));
+  return r.size === 1 ? [...r][0] : "yes";
+}
+
 async function init() {
   const prof = await api("/api/profile");
   if (!prof.done) {
@@ -1431,15 +1463,23 @@ async function init() {
   }
   const s = await api("/api/settings");
   $("kw").value = s.keywords.join(", ");
-  $("province").value = s.province;
-  $("remote").value = s.remote;
+  countryMeta = await api("/api/countries");
+  drawCountries(prof);
+  $("country").value = boardCountries.includes(s.country) ? s.country : "";
+  drawRegions();
+  $("region").value = s.region;
+  if (![...$("region").options].some((o) => o.value === s.region)) $("region").value = "";
+  $("remote").value = s.viewSaved ? s.remote : viewRemote(prof);
   for (const id of ["q"])
     $(id).addEventListener("input", () => {
       clearTimeout(timer);
       timer = setTimeout(() => load(), 250);
     });
-  for (const id of ["province", "remote", "age", "minLabel", "sort"])
-    $(id).addEventListener("change", () => load());
+  for (const id of ["country", "region", "remote", "age", "minLabel", "sort"])
+    $(id).addEventListener("change", () => {
+      if (id === "country") drawRegions(); // a different country has different regions
+      load();
+    });
   $("updateGo").addEventListener("click", update);
   $("healthGo").addEventListener("click", health);
   $("checkUpdate").addEventListener("click", async () => {
@@ -1514,8 +1554,10 @@ async function init() {
       body: JSON.stringify({
         ...cur,
         keywords: $("kw").value.split(","),
-        province: $("province").value,
+        country: boardCountry(),
+        region: $("region").value,
         remote: $("remote").value,
+        viewSaved: true,
       }),
     });
     await api("/api/refresh", { method: "POST" });

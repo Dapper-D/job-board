@@ -9,7 +9,7 @@ export const AUTH_BY_COUNTRY = {
   CA: ['citizen', 'permanent-resident', 'open-work-permit', 'employer-permit', 'study-permit', 'needs-sponsorship'],
   GB: ['citizen', 'settled', 'pre-settled', 'skilled-worker', 'graduate-visa', 'needs-sponsorship'],
 };
-const CURRENCY = { CA: 'CAD', GB: 'GBP' };
+export const CURRENCY = { CA: 'CAD', GB: 'GBP' };
 const MODES = ['remote', 'onsite', 'hybrid', 'any'];
 // Version 0.1.22 stored one 'remote' answer: yes = allowed, only = required, no = never.
 const OLD_REMOTE = { yes: 'any', only: 'remote', no: 'onsite' };

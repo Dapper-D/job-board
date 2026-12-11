@@ -65,7 +65,10 @@ test('pool and Job Bank are merged without duplicates; filters', async () => {
 });
 
 test('settings are cleaned', () => {
-  assert.deepEqual(cleanSettings({ keywords: [' dev ', 'dev', '', 'x'.repeat(99)], province: 'XX', remote: 'maybe', ai: 'rm -rf' }), { keywords: ['dev', 'x'.repeat(60)], province: '', remote: 'yes', ai: 'auto', autostart: true, notifyNew: true, reviewsPerDay: 30 });
+  assert.deepEqual(cleanSettings({ country: 'GB', region: 'LDN' }).region, 'LDN');
+  assert.equal(cleanSettings({ country: 'GB', region: 'BC' }).region, '', 'a region belongs to its own country');
+  assert.equal(cleanSettings({ region: 'BC' }).region, '', 'a region with no country is dropped');
+  assert.deepEqual(cleanSettings({ keywords: [' dev ', 'dev', '', 'x'.repeat(99)], country: 'XX', region: 'BC', remote: 'maybe', ai: 'rm -rf' }), { keywords: ['dev', 'x'.repeat(60)], country: '', region: '', viewSaved: false, remote: 'yes', ai: 'auto', autostart: true, notifyNew: true, reviewsPerDay: 30 });
   assert.equal(cleanSettings({ reviewsPerDay: '0' }).reviewsPerDay, 0); assert.equal(cleanSettings({ reviewsPerDay: 9999 }).reviewsPerDay, 200);
   assert.equal(cleanSettings({ autostart: false }).autostart, false);
 });
@@ -100,7 +103,8 @@ test('local server: host check, token, origin, and the board works end to end', 
       body: JSON.stringify({ url: r.jobs[0].url }) })).json();
     assert.ok(pasted?.job?.id, 'a pasted link to a known job comes back with that job');
     assert.equal(pasted.job.id, r.jobs[0].id);
-    const saved = await (await fetch(`${base}/api/settings`, { method: 'PUT', headers: h, body: JSON.stringify({ keywords: ['developer'], province: 'BC' }) })).json();
+    const saved = await (await fetch(`${base}/api/settings`, { method: 'PUT', headers: h, body: JSON.stringify({ keywords: ['developer'], country: 'CA', region: 'BC' }) })).json();
+    assert.deepEqual([saved.country, saved.region], ['CA', 'BC']);
     assert.deepEqual(saved.keywords, ['developer']);
     assert.deepEqual(JSON.parse(readFileSync(join(dir, 'settings.json'), 'utf8')).keywords, ['developer']);
     // A request addressed to another host name (DNS rebinding) is refused.
@@ -152,7 +156,7 @@ test('documents are made ahead of time for every match on the board (last 14 day
   writeFileSync(join(dir, 'pool.json.gz'), gz); writeFileSync(join(dir, 'pool-meta.json'), JSON.stringify(meta));
   const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => ({}), allowOfflinePrep: true } });
   app.uploadResume({ filename: 'r.docx', dataBase64: readFileSync(new URL('./fixtures/resume/sample-resume.docx', import.meta.url)).toString('base64') });
-  app.saveProfile({ targetRoles: ['Software Developer'], province: 'BC', done: true });
+  app.saveProfile({ targetRoles: ['Software Developer'], countries: [{ code: 'CA', regions: ['BC'] }], done: true });
   await app.refresh();
   for (let i = 0; i < 50 && !(await app.status()).preparing?.total; i++) await new Promise(r => setTimeout(r, 20));
   for (let i = 0; i < 200 && (await app.status()).preparing?.running; i++) await new Promise(r => setTimeout(r, 20));
@@ -160,7 +164,8 @@ test('documents are made ahead of time for every match on the board (last 14 day
   assert.deepEqual(Object.values(made()).map(d => d.files.resume).sort(), ['Jordan Lee - Resume - Acme - Junior Python Developer.pdf', 'Jordan Lee - Resume - Acme - Software Developer.pdf']); // a 20-day-old job and an unmatched one skipped
   assert.equal(Object.keys(app.documentIndex()).length, 2); // ready to download
   // A new answer changes the documents: the next status check makes them again.
-  app.saveProfile({ ...app.profile(), payGoal: 120000 });
+  // the goal lives in the Canadian entry; a changed answer there is a changed profile
+  app.saveProfile({ ...app.profile(), countries: app.profile().countries.map(c => ({ ...c, payGoal: 120000, payGoalUnit: 'year' })) });
   assert.equal(Object.keys(app.documentIndex()).length, 0); // the old ones no longer count
   await app.status();
   for (let i = 0; i < 200 && (await app.status()).preparing?.running !== false; i++) await new Promise(r => setTimeout(r, 20));
@@ -220,6 +225,11 @@ test('a card shows the employer’s own words, with a bare "About us" heading dr
 
 
 
+// Pay is per country now, so the answer a form gets is the one for the country the job is in.
+const CA_PAY = { code: 'CA', payFloor: 35, payFloorUnit: 'hour', payGoal: 100000, payGoalUnit: 'year' };
+const GB_PAY = { code: 'GB', payFloor: 30000, payFloorUnit: 'year', payGoal: 45000, payGoalUnit: 'year' };
+const CA_JOB = { countries: ['CA'] }, GB_JOB = { countries: ['GB'] };
+
 test('every answer key has a writer: the setup panel, or the profile figures the setup page already asks for', async () => {
   const { KEYS } = await import('../src/helper/apply/keys.mjs');
   const { readAnswers } = await import('../src/helper/apply/answers.mjs');
@@ -228,8 +238,8 @@ test('every answer key has a writer: the setup panel, or the profile figures the
   const body = Object.fromEntries(KEYS.map(k => [k, `value for ${k}`]));
   app.saveContactAnswers(body);
   const stored = Object.keys(readAnswers(dir).fields);
-  app.saveProfile({ payFloor: 35, payFloorUnit: 'hour', payGoal: 100000, payGoalUnit: 'year', startDate: '2027-01-04' });
-  const bridged = Object.keys(app.applyAnswers().fields);
+  app.saveProfile({ countries: [CA_PAY], startDate: '2027-01-04' });
+  const bridged = Object.keys(app.applyAnswers(CA_JOB).fields);
   for (const k of KEYS) assert.ok(stored.includes(k) || ['payFloor', 'payTarget'].includes(k), `${k} can be written`);
   for (const k of ['payFloor', 'payTarget']) assert.ok(!stored.includes(k) && bridged.includes(k), `${k} comes from the profile`);
 });
@@ -237,17 +247,34 @@ test('every answer key has a writer: the setup panel, or the profile figures the
 test('pay and start date come from the profile as numbers, and a stored answer always wins', async () => {
   const dir = tmp();
   const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => ({}) } });
-  assert.deepEqual(app.applyAnswers().fields, {});
-  app.saveProfile({ payFloor: 35, payFloorUnit: 'hour', payGoal: 100000, payGoalUnit: 'year', startDate: '2027-01-04' });
-  let f = app.applyAnswers().fields;
+  assert.deepEqual(app.applyAnswers(CA_JOB).fields, {});
+  app.saveProfile({ countries: [CA_PAY], startDate: '2027-01-04' });
+  let f = app.applyAnswers(CA_JOB).fields;
   assert.equal(f.payFloor.value, '72800');
   assert.equal(f.payTarget.value, '100000');
   assert.equal(f.earliestStart.value, '2027-01-04');
   app.saveContactAnswers({ earliestStart: 'Immediately' });
-  f = app.applyAnswers().fields;
+  f = app.applyAnswers(CA_JOB).fields;
   assert.equal(f.earliestStart.value, 'Immediately');
   const { readAnswers } = await import('../src/helper/apply/answers.mjs');
   assert.equal(readAnswers(dir).fields.payTarget, undefined, 'nothing is written back to the store');
+});
+
+test('pay is the figure of the job\'s own country, and nothing where the job has no single country of record', async () => {
+  const dir = tmp();
+  const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => ({}) } });
+  app.saveProfile({ countries: [CA_PAY, GB_PAY], startDate: '2027-01-04' });
+  assert.equal(app.applyAnswers(CA_JOB).fields.payFloor.value, '72800');
+  assert.equal(app.applyAnswers(GB_JOB).fields.payFloor.value, '30000');
+  assert.equal(app.applyAnswers(GB_JOB).fields.payTarget.value, '45000');
+  for (const job of [{ countries: ['CA', 'GB'] }, { countries: [] }, undefined]) {
+    const f = app.applyAnswers(job).fields;
+    assert.equal(f.payFloor, undefined, 'no figure from a guessed country');
+    assert.equal(f.payTarget, undefined);
+    assert.equal(f.earliestStart.value, '2027-01-04', 'the start date is not a country figure');
+  }
+  app.saveProfile({ countries: [CA_PAY] });
+  assert.equal(app.applyAnswers(GB_JOB).fields.payFloor, undefined, 'a job in a country he did not pick gets no figure');
 });
 
 test('a cover letter that claims a project built with someone else as his own is not offered, and says why', async () => {
@@ -257,7 +284,7 @@ test('a cover letter that claims a project built with someone else as his own is
   writeFileSync(join(dir, 'pool.json.gz'), gz); writeFileSync(join(dir, 'pool-meta.json'), JSON.stringify(meta));
   const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => ({}), allowOfflinePrep: true } });
   app.uploadResume({ filename: 'r.docx', dataBase64: readFileSync(new URL('./fixtures/resume/sample-resume.docx', import.meta.url)).toString('base64') });
-  app.saveProfile({ targetRoles: ['Software Developer'], province: 'BC', done: true });
+  app.saveProfile({ targetRoles: ['Software Developer'], countries: [{ code: 'CA', regions: ['BC'] }], done: true });
   await app.refresh();
   for (let i = 0; i < 400 && (await app.status()).preparing?.running !== false; i++) await new Promise(r => setTimeout(r, 20));
   const made = app.documents(j.id);
@@ -294,7 +321,7 @@ const boxApp = async (dir, ask) => {
   const app = createApp(dir, { offline: true, log: () => {},
     deps: { detect: async () => ({}), allowOfflinePrep: true, ask } });
   app.uploadResume({ filename: 'r.docx', dataBase64: readFileSync(new URL('./fixtures/resume/sample-resume.docx', import.meta.url)).toString('base64') });
-  app.saveProfile({ targetRoles: ['Software Developer'], province: 'BC', done: true });
+  app.saveProfile({ targetRoles: ['Software Developer'], countries: [{ code: 'CA', regions: ['BC'] }], done: true });
   await app.refresh();
   return { app, job: j };
 };
@@ -316,8 +343,7 @@ test('questions box: a pasted block is answered from his own material, and the e
 test('questions box: pay and the start date come from the profile overlay, not readAnswers alone', async () => {
   const dir = tmp();
   const { app, job } = await boxApp(dir, async () => '');
-  app.saveProfile({ targetRoles: ['Software Developer'], province: 'BC', done: true,
-    payFloor: 35, payFloorUnit: 'hour', payGoal: 100000, payGoalUnit: 'year', startDate: '2027-01-04' });
+  app.saveProfile({ targetRoles: ['Software Developer'], done: true, countries: [{ ...CA_PAY, regions: ['BC'] }], startDate: '2027-01-04' });
   const out = await app.answerQuestions(job.id, 'Desired salary\nWhen can you start?');
   for (const a of out.answers) assert.equal(a.kind, 'stored', `${a.question} -> ${a.kind} ${a.why || ''}`);
 });
@@ -386,14 +412,14 @@ test('a review of a posting carrying an AI trap does not crash now the answers a
     requirements: [], gaps: [], leadWith: [], eligibility: 'Eligible.' });
   const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => ({}), allowOfflinePrep: true, ask: async () => reply } });
   app.uploadResume({ filename: 'r.docx', dataBase64: readFileSync(new URL('./fixtures/resume/sample-resume.docx', import.meta.url)).toString('base64') });
-  app.saveProfile({ targetRoles: ['Software Developer'], province: 'BC', done: true });
+  app.saveProfile({ targetRoles: ['Software Developer'], countries: [{ code: 'CA', regions: ['BC'] }], done: true });
   await app.refresh();
   app.saveSettings({ ai: 'claude' });
   const r = await app.review(j.id);
   assert.equal(r.call, 'Apply');
 });
 
-test('the board\u2019s saved province does not narrow which jobs get documents', async () => {
+test('the board\u2019s saved region does not narrow which jobs get documents', async () => {
   const dir = tmp();
   const fresh = new Date(Date.now() - 864e5).toISOString();
   const desc = 'Python, Flask, REST APIs, pytest, Docker, PostgreSQL and GitHub Actions.';
@@ -403,7 +429,7 @@ test('the board\u2019s saved province does not narrow which jobs get documents',
   const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => ({}), allowOfflinePrep: true } });
   app.uploadResume({ filename: 'r.docx', dataBase64: readFileSync(new URL('./fixtures/resume/sample-resume.docx', import.meta.url)).toString('base64') });
   app.saveProfile({ targetRoles: ['Software Developer'], countries: [{ code: 'CA', mode: 'any', regions: ['ON', 'BC'] }], done: true });
-  app.saveSettings({ ...app.settings(), province: 'ON' }); // narrowing the board to Ontario
+  app.saveSettings({ ...app.settings(), country: 'CA', region: 'ON' }); // narrowing the board to Ontario
   await app.refresh();
   for (let i = 0; i < 50 && !(await app.status()).preparing?.total; i++) await new Promise(r => setTimeout(r, 20));
   for (let i = 0; i < 200 && (await app.status()).preparing?.running; i++) await new Promise(r => setTimeout(r, 20));

@@ -1,12 +1,12 @@
 // Brings a person's setup over from the old Job Hunt Kit, so they don't start again:
-//   config.json            -> answers (roles, pay, province, remote, work authorization, never-claim skills, AI)
+//   config.json            -> answers (roles, and one Canadian entry: pay, province, remote, work authorization; never-claim skills, AI)
 //   data/resume-lib.json   -> resume library (same lines, same "check" flags, new IDs)
 //   data/user/tracker.json -> tracker (status per job), with the kit's jobs.json for each job's title, company and link
 // The kit folder is only read, never changed.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
-import { PROVINCES } from './jobs.mjs';
+import { regionsFor } from './places.mjs';
 
 const read = (f, fb = null) => { try { return JSON.parse(readFileSync(f, 'utf8').replace(/^﻿/, '')); } catch { return fb; } };
 export const isKit = dir => !!dir && existsSync(join(dir, 'config.json')) && (existsSync(join(dir, 'app', 'kit.json')) || existsSync(join(dir, 'data')));
@@ -32,11 +32,14 @@ export function profileFromConfig(cfg = {}) {
     : /employer|closed|lmia/.test(auth) ? 'employer-permit' : /study|student/.test(auth) ? 'study-permit' : /need.*sponsor/.test(auth) ? 'needs-sponsorship' : '';
   const unit = n => (n > 0 && n < 300 ? 'hour' : 'year');
   const remoteOk = (cfg.remoteCountries || []).some(c => /canada/i.test(c));
+  // The kit only ever searched Canada, so everything it knew goes into one Canadian entry.
   return {
     targetRoles: (cfg.roles || []).slice(0, 8), extraRoles: (cfg.tracks || []).slice(0, 12),
-    payFloor: cfg.floor || null, payFloorUnit: unit(cfg.floor), payGoal: cfg.goal || null, payGoalUnit: unit(cfg.goal),
-    province: PROVINCES.includes(province) ? province : '', remote: remoteOk ? 'yes' : 'no', workAuth,
-    missingSkills: cfg.neverClaim || [], avoidIndustries: [], cities: [cfg.city].filter(Boolean),
+    countries: [{
+      code: 'CA', mode: remoteOk ? 'any' : 'onsite', regions: regionsFor('CA').includes(province) ? [province] : [], cities: [cfg.city].filter(Boolean),
+      payFloor: cfg.floor || null, payFloorUnit: unit(cfg.floor), payGoal: cfg.goal || null, payGoalUnit: unit(cfg.goal), workAuth,
+    }],
+    missingSkills: cfg.neverClaim || [], avoidIndustries: [],
     done: false, // the person reviews the answers once in setup, then finishes
   };
 }
@@ -75,7 +78,7 @@ export function trackerFromKit(tracker = {}, jobs = {}) {
     const j = jobs[id];
     if (!status || !j) continue;
     const jid = `kit:${id}`;
-    items.push({ id: jid, source: 'kit', company: j.company || '', title: j.title || '', url: j.verifiedUrl || j.applyUrl || '', applyUrl: j.applyUrl || j.verifiedUrl || '', location: j.location || '', canada: true, postedAt: j.firstSeen ? new Date(j.firstSeen).toISOString() : null, description: '', employerVerified: true, pasted: true, imported: true });
+    items.push({ id: jid, source: 'kit', company: j.company || '', title: j.title || '', url: j.verifiedUrl || j.applyUrl || '', applyUrl: j.applyUrl || j.verifiedUrl || '', location: j.location || '', countries: ['CA'], postedAt: j.firstSeen ? new Date(j.firstSeen).toISOString() : null, description: '', employerVerified: true, pasted: true, imported: true });
     entries[jid] = { status, notes: 'Imported from the Job Hunt Kit', followUp: '', updatedAt: new Date().toISOString(), title: j.title, company: j.company };
   }
   return { items, entries };

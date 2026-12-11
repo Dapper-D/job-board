@@ -10,7 +10,9 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { dataDir, ensureDir, readJson, writeJson } from "./paths.mjs";
 import { updatePool, loadPool } from "./pool.mjs";
-import { refreshJobBank, mergeJobs, boardFilterOf, PROVINCES } from "./jobs.mjs";
+import { refreshJobBank, mergeJobs, boardFilterOf } from "./jobs.mjs";
+import { regionsFor } from "./places.mjs";
+import { COUNTRIES } from "../scan/country.mjs";
 import {
   detect,
   startInstall,
@@ -45,7 +47,7 @@ import {
   mkdirSync,
   renameSync,
 } from "node:fs";
-import { makeContext, scoreJob, yearsOfExperience } from "./tailor/match.mjs";
+import { makeContext, scoreJob, yearsOfExperience, rulesFor } from "./tailor/match.mjs";
 import { checkLink } from "./paste.mjs";
 import { VERSION } from "./version.mjs";
 import { findContacts, draftEmail } from "./contacts.mjs";
@@ -113,8 +115,10 @@ import {
 const AI_CHOICES = ["auto", "codex", "claude", "chrome", "none"];
 export const DEFAULT_SETTINGS = {
   keywords: [],
-  province: "",
+  country: "",
+  region: "",
   remote: "yes",
+  viewSaved: false, // true once the person has saved the board's view; until then it is taken from the profile
   ai: "auto",
   autostart: true,
   notifyNew: true,
@@ -133,8 +137,11 @@ export function cleanSettings(s = {}) {
     .slice(0, 100);
   return {
     keywords: [...new Set(keywords)],
-    province: PROVINCES.includes(s.province) ? s.province : "",
+    // The board's saved view: one country (or all) and one region of it. A region only means something in its own country.
+    country: COUNTRIES.includes(s.country) ? s.country : "",
+    region: COUNTRIES.includes(s.country) && regionsFor(s.country).includes(s.region) ? s.region : "",
     remote: ["yes", "no", "only"].includes(s.remote) ? s.remote : "yes",
+    viewSaved: s.viewSaved === true,
     ai: AI_CHOICES.includes(s.ai) ? s.ai : "auto",
     autostart: s.autostart !== false, // start in the background when the person signs in to their computer
     notifyNew: s.notifyNew !== false, // a pop-up on this computer when a refresh brings new matches
@@ -660,13 +667,16 @@ export function createApp(
   const applyLibrary = () => withShared(dir, ob.library());
   // The stored answers with the profile's own figures laid underneath: pay (a yearly figure, as the board shows
   // everywhere else) and the earliest start date. A stored answer always wins; nothing is written back.
-  function applyAnswers() {
+  function applyAnswers(job) {
     const stored = readAnswers(dir);
     const p = ob.profile() || {};
+    // Pay is the figure of the country the job is in (rulesFor: exactly one picked country, else nothing). A blank
+    // answer he fills in himself is right; a figure from the wrong country is not.
+    const c = rulesFor(p, job) || {};
     const fields = { ...stored.fields };
     const lay = (key, value) => { if (!fields[key] && value) fields[key] = { value: String(value), updatedAt: new Date(0).toISOString(), source: "profile" }; };
-    lay("payFloor", yearly(p.payFloor, p.payFloorUnit));
-    lay("payTarget", yearly(p.payGoal, p.payGoalUnit));
+    lay("payFloor", yearly(c.payFloor, c.payFloorUnit));
+    lay("payTarget", yearly(c.payGoal, c.payGoalUnit));
     lay("earliestStart", p.startDate);
     return { fields };
   }
@@ -839,7 +849,7 @@ export function createApp(
       posting: job.description,
       employer: job.company,
       otherEmployers: Object.values(tracker()).map((e) => e?.company).filter(Boolean),
-      fields: applyAnswers().fields,
+      fields: applyAnswers(job).fields,
       ask: (prompt) => (deps.ask || ask)(settings.ai, prompt),
     });
     return { answers };

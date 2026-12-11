@@ -198,3 +198,10 @@ label.mini select, label.mini input { font-size: 13px; padding: 4px 8px; }
 .answer .q { font-weight: 600; margin: 0 0 0.3rem; }
 .answer .a { margin: 0 0 0.5rem; white-space: pre-wrap; }
 .answer input[type="text"] { min-width: 18rem; margin-right: 0.4rem; }
+
+/* Setup: the country picker and each country's own block. */
+#countryPick { border: 0; padding: 0; margin: 10px 0; }
+#countryPick legend, .regions legend { font-size: 14px; padding: 0; margin-bottom: 4px; }
+.regions { border: 0; padding: 0; margin: 10px 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.regions legend { width: 100%; }
+.regions label.mini { display: flex; align-items: center; gap: 4px; margin: 0; font-size: 13px; color: inherit; }

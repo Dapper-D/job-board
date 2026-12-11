@@ -72,6 +72,63 @@ try {
   ok(Object.values(readBank(dir).answers).filter(e => e.approved).length === 1, 'approve makes exactly one usable');
   if (shots) await page.screenshot({ path: join(shots, 'setup-panel.png'), fullPage: true });
 
+  // two countries: each has its own mode, regions, pay (in its own currency) and work authorization
+  ok(await page.locator('#c-CA').isVisible() && await page.locator('#c-GB').isHidden(), 'a new profile starts with Canada picked and no United Kingdom block');
+  await page.check('#countryPick input[value=GB]');
+  ok(await page.locator('#c-GB').isVisible(), 'picking the United Kingdom reveals its own block');
+  ok(/GBP/.test(await page.textContent('#c-GB')) && /CAD/.test(await page.textContent('#c-CA')), 'each block names its own currency');
+  const authOf = c => page.$$eval(`#c-${c}-workAuth option`, o => o.map(x => x.value).filter(Boolean));
+  ok((await authOf('GB')).join() === 'citizen,settled,pre-settled,skilled-worker,graduate-visa,needs-sponsorship' && (await authOf('CA')).includes('permanent-resident') && !(await authOf('GB')).includes('permanent-resident'), 'each country offers its own work-authorization list');
+  ok(await page.locator('#c-GB-regions input').count() === 12 && await page.locator('#c-CA-regions input').count() === 13, 'regions come from the country, 12 and 13');
+  await page.fill('#targetRoles', 'Software Developer');
+  await page.selectOption('#c-CA-mode', 'remote'); await page.fill('#c-CA-payFloor', '35'); await page.selectOption('#c-CA-payFloorUnit', 'hour');
+  await page.selectOption('#c-CA-workAuth', 'open-work-permit'); await page.check('#c-CA-regions input[value=BC]');
+  await page.selectOption('#c-GB-mode', 'hybrid'); await page.fill('#c-GB-payFloor', '30000'); await page.selectOption('#c-GB-payFloorUnit', 'year');
+  await page.selectOption('#c-GB-workAuth', 'skilled-worker'); await page.check('#c-GB-regions input[value=LDN]');
+  await page.click('#questionsNext');
+  await page.waitForFunction(() => !document.getElementById('step-roles').hidden || document.querySelector('#roleWarn button'));
+  if (await page.locator('#roleWarn button').count()) { await page.locator('#roleWarn button', { hasText: 'Keep' }).first().click(); await page.click('#questionsNext'); }
+  await page.waitForSelector('#step-roles:not([hidden])');
+  const saved = app.profile().countries;
+  ok(saved.map(c => c.code).join() === 'CA,GB', 'both entries saved, in the order they were picked');
+  ok(saved[0].mode === 'remote' && saved[0].payFloor === 35 && saved[0].payFloorUnit === 'hour' && saved[0].workAuth === 'open-work-permit' && saved[0].regions.join() === 'BC' && saved[0].currency === 'CAD', 'Canada kept its own values');
+  ok(saved[1].mode === 'hybrid' && saved[1].payFloor === 30000 && saved[1].payFloorUnit === 'year' && saved[1].workAuth === 'skilled-worker' && saved[1].regions.join() === 'LDN' && saved[1].currency === 'GBP', 'the United Kingdom kept its own values');
+  ok(saved.every(c => !('province' in c)) && !('province' in app.profile()) && !('payFloor' in app.profile()), 'no flat profile keys');
+  await page.goto(`${base}/setup`);
+  await page.waitForFunction(() => !document.getElementById('step-ai').hidden);
+  await page.click('#aiNext'); await page.waitForSelector('#step-resume:not([hidden])');
+  await page.locator('#resumeNext').evaluate(b => { b.disabled = false; b.click(); });
+  await page.waitForSelector('#step-questions:not([hidden])');
+  const val = id => page.inputValue(id);
+  ok([await val('#c-CA-mode'), await val('#c-CA-payFloor'), await val('#c-CA-payFloorUnit'), await val('#c-CA-workAuth')].join() === 'remote,35,hour,open-work-permit' && await page.isChecked('#c-CA-regions input[value=BC]'), 'after reload Canada shows what was saved');
+  ok([await val('#c-GB-mode'), await val('#c-GB-payFloor'), await val('#c-GB-payFloorUnit'), await val('#c-GB-workAuth')].join() === 'hybrid,30000,year,skilled-worker' && await page.isChecked('#c-GB-regions input[value=LDN]'), 'after reload the United Kingdom shows what was saved');
+  ok(await page.locator('#c-CA').isVisible() && await page.locator('#c-GB').isVisible(), 'after reload both blocks are open');
+  await page.uncheck('#countryPick input[value=CA]'); await page.uncheck('#countryPick input[value=GB]');
+  await page.click('#questionsNext');
+  ok(/at least one country/.test(await page.textContent('#countryMsg')) && app.profile().countries.length === 2, 'with no country picked nothing is saved');
+  if (shots) { await page.check('#countryPick input[value=CA]'); await page.check('#countryPick input[value=GB]'); await page.screenshot({ path: join(shots, 'setup-countries.png'), fullPage: true }); }
+
+  // the board: a country filter with only the picked countries, and regions that follow it
+  app.saveProfile({ ...app.profile(), done: true });
+  await page.goto(`${base}/`);
+  await page.waitForFunction(() => document.getElementById('country').options.length > 0);
+  const opts = id => page.$$eval(`#${id} option`, o => o.map(x => x.textContent));
+  ok((await opts('country')).join('|') === 'All my countries|Canada|United Kingdom' && await page.locator('#country').isVisible(), 'the board lists exactly the two picked countries');
+  ok(await page.locator('#region').isHidden(), 'with two countries and none chosen there is no single region list');
+  await page.selectOption('#country', 'GB');
+  const gbRegions = await opts('region');
+  ok(await page.locator('#region').isVisible() && gbRegions.includes('London') && !gbRegions.includes('British Columbia'), 'choosing the United Kingdom offers its regions');
+  await page.selectOption('#country', 'CA');
+  const caRegions = await opts('region');
+  ok(caRegions.includes('British Columbia') && !caRegions.includes('London'), 'switching to Canada changes the regions');
+  ok(await page.locator('#remote').inputValue() === 'yes', 'the view starts from the profile (modes differ, so the default view)');
+  app.saveProfile({ ...app.profile(), countries: [{ ...app.profile().countries[1], mode: 'remote' }] });
+  await page.goto(`${base}/`);
+  await page.waitForFunction(() => document.getElementById('region').options.length > 1);
+  ok(await page.locator('#country').isHidden() && await page.locator('#remote').inputValue() === 'only' && (await opts('region')).includes('London'), 'one country: no country filter, remote-only seeds the view, regions are that country\'s');
+  ok(app.profile().countries[0].mode === 'remote' && app.settings().viewSaved === false, 'the view default was not written anywhere');
+  app.saveProfile({ ...app.profile(), countries: [{ code: 'CA', mode: 'any' }, { code: 'GB', mode: 'any' }] });
+
   // a failed load leaves Save off and sends nothing
   await page.route('**/api/shared', r => r.abort());
   await page.goto(`${base}/setup`);

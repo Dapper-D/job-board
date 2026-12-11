@@ -93,9 +93,9 @@ test('onboarding through the app: upload, AI pass, fix a flagged line, finish se
   await assert.rejects(app.resumeWithAi('gemini'), /pick/);
   app.saveProfile({ targetRoles: ['Software Developer'], extraRoles: ['Automation Engineer'], province: 'BC', remote: 'yes', done: true });
   assert.deepEqual(app.settings().keywords, ['Software Developer', 'Automation Engineer']);
-  // Setup records where he will work on the profile; the board's own saved filter (settings.province) is not written by it.
+  // Setup records where he will work on the profile; the board's own saved filter (settings.country / settings.region) is not written by it.
   assert.deepEqual(app.profile().countries[0].regions, ['BC']);
-  assert.equal(app.settings().province, '');
+  assert.deepEqual([app.settings().country, app.settings().region], ['', '']);
 });
 
 test('a short pasted resume with real experience is accepted; a short French one too', () => {

@@ -25,12 +25,18 @@ test('finds a kit in the usual places and reads it', () => {
   const kit = makeKit(home);
   assert.deepEqual(findKits(home), [kit]);
   const k = readKit(kit);
-  assert.deepEqual([k.profile.province, k.profile.workAuth, k.profile.remote, k.profile.payFloorUnit, k.ai], ['BC', 'open-work-permit', 'yes', 'year', 'claude']);
+  assert.equal(k.profile.countries.length, 1, 'the kit only knew Canada: one entry');
+  const ca = k.profile.countries[0];
+  assert.deepEqual([ca.code, ca.regions, ca.workAuth, ca.mode, ca.payFloorUnit, k.ai], ['CA', ['BC'], 'open-work-permit', 'any', 'year', 'claude']);
+  assert.equal(k.profile.province, undefined, 'no flat keys');
+  assert.deepEqual(k.tracker.items.map(j => j.countries), [['CA']]);
+  assert.ok(k.tracker.items.every(j => j.canada === undefined));
+  assert.equal(profileFromConfig({ ...JSON.parse(readFileSync(join(kit, 'config.json'), 'utf8')), remoteCountries: ['USA'] }).countries[0].mode, 'onsite');
   assert.deepEqual(k.profile.missingSkills, ['Kubernetes']);
   assert.deepEqual(k.library.entries.map(e => e.kind), ['experience', 'projects', 'education', 'certifications']);
   assert.deepEqual(k.library.entries[0].bullets.map(b => b.flagged), [false, true]); // the kit's "check" flags carry over
   assert.equal(k.tracker.items.length, 1); // "Not started" isn't tracked
-  assert.equal(profileFromConfig({ floor: 35 }).payFloorUnit, 'hour');
+  assert.equal(profileFromConfig({ floor: 35 }).countries[0].payFloorUnit, 'hour');
   assert.throws(() => readKit(home), /doesn.t look like/);
 });
 
@@ -43,6 +49,8 @@ test('import into the app: library, answers, AI choice and tracked jobs', () => 
   assert.equal(r.imported.length, 3);
   assert.equal(app.library().entries.length, 4);
   assert.deepEqual(app.profile().targetRoles, ['Software Developer']);
+  assert.deepEqual(app.profile().countries.map(c => [c.code, c.regions, c.payFloor]), [['CA', ['BC'], 72800]]);
+  assert.deepEqual(app.jobs().find(j => j.id === 'kit:j1').countries, ['CA']);
   assert.equal(app.settings().ai, 'claude');
   assert.equal(app.tracker()['kit:j1'].status, 'applied');
   assert.ok(app.jobs().some(j => j.id === 'kit:j1' && j.track?.status === 'applied'));
