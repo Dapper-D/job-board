@@ -104,3 +104,21 @@ test('a source that asserts Canada is the hiring system\'s own country field', (
   assert.deepEqual(any.countries, []);
   assert.equal(any.canada, true);
 });
+
+test('the registered UK city list makes a bare unambiguous UK city GB, and still loses to a foreign place', async () => {
+  const { CITIES_GB } = await import('../src/helper/places-gb.mjs');
+  assert.ok(CITIES_GB.includes('edinburgh'));
+  assert.deepEqual(makeJob({ source: 's', company: 'C', nativeId: '1', title: 'Dev', url: 'https://x.example/1', location: 'Edinburgh' }).countries, ['GB']);
+  assert.deepEqual(countriesOf('Leeds'), ['GB']);
+  assert.deepEqual(countriesOf('Leeds, AL'), []);
+  assert.deepEqual(countriesOf('Glasgow, Montana, United States'), []);
+  assert.deepEqual(countriesOf('London'), []);
+  assert.deepEqual(countriesOf('New Glasgow, NS'), ['CA']);   // a Canadian place that contains a UK city name
+  assert.deepEqual(countriesOf('New Glasgow, Nova Scotia'), ['CA']);
+  assert.deepEqual(countriesOf('Leeds, ON'), ['CA']);
+  assert.deepEqual(countriesOf('Toronto, ON / Edinburgh'), ['CA', 'GB']);
+});
+test('country.mjs still imports nothing', async () => {
+  const { readFileSync } = await import('node:fs');
+  assert.doesNotMatch(readFileSync(new URL('../src/scan/country.mjs', import.meta.url), 'utf8'), /^\s*import\s/m);
+});

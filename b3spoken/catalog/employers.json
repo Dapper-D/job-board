@@ -3,6 +3,7 @@
   "employers": [
     {
       "name": "Hootsuite",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "hootsuite"
@@ -10,6 +11,7 @@
     },
     {
       "name": "Later",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "later"
@@ -17,6 +19,7 @@
     },
     {
       "name": "Northbeam",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "northbeam"
@@ -24,6 +27,7 @@
     },
     {
       "name": "Coalfire",
+      "country": "CA",
       "source": "lever",
       "target": {
         "site": "coalfire"
@@ -31,6 +35,7 @@
     },
     {
       "name": "Cohere",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "cohere"
@@ -38,6 +43,7 @@
     },
     {
       "name": "1Password",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "1password"
@@ -45,6 +51,7 @@
     },
     {
       "name": "Clio",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "clio.wd3.myworkdayjobs.com",
@@ -54,6 +61,7 @@
     },
     {
       "name": "University of British Columbia",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "ubc.wd10.myworkdayjobs.com",
@@ -63,6 +71,7 @@
     },
     {
       "name": "CrowdStrike",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "crowdstrike.wd5.myworkdayjobs.com",
@@ -72,6 +81,7 @@
     },
     {
       "name": "SGS",
+      "country": "CA",
       "source": "smartrecruiters",
       "target": {
         "company": "sgs"
@@ -79,6 +89,7 @@
     },
     {
       "name": "Semios",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "semios"
@@ -86,21 +97,25 @@
     },
     {
       "name": "Remotive (remote jobs)",
+      "country": "CA",
       "source": "remotive",
       "target": {}
     },
     {
       "name": "Remote OK (remote jobs)",
+      "country": "CA",
       "source": "remoteok",
       "target": {}
     },
     {
       "name": "Jobicy (remote jobs)",
+      "country": "CA",
       "source": "jobicy",
       "target": {}
     },
     {
       "name": "7shifts",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "7shifts"
@@ -110,6 +125,7 @@
     },
     {
       "name": "AbCellera",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "abcellera"
@@ -119,6 +135,7 @@
     },
     {
       "name": "Accenture",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "accenture.wd103.myworkdayjobs.com",
@@ -130,6 +147,7 @@
     },
     {
       "name": "Achievers",
+      "country": "CA",
       "source": "lever",
       "target": {
         "site": "achievers",
@@ -140,6 +158,7 @@
     },
     {
       "name": "Affirm",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "affirm"
@@ -149,6 +168,7 @@
     },
     {
       "name": "Airbnb",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "airbnb"
@@ -158,6 +178,7 @@
     },
     {
       "name": "ApplyBoard",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "applyboard.wd3.myworkdayjobs.com",
@@ -169,6 +190,7 @@
     },
     {
       "name": "Arctic Wolf",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "arcticwolf.wd1.myworkdayjobs.com",
@@ -180,6 +202,7 @@
     },
     {
       "name": "Asana",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "asana"
@@ -189,6 +212,7 @@
     },
     {
       "name": "Aviva Canada",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "aviva.wd1.myworkdayjobs.com",
@@ -200,6 +224,7 @@
     },
     {
       "name": "BCI",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "bci.wd10.myworkdayjobs.com",
@@ -211,6 +236,7 @@
     },
     {
       "name": "Benevity",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "benevity"
@@ -220,6 +246,7 @@
     },
     {
       "name": "Best Buy Canada",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "bestbuycanada.wd3.myworkdayjobs.com",
@@ -231,6 +258,7 @@
     },
     {
       "name": "Blackberry",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "bb.wd3.myworkdayjobs.com",
@@ -242,6 +270,7 @@
     },
     {
       "name": "Borrowell",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "borrowell"
@@ -251,6 +280,7 @@
     },
     {
       "name": "CAE",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "cae.wd3.myworkdayjobs.com",
@@ -258,10 +288,12 @@
         "site": "career"
       },
       "found": "link on https://www.cae.com/careers",
-      "sector": "industrial"
+      "sector": "industrial",
+      "homeCountry": "CA"
     },
     {
       "name": "Capilano University",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "capilanou.wd10.myworkdayjobs.com",
@@ -273,6 +305,7 @@
     },
     {
       "name": "Capital Power",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "capitalpower.wd10.myworkdayjobs.com",
@@ -284,6 +317,7 @@
     },
     {
       "name": "Cineplex",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "cineplex.wd3.myworkdayjobs.com",
@@ -295,6 +329,7 @@
     },
     {
       "name": "Cirque du Soleil",
+      "country": "CA",
       "source": "lever",
       "target": {
         "site": "cirquedusoleil"
@@ -304,6 +339,7 @@
     },
     {
       "name": "Clearco",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "clearco"
@@ -313,6 +349,7 @@
     },
     {
       "name": "Cloudflare",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "cloudflare"
@@ -322,6 +359,7 @@
     },
     {
       "name": "Coconut Software",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "coconutsoftware"
@@ -331,6 +369,7 @@
     },
     {
       "name": "Cogeco",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "cogeco.wd3.myworkdayjobs.com",
@@ -342,6 +381,7 @@
     },
     {
       "name": "D2L",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "d2l"
@@ -351,6 +391,7 @@
     },
     {
       "name": "Databricks",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "databricks"
@@ -360,6 +401,7 @@
     },
     {
       "name": "Datadog",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "datadog"
@@ -369,6 +411,7 @@
     },
     {
       "name": "Docebo",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "docebo"
@@ -378,6 +421,7 @@
     },
     {
       "name": "Dropbox",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "dropbox"
@@ -387,6 +431,7 @@
     },
     {
       "name": "EllisDon",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "ellisdon.wd3.myworkdayjobs.com",
@@ -398,6 +443,7 @@
     },
     {
       "name": "Enbridge",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "enbridge.wd3.myworkdayjobs.com",
@@ -409,6 +455,7 @@
     },
     {
       "name": "EQ Bank",
+      "country": "CA",
       "source": "lever",
       "target": {
         "site": "eqbank"
@@ -418,6 +465,7 @@
     },
     {
       "name": "Export Development Canada",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "export-development-canada"
@@ -427,6 +475,7 @@
     },
     {
       "name": "Faire",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "faire"
@@ -436,6 +485,7 @@
     },
     {
       "name": "Farm Credit Canada",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "fccfac.wd3.myworkdayjobs.com",
@@ -447,6 +497,7 @@
     },
     {
       "name": "Fidelity Canada",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "fil.wd3.myworkdayjobs.com",
@@ -458,6 +509,7 @@
     },
     {
       "name": "Finning",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "finning.wd3.myworkdayjobs.com",
@@ -469,6 +521,7 @@
     },
     {
       "name": "First Quantum",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "firstquantum.wd3.myworkdayjobs.com",
@@ -480,6 +533,7 @@
     },
     {
       "name": "Fispan",
+      "country": "CA",
       "source": "bamboohr",
       "target": {
         "host": "fispan.bamboohr.com"
@@ -489,6 +543,7 @@
     },
     {
       "name": "Float",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "Float"
@@ -498,6 +553,7 @@
     },
     {
       "name": "GitLab",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "gitlab"
@@ -507,6 +563,7 @@
     },
     {
       "name": "Herschel Supply",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "herschelsupplyco"
@@ -516,6 +573,7 @@
     },
     {
       "name": "Hockeystack",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "hockeystack"
@@ -525,6 +583,7 @@
     },
     {
       "name": "Home Depot Canada",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "homedepot.wd5.myworkdayjobs.com",
@@ -536,6 +595,7 @@
     },
     {
       "name": "Hopper",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "hopper"
@@ -545,6 +605,7 @@
     },
     {
       "name": "Hudl",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "hudl"
@@ -554,6 +615,7 @@
     },
     {
       "name": "Indigo",
+      "country": "CA",
       "source": "smartrecruiters",
       "target": {
         "company": "IndigoBooksMusic"
@@ -563,6 +625,7 @@
     },
     {
       "name": "Instacart",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "instacart"
@@ -572,6 +635,7 @@
     },
     {
       "name": "Intel",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "intel.wd1.myworkdayjobs.com",
@@ -583,6 +647,7 @@
     },
     {
       "name": "Interac",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "interac.wd3.myworkdayjobs.com",
@@ -594,6 +659,7 @@
     },
     {
       "name": "Jobber",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "jobber"
@@ -603,6 +669,7 @@
     },
     {
       "name": "Kabam",
+      "country": "CA",
       "source": "lever",
       "target": {
         "site": "kabam"
@@ -612,6 +679,7 @@
     },
     {
       "name": "Klue",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "klue"
@@ -621,6 +689,7 @@
     },
     {
       "name": "Koho",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "koho"
@@ -630,6 +699,7 @@
     },
     {
       "name": "Langara College",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "langara.wd10.myworkdayjobs.com",
@@ -641,6 +711,7 @@
     },
     {
       "name": "LCBO",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "lcbo.wd3.myworkdayjobs.com",
@@ -652,6 +723,7 @@
     },
     {
       "name": "Loopio",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "loopio"
@@ -661,6 +733,7 @@
     },
     {
       "name": "Lyft",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "lyft"
@@ -670,6 +743,7 @@
     },
     {
       "name": "Magnet Forensics",
+      "country": "CA",
       "source": "lever",
       "target": {
         "site": "magnetforensics",
@@ -680,6 +754,7 @@
     },
     {
       "name": "Manulife",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "manulife.wd3.myworkdayjobs.com",
@@ -691,6 +766,7 @@
     },
     {
       "name": "Maple",
+      "country": "CA",
       "source": "lever",
       "target": {
         "site": "getmaple",
@@ -701,6 +777,7 @@
     },
     {
       "name": "Maple Leaf Sports & Entertainment",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "mlse.wd3.myworkdayjobs.com",
@@ -712,6 +789,7 @@
     },
     {
       "name": "Mastercard",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "mastercard.wd1.myworkdayjobs.com",
@@ -723,6 +801,7 @@
     },
     {
       "name": "McGill University",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "mcgill.wd3.myworkdayjobs.com",
@@ -734,6 +813,7 @@
     },
     {
       "name": "Mila",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "mila-2"
@@ -743,6 +823,7 @@
     },
     {
       "name": "Miovision",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "miovision"
@@ -752,6 +833,7 @@
     },
     {
       "name": "Mitacs",
+      "country": "CA",
       "source": "bamboohr",
       "target": {
         "host": "mitacs.bamboohr.com"
@@ -761,6 +843,7 @@
     },
     {
       "name": "Mitel",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "mitel.wd3.myworkdayjobs.com",
@@ -772,6 +855,7 @@
     },
     {
       "name": "Moneris",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "moneris.wd3.myworkdayjobs.com",
@@ -783,6 +867,7 @@
     },
     {
       "name": "MongoDB",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "mongodb"
@@ -792,6 +877,7 @@
     },
     {
       "name": "NAIT",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "nait.wd10.myworkdayjobs.com",
@@ -803,6 +889,7 @@
     },
     {
       "name": "Neo Financial",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "neofinancial"
@@ -812,6 +899,7 @@
     },
     {
       "name": "New Flyer",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "new-flyer"
@@ -821,6 +909,7 @@
     },
     {
       "name": "Nike",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "nike.wd1.myworkdayjobs.com",
@@ -832,6 +921,7 @@
     },
     {
       "name": "Nuvei",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "nuvei"
@@ -841,6 +931,7 @@
     },
     {
       "name": "Nvidia",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "nvidia.wd5.myworkdayjobs.com",
@@ -852,6 +943,7 @@
     },
     {
       "name": "Okta",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "okta"
@@ -861,6 +953,7 @@
     },
     {
       "name": "OLG",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "olg.wd3.myworkdayjobs.com",
@@ -872,6 +965,7 @@
     },
     {
       "name": "Ontario Teachers' Pension Plan",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "otppb.wd3.myworkdayjobs.com",
@@ -883,6 +977,7 @@
     },
     {
       "name": "Pinterest",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "pinterest"
@@ -892,6 +987,7 @@
     },
     {
       "name": "Plusgrade",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "plusgrade.wd10.myworkdayjobs.com",
@@ -903,6 +999,7 @@
     },
     {
       "name": "PointClickCare",
+      "country": "CA",
       "source": "lever",
       "target": {
         "site": "pointclickcare",
@@ -913,6 +1010,7 @@
     },
     {
       "name": "PolicyMe",
+      "country": "CA",
       "source": "lever",
       "target": {
         "site": "policyme",
@@ -923,6 +1021,7 @@
     },
     {
       "name": "Procurify",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "procurify"
@@ -932,6 +1031,7 @@
     },
     {
       "name": "Reddit",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "reddit"
@@ -941,6 +1041,7 @@
     },
     {
       "name": "Relic Entertainment",
+      "country": "CA",
       "source": "bamboohr",
       "target": {
         "host": "relicentertainment.bamboohr.com"
@@ -950,6 +1051,7 @@
     },
     {
       "name": "Rewind",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "rewind"
@@ -959,6 +1061,7 @@
     },
     {
       "name": "VerticalScope (Ritual)",
+      "country": "CA",
       "source": "bamboohr",
       "target": {
         "host": "verticalscope.bamboohr.com"
@@ -968,6 +1071,7 @@
     },
     {
       "name": "SAIT",
+      "country": "CA",
       "source": "lever",
       "target": {
         "site": "sait"
@@ -977,6 +1081,7 @@
     },
     {
       "name": "Saputo",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "saputo.wd5.myworkdayjobs.com",
@@ -988,6 +1093,7 @@
     },
     {
       "name": "ServiceNow",
+      "country": "CA",
       "source": "smartrecruiters",
       "target": {
         "company": "servicenow"
@@ -997,6 +1103,7 @@
     },
     {
       "name": "Salesforce (incl. Slack)",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "salesforce.wd12.myworkdayjobs.com",
@@ -1008,6 +1115,7 @@
     },
     {
       "name": "Snowflake",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "snowflake"
@@ -1017,6 +1125,7 @@
     },
     {
       "name": "Sonrai Security",
+      "country": "CA",
       "source": "lever",
       "target": {
         "site": "sonrai-security",
@@ -1027,6 +1136,7 @@
     },
     {
       "name": "Sony Pictures Imageworks",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "sonypicturesimageworks"
@@ -1036,6 +1146,7 @@
     },
     {
       "name": "Spotify",
+      "country": "CA",
       "source": "lever",
       "target": {
         "site": "spotify"
@@ -1045,6 +1156,7 @@
     },
     {
       "name": "Stripe",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "stripe"
@@ -1054,6 +1166,7 @@
     },
     {
       "name": "Tailscale",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "tailscale"
@@ -1063,6 +1176,7 @@
     },
     {
       "name": "TC Energy",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "tcenergy.wd3.myworkdayjobs.com",
@@ -1074,6 +1188,7 @@
     },
     {
       "name": "TD Bank",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "td.wd3.myworkdayjobs.com",
@@ -1085,6 +1200,7 @@
     },
     {
       "name": "Telus",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "lifeworks.wd3.myworkdayjobs.com",
@@ -1096,6 +1212,7 @@
     },
     {
       "name": "The Coalition",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "coalition"
@@ -1105,6 +1222,7 @@
     },
     {
       "name": "Thinkific",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "thinkific"
@@ -1114,6 +1232,7 @@
     },
     {
       "name": "Thomson Reuters",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "thomsonreuters.wd5.myworkdayjobs.com",
@@ -1125,6 +1244,7 @@
     },
     {
       "name": "TMX Group",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "tmx.wd3.myworkdayjobs.com",
@@ -1136,6 +1256,7 @@
     },
     {
       "name": "Top Hat",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "top-hat"
@@ -1145,6 +1266,7 @@
     },
     {
       "name": "Trulioo",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "trulioo"
@@ -1154,6 +1276,7 @@
     },
     {
       "name": "Tulip Retail",
+      "country": "CA",
       "source": "bamboohr",
       "target": {
         "host": "tulip.bamboohr.com"
@@ -1163,6 +1286,7 @@
     },
     {
       "name": "Twilio",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "twilio"
@@ -1172,6 +1296,7 @@
     },
     {
       "name": "Unbounce",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "unbounce"
@@ -1181,6 +1306,7 @@
     },
     {
       "name": "University Health Network",
+      "country": "CA",
       "source": "smartrecruiters",
       "target": {
         "company": "universityhealthnetwork"
@@ -1190,6 +1316,7 @@
     },
     {
       "name": "Vendasta",
+      "country": "CA",
       "source": "bamboohr",
       "target": {
         "host": "vendasta.bamboohr.com"
@@ -1199,6 +1326,7 @@
     },
     {
       "name": "Videotron",
+      "country": "CA",
       "source": "smartrecruiters",
       "target": {
         "company": "videotron"
@@ -1208,6 +1336,7 @@
     },
     {
       "name": "Visa",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "visa.wd5.myworkdayjobs.com",
@@ -1219,6 +1348,7 @@
     },
     {
       "name": "Visier",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "visier"
@@ -1228,6 +1358,7 @@
     },
     {
       "name": "Walmart Canada",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "walmart.wd504.myworkdayjobs.com",
@@ -1239,6 +1370,7 @@
     },
     {
       "name": "Wattpad",
+      "country": "CA",
       "source": "lever",
       "target": {
         "site": "wattpad"
@@ -1248,6 +1380,7 @@
     },
     {
       "name": "Wave Financial",
+      "country": "CA",
       "source": "lever",
       "target": {
         "site": "waveapps",
@@ -1258,6 +1391,7 @@
     },
     {
       "name": "Wealthsimple",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "wealthsimple"
@@ -1267,6 +1401,7 @@
     },
     {
       "name": "Zafin",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "zafinlabsamericasinc"
@@ -1276,6 +1411,7 @@
     },
     {
       "name": "Zendesk",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "zendesk.wd1.myworkdayjobs.com",
@@ -1287,11 +1423,13 @@
     },
     {
       "name": "Himalayas (remote jobs)",
+      "country": "CA",
       "source": "himalayas",
       "target": {}
     },
     {
       "name": "iMerit Technology",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "imerit"
@@ -1300,6 +1438,7 @@
     },
     {
       "name": "Askable",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "askable"
@@ -1308,6 +1447,7 @@
     },
     {
       "name": "Calabrio",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "calabrio"
@@ -1316,6 +1456,7 @@
     },
     {
       "name": "StaffRight",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "staffright"
@@ -1324,6 +1465,7 @@
     },
     {
       "name": "Burkland Associates",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "burklandassociates"
@@ -1332,6 +1474,7 @@
     },
     {
       "name": "Docusketch",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "docusketch"
@@ -1340,6 +1483,7 @@
     },
     {
       "name": "Capmo",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "capmo"
@@ -1348,6 +1492,7 @@
     },
     {
       "name": "Polaroid",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "polaroid"
@@ -1356,6 +1501,7 @@
     },
     {
       "name": "Wagmo",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "wagmo"
@@ -1364,6 +1510,7 @@
     },
     {
       "name": "Onebrief",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "onebrief"
@@ -1372,6 +1519,7 @@
     },
     {
       "name": "Plaid",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "plaid"
@@ -1380,6 +1528,7 @@
     },
     {
       "name": "DuckDuckGo",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "duckduckgo"
@@ -1388,6 +1537,7 @@
     },
     {
       "name": "Rain",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "rain"
@@ -1396,6 +1546,7 @@
     },
     {
       "name": "Kodland",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "kodland"
@@ -1404,6 +1555,7 @@
     },
     {
       "name": "Wrapbook",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "wrapbook"
@@ -1412,6 +1564,7 @@
     },
     {
       "name": "Ultimate Marketing",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "ultimate-marketing"
@@ -1420,6 +1573,7 @@
     },
     {
       "name": "QuickMail",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "quickmail"
@@ -1428,6 +1582,7 @@
     },
     {
       "name": "Miaplaza",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "miaplaza"
@@ -1436,6 +1591,7 @@
     },
     {
       "name": "Spiralyze",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "spiralyze"
@@ -1444,6 +1600,7 @@
     },
     {
       "name": "Ashby",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "ashby"
@@ -1452,6 +1609,7 @@
     },
     {
       "name": "Mirantis",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "mirantis"
@@ -1460,6 +1618,7 @@
     },
     {
       "name": "MultiplyMii",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "multiplymii"
@@ -1468,6 +1627,7 @@
     },
     {
       "name": "Welo Global",
+      "country": "CA",
       "source": "lever",
       "target": {
         "site": "weloglobal"
@@ -1476,6 +1636,7 @@
     },
     {
       "name": "RevenueCat",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "revenuecat"
@@ -1484,6 +1645,7 @@
     },
     {
       "name": "Supabase",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "supabase"
@@ -1492,6 +1654,7 @@
     },
     {
       "name": "Emplifi",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "emplifi"
@@ -1500,6 +1663,7 @@
     },
     {
       "name": "Udacity",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "udacity"
@@ -1508,6 +1672,7 @@
     },
     {
       "name": "StackAdapt",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "stackadapt"
@@ -1516,6 +1681,7 @@
     },
     {
       "name": "Testlio",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "testlio"
@@ -1524,6 +1690,7 @@
     },
     {
       "name": "Canonical",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "canonical"
@@ -1532,6 +1699,7 @@
     },
     {
       "name": "Precision Medicine Group",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "precisionmedicinegroup"
@@ -1540,6 +1708,7 @@
     },
     {
       "name": "Customer.io",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "customerio"
@@ -1548,6 +1717,7 @@
     },
     {
       "name": "Caylent",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "caylent"
@@ -1556,6 +1726,7 @@
     },
     {
       "name": "Tremendous",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "tremendous"
@@ -1564,6 +1735,7 @@
     },
     {
       "name": "Superside",
+      "country": "CA",
       "source": "lever",
       "target": {
         "site": "superside"
@@ -1572,6 +1744,7 @@
     },
     {
       "name": "Dandy",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "dandy"
@@ -1580,6 +1753,7 @@
     },
     {
       "name": "Toptal",
+      "country": "CA",
       "source": "lever",
       "target": {
         "site": "toptal"
@@ -1588,6 +1762,7 @@
     },
     {
       "name": "Liftoff",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "liftoff"
@@ -1596,6 +1771,7 @@
     },
     {
       "name": "Roofr",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "roofr"
@@ -1604,6 +1780,7 @@
     },
     {
       "name": "Chainguard",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "chainguard"
@@ -1612,6 +1789,7 @@
     },
     {
       "name": "OpenAI",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "openai"
@@ -1620,6 +1798,7 @@
     },
     {
       "name": "Paddle",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "paddle"
@@ -1628,6 +1807,7 @@
     },
     {
       "name": "LastPass",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "lastpass"
@@ -1636,6 +1816,7 @@
     },
     {
       "name": "Workleap",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "workleap"
@@ -1644,6 +1825,7 @@
     },
     {
       "name": "Valtech",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "valtech"
@@ -1652,6 +1834,7 @@
     },
     {
       "name": "ICON",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "icon"
@@ -1660,6 +1843,7 @@
     },
     {
       "name": "Featherless AI",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "featherlessai"
@@ -1668,6 +1852,7 @@
     },
     {
       "name": "Kong",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "kong"
@@ -1676,6 +1861,7 @@
     },
     {
       "name": "Clera",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "clera"
@@ -1684,6 +1870,7 @@
     },
     {
       "name": "Basis",
+      "country": "CA",
       "source": "lever",
       "target": {
         "site": "basis"
@@ -1692,6 +1879,7 @@
     },
     {
       "name": "Hashgraph",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "hashgraph"
@@ -1700,6 +1888,7 @@
     },
     {
       "name": "G2i Inc.",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "g2i"
@@ -1708,6 +1897,7 @@
     },
     {
       "name": "mercor",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "mercor"
@@ -1716,6 +1906,7 @@
     },
     {
       "name": "Alpaca",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "alpaca"
@@ -1724,6 +1915,7 @@
     },
     {
       "name": "GiveWell",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "givewell"
@@ -1732,6 +1924,7 @@
     },
     {
       "name": "Pairs",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "pairs"
@@ -1740,6 +1933,7 @@
     },
     {
       "name": "vCluster Labs",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "vclusterlabs"
@@ -1748,6 +1942,7 @@
     },
     {
       "name": "Envoy",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "envoy"
@@ -1756,6 +1951,7 @@
     },
     {
       "name": "iSpeedtoLead",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "ispeedtolead"
@@ -1764,6 +1960,7 @@
     },
     {
       "name": "CrowdRiff",
+      "country": "CA",
       "source": "lever",
       "target": {
         "site": "crowdriff"
@@ -1772,6 +1969,7 @@
     },
     {
       "name": "Samsara",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "samsara"
@@ -1780,6 +1978,7 @@
     },
     {
       "name": "Granum",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "granum"
@@ -1788,6 +1987,7 @@
     },
     {
       "name": "Make",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "make"
@@ -1796,6 +1996,7 @@
     },
     {
       "name": "RapidSOS",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "rapidsos"
@@ -1804,6 +2005,7 @@
     },
     {
       "name": "OPSWAT",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "opswat"
@@ -1812,6 +2014,7 @@
     },
     {
       "name": "Aduna Global",
+      "country": "CA",
       "source": "lever",
       "target": {
         "site": "adunaglobal"
@@ -1820,6 +2023,7 @@
     },
     {
       "name": "J.D. Power",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "jdpower"
@@ -1828,6 +2032,7 @@
     },
     {
       "name": "InfluxData",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "influxdata"
@@ -1836,6 +2041,7 @@
     },
     {
       "name": "AltScore",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "altscore"
@@ -1844,6 +2050,7 @@
     },
     {
       "name": "Sellfire",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "sellfire"
@@ -1852,6 +2059,7 @@
     },
     {
       "name": "Bloomerang",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "bloomerang"
@@ -1860,6 +2068,7 @@
     },
     {
       "name": "Amazon",
+      "country": "CA",
       "source": "amazon",
       "target": {
         "country": "CAN"
@@ -1868,6 +2077,7 @@
     },
     {
       "name": "OpenText",
+      "country": "CA",
       "source": "phenom",
       "target": {
         "host": "careers.opentext.com",
@@ -1877,6 +2087,7 @@
     },
     {
       "name": "D-Wave",
+      "country": "CA",
       "source": "rippling",
       "target": {
         "slug": "d-wave-quantum"
@@ -1885,6 +2096,7 @@
     },
     {
       "name": "Fortinet",
+      "country": "CA",
       "source": "oraclecloud",
       "target": {
         "host": "edel.fa.us2.oraclecloud.com",
@@ -1895,6 +2107,7 @@
     },
     {
       "name": "Rivian",
+      "country": "CA",
       "source": "jibe",
       "target": {
         "host": "careers.rivian.com"
@@ -1903,6 +2116,7 @@
     },
     {
       "name": "Autodesk",
+      "country": "CA",
       "source": "eightfold",
       "target": {
         "host": "jobs.autodesk.com",
@@ -1912,6 +2126,7 @@
     },
     {
       "name": "Adobe",
+      "country": "CA",
       "source": "phenom",
       "target": {
         "host": "careers.adobe.com",
@@ -1921,6 +2136,7 @@
     },
     {
       "name": "Nokia",
+      "country": "CA",
       "source": "oraclecloud",
       "target": {
         "host": "fa-evmr-saasfaprod1.fa.ocs.oraclecloud.com",
@@ -1931,6 +2147,7 @@
     },
     {
       "name": "Qualcomm",
+      "country": "CA",
       "source": "eightfold",
       "target": {
         "host": "app.eightfold.ai",
@@ -1940,6 +2157,7 @@
     },
     {
       "name": "Ericsson",
+      "country": "CA",
       "source": "eightfold",
       "target": {
         "host": "jobs.ericsson.com",
@@ -1949,6 +2167,7 @@
     },
     {
       "name": "Cisco",
+      "country": "CA",
       "source": "phenom",
       "target": {
         "host": "careers.cisco.com",
@@ -1958,6 +2177,7 @@
     },
     {
       "name": "Bell",
+      "country": "CA",
       "source": "phenom",
       "target": {
         "host": "jobs.bell.ca",
@@ -1967,6 +2187,7 @@
     },
     {
       "name": "Nesto",
+      "country": "CA",
       "source": "rippling",
       "target": {
         "slug": "nesto"
@@ -1975,6 +2196,7 @@
     },
     {
       "name": "Uber",
+      "country": "CA",
       "source": "oraclecloud",
       "target": {
         "host": "iaziqy.fa.ocs.oraclecloud.com",
@@ -1985,6 +2207,7 @@
     },
     {
       "name": "RBC",
+      "country": "CA",
       "source": "phenom",
       "target": {
         "host": "jobs.rbc.com",
@@ -1994,6 +2217,7 @@
     },
     {
       "name": "ATB Financial",
+      "country": "CA",
       "source": "eightfold",
       "target": {
         "host": "atb.eightfold.ai",
@@ -2003,6 +2227,7 @@
     },
     {
       "name": "OMERS",
+      "country": "CA",
       "source": "phenom",
       "target": {
         "host": "careers.omers.com",
@@ -2012,6 +2237,7 @@
     },
     {
       "name": "AMD",
+      "country": "CA",
       "source": "jibe",
       "target": {
         "host": "careers.amd.com"
@@ -2020,6 +2246,7 @@
     },
     {
       "name": "American Express",
+      "country": "CA",
       "source": "oraclecloud",
       "target": {
         "host": "egug.fa.us2.oraclecloud.com",
@@ -2030,6 +2257,7 @@
     },
     {
       "name": "Starbucks",
+      "country": "CA",
       "source": "eightfold",
       "target": {
         "host": "starbucks.eightfold.ai",
@@ -2039,6 +2267,7 @@
     },
     {
       "name": "Restaurant Brands International",
+      "country": "CA",
       "source": "phenom",
       "target": {
         "host": "careers.rbi.com",
@@ -2048,6 +2277,7 @@
     },
     {
       "name": "BMO",
+      "country": "CA",
       "source": "phenom",
       "target": {
         "host": "jobs.bmo.com",
@@ -2057,6 +2287,7 @@
     },
     {
       "name": "Waste Connections",
+      "country": "CA",
       "source": "phenom",
       "target": {
         "host": "careers.wasteconnections.com",
@@ -2066,6 +2297,7 @@
     },
     {
       "name": "Air Canada",
+      "country": "CA",
       "source": "phenom",
       "target": {
         "host": "careers.aircanada.com",
@@ -2075,6 +2307,7 @@
     },
     {
       "name": "Porter Airlines",
+      "country": "CA",
       "source": "jibe",
       "target": {
         "host": "careers.flyporter.com"
@@ -2083,6 +2316,7 @@
     },
     {
       "name": "BC Ferries",
+      "country": "CA",
       "source": "oraclecloud",
       "target": {
         "host": "bcferries-iacdzv.fa.ocs.oraclecloud.com",
@@ -2093,6 +2327,7 @@
     },
     {
       "name": "Metrolinx",
+      "country": "CA",
       "source": "oraclecloud",
       "target": {
         "host": "ehtc.fa.ca2.oraclecloud.com",
@@ -2103,6 +2338,7 @@
     },
     {
       "name": "McCain Foods",
+      "country": "CA",
       "source": "phenom",
       "target": {
         "host": "careers.mccain.com",
@@ -2112,6 +2348,7 @@
     },
     {
       "name": "ATCO",
+      "country": "CA",
       "source": "phenom",
       "target": {
         "host": "careers.atco.com",
@@ -2121,6 +2358,7 @@
     },
     {
       "name": "Molson Coors",
+      "country": "CA",
       "source": "phenom",
       "target": {
         "host": "careers.molsoncoors.com",
@@ -2130,6 +2368,7 @@
     },
     {
       "name": "Fraser Health",
+      "country": "CA",
       "source": "jibe",
       "target": {
         "host": "jobs.fraserhealth.ca"
@@ -2138,6 +2377,7 @@
     },
     {
       "name": "Zymeworks",
+      "country": "CA",
       "source": "rippling",
       "target": {
         "slug": "zymeworks-careers"
@@ -2146,6 +2386,7 @@
     },
     {
       "name": "GSK",
+      "country": "CA",
       "source": "phenom",
       "target": {
         "host": "jobs.gsk.com",
@@ -2155,6 +2396,7 @@
     },
     {
       "name": "Ontario Public Service",
+      "country": "CA",
       "source": "oraclecloud",
       "target": {
         "host": "iabqzv.fa.ocs.oraclecloud.com",
@@ -2165,6 +2407,7 @@
     },
     {
       "name": "Marriott",
+      "country": "CA",
       "source": "oraclecloud",
       "target": {
         "host": "ejwl.fa.us2.oraclecloud.com",
@@ -2175,6 +2418,7 @@
     },
     {
       "name": "Hilton",
+      "country": "CA",
       "source": "oraclecloud",
       "target": {
         "host": "efet.fa.us2.oraclecloud.com",
@@ -2185,18 +2429,21 @@
     },
     {
       "name": "Google",
+      "country": "CA",
       "source": "google",
       "target": {},
       "found": "company site, first results page only (robots.txt)"
     },
     {
       "name": "Apple",
+      "country": "CA",
       "source": "apple",
       "target": {},
       "found": "company site (robots.txt checked each run)"
     },
     {
       "name": "Microsoft",
+      "country": "CA",
       "source": "eightfold",
       "target": {
         "host": "apply.careers.microsoft.com",
@@ -2206,6 +2453,7 @@
     },
     {
       "name": "Paid",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "paid"
@@ -2214,6 +2462,7 @@
     },
     {
       "name": "CaptivateIQ",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "captivateiq"
@@ -2222,6 +2471,7 @@
     },
     {
       "name": "SOCi",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "soci"
@@ -2230,6 +2480,7 @@
     },
     {
       "name": "Bobtail",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "bobtail"
@@ -2238,6 +2489,7 @@
     },
     {
       "name": "Mercury",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "mercury"
@@ -2246,6 +2498,7 @@
     },
     {
       "name": "Mark43",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "mark43"
@@ -2254,6 +2507,7 @@
     },
     {
       "name": "TrustArc",
+      "country": "CA",
       "source": "lever",
       "target": {
         "site": "trustarc"
@@ -2262,6 +2516,7 @@
     },
     {
       "name": "Salesforce",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "salesforce"
@@ -2270,6 +2525,7 @@
     },
     {
       "name": "Naples Jet Center",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "naples-jet-center"
@@ -2278,6 +2534,7 @@
     },
     {
       "name": "American Income Life Insurance Company",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "american-income-life-insurance-company"
@@ -2286,6 +2543,7 @@
     },
     {
       "name": "CoVet",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "covet"
@@ -2294,6 +2552,7 @@
     },
     {
       "name": "The Travel Corporation",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "travel"
@@ -2302,6 +2561,7 @@
     },
     {
       "name": "Athletics Canada",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "athletics"
@@ -2310,6 +2570,7 @@
     },
     {
       "name": "STACK IT Recruitment",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "stack-it-recruitment"
@@ -2318,6 +2579,7 @@
     },
     {
       "name": "Sedgwick",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "sedgwick"
@@ -2326,6 +2588,7 @@
     },
     {
       "name": "Aliaxis",
+      "country": "CA",
       "source": "workable",
       "target": {
         "account": "aliaxis"
@@ -2334,6 +2597,7 @@
     },
     {
       "name": "Alternative Payments",
+      "country": "CA",
       "source": "ashby",
       "target": {
         "board": "alternativepayments"
@@ -2342,6 +2606,7 @@
     },
     {
       "name": "Apotex",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "careers.apotex.com",
@@ -2352,26 +2617,29 @@
     },
     {
       "name": "BCLC",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "careers.bclc.com",
         "path": ""
       },
       "found": "careers page read in a browser",
-      "canadaOnly": true
+      "homeCountry": "CA"
     },
     {
       "name": "Bank of Canada",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "careers.bankofcanada.ca",
         "path": ""
       },
       "found": "careers page read in a browser",
-      "canadaOnly": true
+      "homeCountry": "CA"
     },
     {
       "name": "Barrick",
+      "country": "CA",
       "source": "oraclecloud",
       "target": {
         "host": "ehkn.fa.ca2.oraclecloud.com",
@@ -2382,6 +2650,7 @@
     },
     {
       "name": "Bombardier",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "jobs.bombardier.com",
@@ -2391,6 +2660,7 @@
     },
     {
       "name": "CN Rail",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "careers.cn.ca",
@@ -2400,6 +2670,7 @@
     },
     {
       "name": "CPP Investments",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "cppib.wd10.myworkdayjobs.com",
@@ -2410,6 +2681,7 @@
     },
     {
       "name": "Caisse de dépôt et placement",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "cdpq.wd10.myworkdayjobs.com",
@@ -2420,26 +2692,29 @@
     },
     {
       "name": "Canada Mortgage and Housing Corporation",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "careers.cmhc-schl.gc.ca",
         "path": ""
       },
       "found": "careers page read in a browser",
-      "canadaOnly": true
+      "homeCountry": "CA"
     },
     {
       "name": "Canadian Blood Services",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "careers.blood.ca",
         "path": ""
       },
       "found": "careers page read in a browser",
-      "canadaOnly": true
+      "homeCountry": "CA"
     },
     {
       "name": "Cascades",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "jobs.cascades.com",
@@ -2449,6 +2724,7 @@
     },
     {
       "name": "Celestica",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "careers.celestica.com",
@@ -2459,6 +2735,7 @@
     },
     {
       "name": "City of Edmonton",
+      "country": "CA",
       "source": "taleo",
       "target": {
         "host": "edmonton.taleo.net",
@@ -2466,40 +2743,44 @@
         "lang": "en"
       },
       "found": "careers page read in a browser",
-      "canadaOnly": true
+      "homeCountry": "CA"
     },
     {
       "name": "City of Toronto",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "jobs.toronto.ca",
         "path": ""
       },
       "found": "careers page read in a browser",
-      "canadaOnly": true
+      "homeCountry": "CA"
     },
     {
       "name": "City of Vancouver",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "jobs.vancouver.ca",
         "path": ""
       },
       "found": "careers page read in a browser",
-      "canadaOnly": true
+      "homeCountry": "CA"
     },
     {
       "name": "Coast Capital Savings",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "careers.coastcapitalsavings.com",
         "path": ""
       },
       "found": "careers page read in a browser",
-      "canadaOnly": true
+      "homeCountry": "CA"
     },
     {
       "name": "Deloitte",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "careers.deloitte.ca",
@@ -2509,6 +2790,7 @@
     },
     {
       "name": "Descartes Systems Group",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "jobs.descartes.com",
@@ -2518,6 +2800,7 @@
     },
     {
       "name": "Desjardins",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "desjardins.wd10.myworkdayjobs.com",
@@ -2525,10 +2808,11 @@
         "site": "Desjardins"
       },
       "found": "careers page read in a browser",
-      "canadaOnly": true
+      "homeCountry": "CA"
     },
     {
       "name": "Dollarama",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "jobs.dollarama.com",
@@ -2538,6 +2822,7 @@
     },
     {
       "name": "Dynacare",
+      "country": "CA",
       "source": "jobvite",
       "target": {
         "slug": "dynacare"
@@ -2546,6 +2831,7 @@
     },
     {
       "name": "EY",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "careers.ey.com",
@@ -2556,16 +2842,18 @@
     },
     {
       "name": "FortisBC",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "careers.fortisbc.com",
         "path": ""
       },
       "found": "careers page read in a browser",
-      "canadaOnly": true
+      "homeCountry": "CA"
     },
     {
       "name": "Hatch",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "jobs.hatch.com",
@@ -2576,26 +2864,29 @@
     },
     {
       "name": "Hydro One",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "jobs.hydroone.com",
         "path": ""
       },
       "found": "careers page read in a browser",
-      "canadaOnly": true
+      "homeCountry": "CA"
     },
     {
       "name": "Hydro-Québec",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "emploi.hydroquebec.com",
         "path": ""
       },
       "found": "careers page read in a browser",
-      "canadaOnly": true
+      "homeCountry": "CA"
     },
     {
       "name": "Kira Systems",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "litera.wd12.myworkdayjobs.com",
@@ -2606,6 +2897,7 @@
     },
     {
       "name": "Linamar",
+      "country": "CA",
       "source": "oraclecloud",
       "target": {
         "host": "fa-epmd-saasfaprod1.fa.ocs.oraclecloud.com",
@@ -2616,6 +2908,7 @@
     },
     {
       "name": "Live Nation",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "livenation.wd503.myworkdayjobs.com",
@@ -2626,6 +2919,7 @@
     },
     {
       "name": "Medtronic",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "medtronic.wd1.myworkdayjobs.com",
@@ -2636,6 +2930,7 @@
     },
     {
       "name": "NAV CANADA",
+      "country": "CA",
       "source": "workday",
       "target": {
         "host": "navcanada.wd10.myworkdayjobs.com",
@@ -2643,20 +2938,22 @@
         "site": "NAV_Careers"
       },
       "found": "careers page read in a browser",
-      "canadaOnly": true
+      "homeCountry": "CA"
     },
     {
       "name": "Ontario Power Generation",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "jobs.opg.com",
         "path": ""
       },
       "found": "careers page read in a browser",
-      "canadaOnly": true
+      "homeCountry": "CA"
     },
     {
       "name": "PCL Construction",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "careers.pcl.com",
@@ -2666,6 +2963,7 @@
     },
     {
       "name": "Points",
+      "country": "CA",
       "source": "lever",
       "target": {
         "site": "plusgrade",
@@ -2675,16 +2973,18 @@
     },
     {
       "name": "Purolator",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "careers.purolator.com",
         "path": ""
       },
       "found": "careers page read in a browser",
-      "canadaOnly": true
+      "homeCountry": "CA"
     },
     {
       "name": "PwC",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "careers.pwc.com",
@@ -2695,16 +2995,18 @@
     },
     {
       "name": "SaskTel",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "jobs.sasktel.com",
         "path": ""
       },
       "found": "careers page read in a browser",
-      "canadaOnly": true
+      "homeCountry": "CA"
     },
     {
       "name": "Scotiabank",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "jobs.scotiabank.com",
@@ -2715,6 +3017,7 @@
     },
     {
       "name": "Staples Canada",
+      "country": "CA",
       "source": "oraclecloud",
       "target": {
         "host": "fa-exhh-saasfaprod1.fa.ocs.oraclecloud.com",
@@ -2725,6 +3028,7 @@
     },
     {
       "name": "TransAlta",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "jobs.transalta.com",
@@ -2734,16 +3038,18 @@
     },
     {
       "name": "University of Toronto",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "jobs.utoronto.ca",
         "path": ""
       },
       "found": "careers page read in a browser",
-      "canadaOnly": true
+      "homeCountry": "CA"
     },
     {
       "name": "Absolute Software",
+      "country": "CA",
       "source": "jobvite",
       "target": {
         "slug": "absolute"
@@ -2752,6 +3058,7 @@
     },
     {
       "name": "Aecon",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "jobs.aecon.com",
@@ -2762,6 +3069,7 @@
     },
     {
       "name": "Agnico Eagle",
+      "country": "CA",
       "source": "taleo",
       "target": {
         "host": "agnicoeagle.taleo.net",
@@ -2772,6 +3080,7 @@
     },
     {
       "name": "Canfor",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "jobs.canfor.com",
@@ -2782,6 +3091,7 @@
     },
     {
       "name": "DNEG",
+      "country": "CA",
       "source": "jobvite",
       "target": {
         "slug": "double-negative-visual-effects"
@@ -2790,6 +3100,7 @@
     },
     {
       "name": "FreshBooks",
+      "country": "CA",
       "source": "rippling",
       "target": {
         "slug": "freshbooks"
@@ -2798,16 +3109,18 @@
     },
     {
       "name": "ICBC",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "careers.icbc.com",
         "path": ""
       },
       "found": "careers page link",
-      "canadaOnly": true
+      "homeCountry": "CA"
     },
     {
       "name": "SAP",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "careers.sap.com",
@@ -2818,6 +3131,7 @@
     },
     {
       "name": "Sephora",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "jobs.sephora.com",
@@ -2828,25 +3142,29 @@
     },
     {
       "name": "PwC Canada",
+      "country": "CA",
       "source": "phenom",
       "target": {
         "host": "jobs-ca.pwc.com",
         "prefix": "ca/en"
       },
-      "found": "link on https://www.pwc.com/ca/en/careers.html"
+      "found": "link on https://www.pwc.com/ca/en/careers.html",
+      "homeCountry": "CA"
     },
     {
       "name": "Government of Alberta",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "jobpostings.alberta.ca",
         "path": ""
       },
       "found": "link on https://jobs.alberta.ca/",
-      "canadaOnly": true
+      "homeCountry": "CA"
     },
     {
       "name": "Coveo",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "coveodeven"
@@ -2856,6 +3174,7 @@
     },
     {
       "name": "Constellation Software",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "constellationsoftwareinc"
@@ -2865,6 +3184,7 @@
     },
     {
       "name": "Ada",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "ada18"
@@ -2874,6 +3194,7 @@
     },
     {
       "name": "League",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "leagueinc"
@@ -2883,6 +3204,7 @@
     },
     {
       "name": "Ubisoft",
+      "country": "CA",
       "source": "smartrecruiters",
       "target": {
         "company": "Ubisoft2"
@@ -2892,6 +3214,7 @@
     },
     {
       "name": "Behaviour Interactive",
+      "country": "CA",
       "source": "lever",
       "target": {
         "site": "bhvr"
@@ -2901,6 +3224,7 @@
     },
     {
       "name": "DoorDash",
+      "country": "CA",
       "source": "greenhouse",
       "target": {
         "board": "doordashcanada"
@@ -2910,6 +3234,7 @@
     },
     {
       "name": "Rogers",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "jobs.rogers.com",
@@ -2917,10 +3242,11 @@
       },
       "found": "job link seen in search results: https://jobs.rogers.com/ (SAP SuccessFactors)",
       "sector": "tech",
-      "canadaOnly": true
+      "homeCountry": "CA"
     },
     {
       "name": "Teck",
+      "country": "CA",
       "source": "successfactors",
       "target": {
         "host": "jobs.teck.com",

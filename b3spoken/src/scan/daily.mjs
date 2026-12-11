@@ -135,7 +135,7 @@ export async function discoverDaily(seeds, catalog, previous = {}, { log = () =>
   if (todo.length) {
     log(`Looking up the hiring system for ${todo.length} listed employers...`);
     const { found, missing } = await find(todo, { log });
-    for (const f of found) if (SOURCES[f.source] && !SOURCES[f.source].feed) mem[nameKey(f.name)] = { name: f.name, source: f.source, target: f.target, how: f.how, found: today, ...(f.sector ? { sector: f.sector } : {}) };
+    for (const f of found) if (SOURCES[f.source] && !SOURCES[f.source].feed) mem[nameKey(f.name)] = { name: f.name, source: f.source, target: f.target, how: f.how, found: today, ...(f.countries ? { countries: f.countries } : {}), ...(f.sector ? { sector: f.sector } : {}) };
     for (const m of missing) mem[nameKey(m.name)] = { name: m.name, none: today, seen: m.seenHosts || [] };
   }
   const employers = Object.values(mem).filter(m => m.source && SOURCES[m.source] && !inCatalog.has(nameKey(m.name)))

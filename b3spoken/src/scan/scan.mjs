@@ -8,6 +8,8 @@ import { SOURCES } from './sources/index.mjs';
 import { COUNTRIES } from './country.mjs';
 import { companyKey, titleKey, urlKey, NOT_CANADA } from './job.mjs';
 
+const namesOtherCountry = (location, home) => (home === 'CA' ? NOT_CANADA : /\b(canada|united states|usa|u\.s\.)\b/i).test(location || '');
+
 function countByCountry(jobs, want) {
   const by = {};
   for (const j of jobs) for (const c of j.countries) if (want.has(c)) by[c] = (by[c] || 0) + 1;
@@ -25,14 +27,15 @@ export async function scanEmployers(employers, { concurrency = 6, log = () => {}
       if (!src) { report.push({ name: e.name, source: e.source, ok: false, error: 'unknown source' }); continue; }
       try {
         const got = await src.fetchJobs({ name: e.name, ...e.target });
-        // canadaOnly: the employer only hires in Canada (a city, a Crown corporation, a provincial utility),
-        // so a job with just a building or a city name is still in Canada unless it names another country.
+        // homeCountry: the employer's own country ('CA' for a city, a Crown corporation, a provincial utility, or a
+        // Canadian arm of a global firm). A job that came back with no country (a building, or a city that is a real
+        // place in two countries, like "Halifax") takes it, unless the location names another country.
         // A job is kept when it has positive evidence for a country this scan is building; none means no board shows it.
         // `canada` still counts as Canada's evidence, for a source that sets it without a country list.
         const want = new Set(countries);
         const kept = got.map(j => {
           const cs = new Set([...(j.countries ?? []), ...(j.canada ? ['CA'] : [])]);
-          if (!cs.size && e.canadaOnly && !NOT_CANADA.test(j.location || '')) cs.add('CA');
+          if (!cs.size && e.homeCountry && !namesOtherCountry(j.location, e.homeCountry)) cs.add(e.homeCountry);
           const list = [...cs].sort();
           return { ...j, countries: list, canada: cs.has('CA') };
         }).filter(j => j.countries.some(c => want.has(c)));

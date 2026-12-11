@@ -56,15 +56,25 @@ function inCanada(part) {
 // Surrey, Kent, Essex, Hampshire, Somerset, Devon, Cornwall, Norfolk, Suffolk, Cheshire, Dorset, Northumberland.
 // A country name is the strongest evidence and stands even beside other countries ("Remote (Canada, United Kingdom)").
 // "New England" and "New South Wales" are not Britain.
-const GB_COUNTRY = /\b(united kingdom|uk|(?<!new )england|scotland|(?<!new south )wales|northern ireland|great britain|britain|gb|greater london|greater manchester|west yorkshire)\b/i;
+const GB_COUNTRY = /\b(united kingdom|uk|gbr|(?<!new )england|scotland|(?<!new south )wales|northern ireland|great britain|britain|gb|greater london|greater manchester|west yorkshire)\b/i;
 const GB_REGION = /\b(yorkshire|merseyside|tyne and wear|west midlands|east midlands|east anglia|berkshire|buckinghamshire|oxfordshire|hertfordshire|bedfordshire|cambridgeshire|northamptonshire|leicestershire|nottinghamshire|derbyshire|lincolnshire|staffordshire|warwickshire|worcestershire|gloucestershire|wiltshire|herefordshire|shropshire|lancashire|cumbria|county durham|east sussex|west sussex)\b/i;
 // Outward code, one space, inward code: "M1 4BT", "SW1A 1AA". Unspaced forms are not read, so "A12BC" in an address is safe.
 const GB_POSTCODE = /\b[A-Z]{1,2}\d[A-Z\d]?\s\d[A-Z]{2}\b/;
 
+// Bare names of places that exist in one country only, handed in by whoever owns the list (this module imports nothing,
+// so it cannot read src/helper/places-gb.mjs itself). See registerCities.
+const CITY_LISTS = {};
+export function registerCities(code, names) {
+  CITY_LISTS[code] = (names || []).map(n => new RegExp(`(^|[^a-z])(?<!new )${esc(String(n).toLowerCase())}([^a-z]|$)`));
+}
+
 function inBritain(part) {
   if (GB_COUNTRY.test(part)) return true;
   if (NOT_BRITAIN.test(part) || US_STATE_END.test(part)) return false; // "Berkshire County, MA"
-  return GB_REGION.test(part) || GB_POSTCODE.test(part);
+  if (GB_REGION.test(part) || GB_POSTCODE.test(part)) return true;
+  // A bare name is only evidence when nothing else in the part puts the place in Canada: "New Glasgow, NS" is not Glasgow.
+  const low = part.toLowerCase();
+  return (CITY_LISTS.GB || []).some(re => re.test(low)) && !inCanada(part);
 }
 
 const RULES = { CA: inCanada, GB: inBritain };

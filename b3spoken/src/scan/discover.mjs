@@ -3,12 +3,13 @@
 //      A redirect to one counts too. This is the strong signal.
 //   2. Name guesses: we try the employer's name as a board name on systems that confirm the company
 //      (Greenhouse and Workable return the company name; it must match).
-// Lever, Ashby and SmartRecruiters name guesses are only kept when the board has jobs in Canada.
+// Workable, Lever, Ashby and SmartRecruiters name guesses are only kept when the board has jobs in a picked country.
 //   node src/scan/discover.mjs --in catalog/seeds.json --out out/discovered.json
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { request } from './http.mjs';
+import { request as realRequest } from './http.mjs';
+import { COUNTRIES } from './country.mjs';
 import { robotsAllows } from './robots.mjs';
 import { detect, SOURCES } from './sources/index.mjs';
 import { phenomFromPage } from './sources/phenom.mjs';
@@ -78,24 +79,31 @@ async function fromCareersPages(seed, log, seen = new Set()) {
   return null;
 }
 
-async function fromNameGuesses(seed) {
+// The picked countries a board has jobs in (sorted); empty means none, so the board is not kept.
+export const countriesFound = (jobs, countries) => [...new Set(jobs.flatMap(j => [...(j.countries || []), ...(j.canada ? ['CA'] : [])]).filter(c => countries.includes(c)))].sort();
+
+async function fromNameGuesses(seed, countries = COUNTRIES, request = realRequest) {
   for (const slug of slugGuesses(seed.name)) {
     try {
       const r = await request(`https://boards-api.greenhouse.io/v1/boards/${slug}`, { allow: SOURCES.greenhouse.hosts, parse: 'json', retries: 0 });
       if (r.json?.name && sameCompany(r.json.name, seed.name)) return { source: 'greenhouse', target: { board: slug }, how: 'name match' };
     } catch {}
     try {
-      // Workable answers for almost any name, so its name must match AND it must list jobs in Canada.
+      // Workable answers for almost any name, so its name must match AND it must list jobs in a picked country.
       const r = await request(`https://apply.workable.com/api/v1/widget/accounts/${slug}?details=false`, { allow: SOURCES.workable.hosts, parse: 'json', retries: 0 });
-      if (r.json?.name && sameCompany(r.json.name, seed.name) && SOURCES.workable.parse(r.json, { account: slug }).some(j => j.canada)) return { source: 'workable', target: { account: slug }, how: 'name match with Canadian jobs' };
+      if (r.json?.name && sameCompany(r.json.name, seed.name)) {
+        const cs = countriesFound(SOURCES.workable.parse(r.json, { account: slug }), countries);
+        if (cs.length) return { source: 'workable', target: { account: slug }, how: `name match with jobs in ${cs.join(', ')}`, countries: cs };
+      }
     } catch {}
   }
-  // No company name to compare: keep only if the board actually has Canadian jobs.
+  // No company name to compare: keep only if the board actually has jobs in a picked country.
   const exact = slugGuesses(seed.name)[0];
   for (const [source, target] of [['ashby', { board: exact }], ['lever', { site: exact }], ['smartrecruiters', { company: exact }]]) {
     try {
       const jobs = await SOURCES[source].fetchJobs({ name: seed.name, ...target }, { details: false });
-      if (jobs.some(j => j.canada)) return { source, target, how: 'name guess with Canadian jobs' };
+      const cs = countriesFound(jobs, countries);
+      if (cs.length) return { source, target, how: `name guess with jobs in ${cs.join(', ')}`, countries: cs };
     } catch {}
   }
   return null;
@@ -114,14 +122,15 @@ export function jobHosts(html, base, domain) {
   return out;
 }
 
-export async function discover(seeds, { concurrency = 6, log = () => {} } = {}) {
+// `countries` is the set of countries a board must have jobs in (any one); `get` replaces the HTTP request, for tests.
+export async function discover(seeds, { concurrency = 6, log = () => {}, countries = COUNTRIES, get = realRequest } = {}) {
   const queue = [...seeds], found = [], missing = [];
   async function worker() {
     for (let s; (s = queue.shift());) {
       const seen = new Set();
-      const hit = (await fromCareersPages(s, log, seen)) || (await fromNameGuesses(s));
+      const hit = (await fromCareersPages(s, log, seen)) || (await fromNameGuesses(s, countries, get));
       if (!hit) s.seenHosts = [...seen].slice(0, 12);
-      if (hit) { found.push({ name: s.name, source: hit.source, target: hit.target, how: hit.how, ...(s.sector ? { sector: s.sector } : {}) }); log(`found ${s.name}: ${hit.source} ${JSON.stringify(hit.target)} (${hit.how})`); }
+      if (hit) { found.push({ name: s.name, source: hit.source, target: hit.target, how: hit.how, ...(hit.countries ? { countries: hit.countries } : {}), ...(s.sector ? { sector: s.sector } : {}) }); log(`found ${s.name}: ${hit.source} ${JSON.stringify(hit.target)} (${hit.how})`); }
       else { missing.push(s); log(`none  ${s.name}: ${(s.seenHosts || []).join(' ')}`); }
     }
   }

@@ -1,2915 +1,3821 @@
 {
- "note": "Canadian employers (and global employers with Canadian offices) to look up. Discovery finds each one's hiring system; see src/scan/discover.mjs. Add more any time: name, domain, sector.",
+ "note": "Employers to look up, each with the country it was listed for (CA: Canadian employers and global ones with Canadian offices; GB: employers hiring in the UK). Discovery finds each employer hiring system; see src/scan/discover.mjs. Add more any time: name, domain, sector, country.",
  "seeds": [
   {
    "name": "Shopify",
    "domain": "shopify.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Hootsuite",
    "domain": "hootsuite.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Later",
    "domain": "later.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Cohere",
    "domain": "cohere.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "1Password",
    "domain": "1password.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Wealthsimple",
    "domain": "wealthsimple.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Clio",
    "domain": "clio.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Benevity",
    "domain": "benevity.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Jobber",
    "domain": "getjobber.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Wattpad",
    "domain": "wattpad.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Coveo",
    "domain": "coveo.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Lightspeed Commerce",
    "domain": "lightspeedhq.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Nuvei",
    "domain": "nuvei.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Dye & Durham",
    "domain": "dyedurham.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "OpenText",
    "domain": "opentext.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Kinaxis",
    "domain": "kinaxis.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Descartes Systems Group",
    "domain": "descartes.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Constellation Software",
    "domain": "csisoftware.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Docebo",
    "domain": "docebo.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Thinkific",
    "domain": "thinkific.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Dapper Labs",
    "domain": "dapperlabs.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Klue",
    "domain": "klue.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Unbounce",
    "domain": "unbounce.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Visier",
    "domain": "visier.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Trulioo",
    "domain": "trulioo.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Absolute Software",
    "domain": "absolute.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "D-Wave",
    "domain": "dwavequantum.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Sanctuary AI",
    "domain": "sanctuary.ai",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Faire",
    "domain": "faire.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Ada",
    "domain": "ada.cx",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Wave Financial",
    "domain": "waveapps.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Koho",
    "domain": "koho.ca",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Neo Financial",
    "domain": "neofinancial.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Questrade",
    "domain": "questrade.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Borrowell",
    "domain": "borrowell.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "PolicyMe",
    "domain": "policyme.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "League",
    "domain": "league.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Maple",
    "domain": "getmaple.ca",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Dialogue",
    "domain": "dialogue.co",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Hopper",
    "domain": "hopper.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Mila",
    "domain": "mila.quebec",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Vector Institute",
    "domain": "vectorinstitute.ai",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Amii",
    "domain": "amii.ca",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "ApplyBoard",
    "domain": "applyboard.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "FreshBooks",
    "domain": "freshbooks.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Top Hat",
    "domain": "tophat.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "D2L",
    "domain": "d2l.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Vidyard",
    "domain": "vidyard.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Miovision",
    "domain": "miovision.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Arctic Wolf",
    "domain": "arcticwolf.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "eSentire",
    "domain": "esentire.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Magnet Forensics",
    "domain": "magnetforensics.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Sonrai Security",
    "domain": "sonraisecurity.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Field Effect",
    "domain": "fieldeffect.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Bitdefender Canada",
    "domain": "bitdefender.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Fortinet",
    "domain": "fortinet.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Electronic Arts",
    "domain": "ea.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Ubisoft",
    "domain": "ubisoft.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Relic Entertainment",
    "domain": "relic.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "The Coalition",
    "domain": "thecoalitionstudio.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Kabam",
    "domain": "kabam.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Hothead Games",
    "domain": "hotheadgames.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Phoenix Labs",
    "domain": "phxlabs.ca",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Behaviour Interactive",
    "domain": "bhvr.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Eidos-Montreal",
    "domain": "eidosmontreal.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Amazon",
    "domain": "amazon.jobs",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Microsoft",
    "domain": "microsoft.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Google",
    "domain": "google.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Meta",
    "domain": "metacareers.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Apple",
    "domain": "apple.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "SAP",
    "domain": "sap.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Salesforce",
    "domain": "salesforce.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Slack",
    "domain": "slack.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Stripe",
    "domain": "stripe.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Affirm",
    "domain": "affirm.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Remitly",
    "domain": "remitly.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Rivian",
    "domain": "rivian.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "GitLab",
    "domain": "gitlab.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Asana",
    "domain": "asana.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "DraftKings",
    "domain": "draftkings.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Okta",
    "domain": "okta.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Twilio",
    "domain": "twilio.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Datadog",
    "domain": "datadoghq.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Cloudflare",
    "domain": "cloudflare.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "MongoDB",
    "domain": "mongodb.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Databricks",
    "domain": "databricks.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Snowflake",
    "domain": "snowflake.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Zendesk",
    "domain": "zendesk.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Atlassian",
    "domain": "atlassian.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Autodesk",
    "domain": "autodesk.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Adobe",
    "domain": "adobe.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Intuit",
    "domain": "intuit.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Workday",
    "domain": "workday.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "ServiceNow",
    "domain": "servicenow.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Nvidia",
    "domain": "nvidia.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "AMD",
    "domain": "amd.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Intel",
    "domain": "intel.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Qualcomm",
    "domain": "qualcomm.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Ciena",
    "domain": "ciena.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Nokia",
    "domain": "nokia.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Ericsson",
    "domain": "ericsson.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Cisco",
    "domain": "cisco.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "IBM",
    "domain": "ibm.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "CGI",
    "domain": "cgi.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Accenture",
    "domain": "accenture.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Deloitte",
    "domain": "deloitte.ca",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "KPMG",
    "domain": "kpmg.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "PwC",
    "domain": "pwc.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "EY",
    "domain": "ey.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Telus",
    "domain": "telus.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Telus Digital",
    "domain": "telusdigital.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Bell",
    "domain": "bell.ca",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Rogers",
    "domain": "rogers.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Videotron",
    "domain": "videotron.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "SaskTel",
    "domain": "sasktel.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Cogeco",
    "domain": "cogeco.ca",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Blackberry",
    "domain": "blackberry.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Mitel",
    "domain": "mitel.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Celestica",
    "domain": "celestica.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "SkipTheDishes",
    "domain": "skipthedishes.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Hudl",
    "domain": "hudl.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Procurify",
    "domain": "procurify.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Mogo",
    "domain": "mogo.ca",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Paymentus",
    "domain": "paymentus.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Zafin",
    "domain": "zafin.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Points",
    "domain": "points.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Vendasta",
    "domain": "vendasta.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Coconut Software",
    "domain": "coconutsoftware.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "7shifts",
    "domain": "7shifts.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Fresh Prep",
    "domain": "freshprep.ca",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Fispan",
    "domain": "fispan.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Certn",
    "domain": "certn.co",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Plusgrade",
    "domain": "plusgrade.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Alida",
    "domain": "alida.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Q4 Inc",
    "domain": "q4inc.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Tulip Retail",
    "domain": "tulip.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Uken Games",
    "domain": "uken.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "PointClickCare",
    "domain": "pointclickcare.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Achievers",
    "domain": "achievers.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Ceridian Dayforce",
    "domain": "dayforce.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Kira Systems",
    "domain": "kirasystems.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Loopio",
    "domain": "loopio.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Hockeystack",
    "domain": "hockeystack.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Rewind",
    "domain": "rewind.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Float",
    "domain": "floatfinancial.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Clearco",
    "domain": "clear.co",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Nesto",
    "domain": "nesto.ca",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Tailscale",
    "domain": "tailscale.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Instacart",
    "domain": "instacart.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Uber",
    "domain": "uber.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Lyft",
    "domain": "lyft.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "DoorDash",
    "domain": "doordash.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Pinterest",
    "domain": "pinterest.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Reddit",
    "domain": "reddit.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Spotify",
    "domain": "spotify.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Airbnb",
    "domain": "airbnb.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Dropbox",
    "domain": "dropbox.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "RBC",
    "domain": "rbc.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "TD Bank",
    "domain": "td.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Scotiabank",
    "domain": "scotiabank.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "BMO",
    "domain": "bmo.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "CIBC",
    "domain": "cibc.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "National Bank of Canada",
    "domain": "nbc.ca",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Desjardins",
    "domain": "desjardins.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "ATB Financial",
    "domain": "atb.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Vancity",
    "domain": "vancity.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Coast Capital Savings",
    "domain": "coastcapitalsavings.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Servus Credit Union",
    "domain": "servus.ca",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Meridian Credit Union",
    "domain": "meridiancu.ca",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "EQ Bank",
    "domain": "eqbank.ca",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Tangerine",
    "domain": "tangerine.ca",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Manulife",
    "domain": "manulife.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Sun Life",
    "domain": "sunlife.ca",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Great-West Lifeco",
    "domain": "greatwestlifeco.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Canada Life",
    "domain": "canadalife.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Intact Financial",
    "domain": "intactfc.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Aviva Canada",
    "domain": "aviva.ca",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Definity",
    "domain": "definityfinancial.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Co-operators",
    "domain": "cooperators.ca",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "ICBC",
    "domain": "icbc.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Brookfield",
    "domain": "brookfield.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "CPP Investments",
    "domain": "cppinvestments.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "OMERS",
    "domain": "omers.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Ontario Teachers' Pension Plan",
    "domain": "otpp.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "BCI",
    "domain": "bci.ca",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "PSP Investments",
    "domain": "investpsp.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Caisse de dépôt et placement",
    "domain": "cdpq.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Fairfax Financial",
    "domain": "fairfax.ca",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Moneris",
    "domain": "moneris.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Interac",
    "domain": "interac.ca",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Payments Canada",
    "domain": "payments.ca",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "TMX Group",
    "domain": "tmx.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Mastercard",
    "domain": "mastercard.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Visa",
    "domain": "visa.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "American Express",
    "domain": "americanexpress.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Fidelity Canada",
    "domain": "fidelity.ca",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Mackenzie Investments",
    "domain": "mackenzieinvestments.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "CI Financial",
    "domain": "cifinancial.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "IGM Financial",
    "domain": "igmfinancial.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Equifax Canada",
    "domain": "equifax.ca",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "TransUnion",
    "domain": "transunion.ca",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Canadian Tire",
    "domain": "corp.canadiantire.ca",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Loblaw",
    "domain": "loblaw.ca",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Sobeys",
    "domain": "sobeys.com",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Metro",
    "domain": "metro.ca",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Save-On-Foods",
    "domain": "saveonfoods.com",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "London Drugs",
    "domain": "londondrugs.com",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Shoppers Drug Mart",
    "domain": "shoppersdrugmart.ca",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Hudson's Bay",
    "domain": "thebay.com",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Lululemon",
    "domain": "lululemon.com",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Aritzia",
    "domain": "aritzia.com",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Arc'teryx",
    "domain": "arcteryx.com",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "MEC",
    "domain": "mec.ca",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Roots",
    "domain": "roots.com",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Indigo",
    "domain": "indigo.ca",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Best Buy Canada",
    "domain": "bestbuy.ca",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Costco",
    "domain": "costco.ca",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Walmart Canada",
    "domain": "walmart.ca",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "IKEA",
    "domain": "ikea.com",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Dollarama",
    "domain": "dollarama.com",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Couche-Tard",
    "domain": "couche-tard.com",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Tim Hortons",
    "domain": "timhortons.ca",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Restaurant Brands International",
    "domain": "rbi.com",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Starbucks",
    "domain": "starbucks.ca",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Recipe Unlimited",
    "domain": "recipeunlimited.com",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Earls",
    "domain": "earls.ca",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Cactus Club",
    "domain": "cactusclubcafe.com",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Sephora",
    "domain": "sephora.com",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Nike",
    "domain": "nike.com",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Adidas",
    "domain": "adidas.com",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Herschel Supply",
    "domain": "herschel.com",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Kit and Ace",
    "domain": "kitandace.com",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Canada Goose",
    "domain": "canadagoose.com",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Simons",
    "domain": "simons.ca",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Staples Canada",
    "domain": "staples.ca",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Home Depot Canada",
    "domain": "homedepot.ca",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Rona",
    "domain": "rona.ca",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Princess Auto",
    "domain": "princessauto.com",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Pet Valu",
    "domain": "petvalu.ca",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Spin Master",
    "domain": "spinmaster.com",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Bombardier",
    "domain": "bombardier.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "CAE",
    "domain": "cae.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Magna International",
    "domain": "magna.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Linamar",
    "domain": "linamar.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Stantec",
    "domain": "stantec.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "WSP",
    "domain": "wsp.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "AtkinsRéalis",
    "domain": "atkinsrealis.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Hatch",
    "domain": "hatch.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Aecon",
    "domain": "aecon.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "EllisDon",
    "domain": "ellisdon.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "PCL Construction",
    "domain": "pcl.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Ledcor",
    "domain": "ledcor.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Graham Construction",
    "domain": "graham.ca",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Finning",
    "domain": "finning.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Toromont",
    "domain": "toromont.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "MDA Space",
    "domain": "mda.space",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Ballard Power",
    "domain": "ballard.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Westport Fuel Systems",
    "domain": "wfsinc.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "New Flyer",
    "domain": "newflyer.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "GFL Environmental",
    "domain": "gflenv.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Waste Connections",
    "domain": "wasteconnections.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "CN Rail",
    "domain": "cn.ca",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "CPKC",
    "domain": "cpkcr.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Purolator",
    "domain": "purolator.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Canada Post",
    "domain": "canadapost-postescanada.ca",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Air Canada",
    "domain": "aircanada.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "WestJet",
    "domain": "westjet.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Porter Airlines",
    "domain": "flyporter.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Harbour Air",
    "domain": "harbourair.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "NAV CANADA",
    "domain": "navcanada.ca",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "BC Ferries",
    "domain": "bcferries.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "TransLink",
    "domain": "translink.ca",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Metrolinx",
    "domain": "metrolinx.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Port of Vancouver",
    "domain": "portvancouver.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Nutrien",
    "domain": "nutrien.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Barrick",
    "domain": "barrick.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Agnico Eagle",
    "domain": "agnicoeagle.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "First Quantum",
    "domain": "first-quantum.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Cameco",
    "domain": "cameco.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "West Fraser",
    "domain": "westfraser.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Canfor",
    "domain": "canfor.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Suncor",
    "domain": "suncor.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Cenovus",
    "domain": "cenovus.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Imperial Oil",
    "domain": "imperialoil.ca",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Enbridge",
    "domain": "enbridge.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "TC Energy",
    "domain": "tcenergy.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Fortis",
    "domain": "fortisinc.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "FortisBC",
    "domain": "fortisbc.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "BC Hydro",
    "domain": "bchydro.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Hydro-Québec",
    "domain": "hydroquebec.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Hydro One",
    "domain": "hydroone.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Ontario Power Generation",
    "domain": "opg.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "ATCO",
    "domain": "atco.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Capital Power",
    "domain": "capitalpower.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "TransAlta",
    "domain": "transalta.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Emera",
    "domain": "emera.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Saputo",
    "domain": "saputo.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "McCain Foods",
    "domain": "mccain.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Maple Leaf Foods",
    "domain": "mapleleaffoods.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Molson Coors",
    "domain": "molsoncoors.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Lassonde",
    "domain": "lassonde.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Cascades",
    "domain": "cascades.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "CCL Industries",
    "domain": "cclind.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Thomson Reuters",
    "domain": "thomsonreuters.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Rogers Sugar",
    "domain": "lantic.ca",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Fraser Health",
    "domain": "fraserhealth.ca",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "Vancouver Coastal Health",
    "domain": "vch.ca",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "Provincial Health Services Authority",
    "domain": "phsa.ca",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "Interior Health",
    "domain": "interiorhealth.ca",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "Island Health",
    "domain": "islandhealth.ca",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "Northern Health",
    "domain": "northernhealth.ca",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "Providence Health Care",
    "domain": "providencehealthcare.org",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "Alberta Health Services",
    "domain": "albertahealthservices.ca",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "University Health Network",
    "domain": "uhn.ca",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "SickKids",
    "domain": "sickkids.ca",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "Sunnybrook",
    "domain": "sunnybrook.ca",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "Unity Health Toronto",
    "domain": "unityhealth.to",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "Hamilton Health Sciences",
    "domain": "hamiltonhealthsciences.ca",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "The Ottawa Hospital",
    "domain": "ottawahospital.on.ca",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "CHUM",
    "domain": "chumontreal.qc.ca",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "McGill University Health Centre",
    "domain": "muhc.ca",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "LifeLabs",
    "domain": "lifelabs.com",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "Dynacare",
    "domain": "dynacare.ca",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "Apotex",
    "domain": "apotex.com",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "AbCellera",
    "domain": "abcellera.com",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "STEMCELL Technologies",
    "domain": "stemcell.com",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "Zymeworks",
    "domain": "zymeworks.com",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "Xenon Pharmaceuticals",
    "domain": "xenon-pharma.com",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "AbbVie Canada",
    "domain": "abbvie.ca",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "Pfizer Canada",
    "domain": "pfizer.ca",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "Sanofi",
    "domain": "sanofi.com",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "GSK",
    "domain": "gsk.com",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "Medtronic",
    "domain": "medtronic.com",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "Telus Health",
    "domain": "telushealth.com",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "WELL Health",
    "domain": "well.company",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "Canadian Blood Services",
    "domain": "blood.ca",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "Canadian Red Cross",
    "domain": "redcross.ca",
-   "sector": "health"
+   "sector": "health",
+   "country": "CA"
   },
   {
    "name": "University of British Columbia",
    "domain": "ubc.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "Simon Fraser University",
    "domain": "sfu.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "University of Victoria",
    "domain": "uvic.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "BCIT",
    "domain": "bcit.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "Douglas College",
    "domain": "douglascollege.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "Langara College",
    "domain": "langara.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "Kwantlen Polytechnic University",
    "domain": "kpu.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "Capilano University",
    "domain": "capilanou.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "Emily Carr University",
    "domain": "ecuad.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "University of Toronto",
    "domain": "utoronto.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "York University",
    "domain": "yorku.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "Toronto Metropolitan University",
    "domain": "torontomu.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "University of Waterloo",
    "domain": "uwaterloo.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "McMaster University",
    "domain": "mcmaster.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "Western University",
    "domain": "uwo.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "Queen's University",
    "domain": "queensu.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "University of Ottawa",
    "domain": "uottawa.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "Carleton University",
    "domain": "carleton.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "McGill University",
    "domain": "mcgill.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "Concordia University",
    "domain": "concordia.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "Université de Montréal",
    "domain": "umontreal.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "University of Alberta",
    "domain": "ualberta.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "University of Calgary",
    "domain": "ucalgary.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "University of Saskatchewan",
    "domain": "usask.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "University of Manitoba",
    "domain": "umanitoba.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "Dalhousie University",
    "domain": "dal.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "Memorial University",
    "domain": "mun.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "Seneca Polytechnic",
    "domain": "senecapolytechnic.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "Humber Polytechnic",
    "domain": "humber.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "George Brown College",
    "domain": "georgebrown.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "SAIT",
    "domain": "sait.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "NAIT",
    "domain": "nait.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "City of Vancouver",
    "domain": "vancouver.ca",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "City of Burnaby",
    "domain": "burnaby.ca",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "City of Surrey",
    "domain": "surrey.ca",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "City of Richmond",
    "domain": "richmond.ca",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "City of Toronto",
    "domain": "toronto.ca",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "City of Ottawa",
    "domain": "ottawa.ca",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "City of Calgary",
    "domain": "calgary.ca",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "City of Edmonton",
    "domain": "edmonton.ca",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "City of Montreal",
    "domain": "montreal.ca",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "Metro Vancouver",
    "domain": "metrovancouver.org",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "WorkSafeBC",
    "domain": "worksafebc.com",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "BC Public Service",
    "domain": "gov.bc.ca",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "Ontario Public Service",
    "domain": "ontario.ca",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "Government of Alberta",
    "domain": "alberta.ca",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "Bank of Canada",
    "domain": "bankofcanada.ca",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "CBC/Radio-Canada",
    "domain": "cbc.radio-canada.ca",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "Canada Mortgage and Housing Corporation",
    "domain": "cmhc-schl.gc.ca",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "Export Development Canada",
    "domain": "edc.ca",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "BDC",
    "domain": "bdc.ca",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "Farm Credit Canada",
    "domain": "fcc-fac.ca",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "Elections Canada",
    "domain": "elections.ca",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "Canadian Air Transport Security Authority",
    "domain": "catsa-acsta.gc.ca",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "Loto-Québec",
    "domain": "lotoquebec.com",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "BCLC",
    "domain": "bclc.com",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "OLG",
    "domain": "olg.ca",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "LCBO",
    "domain": "lcbo.com",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "BC Liquor Distribution Branch",
    "domain": "bcldb.com",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "Rogers Sports & Media",
    "domain": "rogerssportsandmedia.com",
-   "sector": "media"
+   "sector": "media",
+   "country": "CA"
   },
   {
    "name": "Corus Entertainment",
    "domain": "corusent.com",
-   "sector": "media"
+   "sector": "media",
+   "country": "CA"
   },
   {
    "name": "Bell Media",
    "domain": "bellmedia.ca",
-   "sector": "media"
+   "sector": "media",
+   "country": "CA"
   },
   {
    "name": "Postmedia",
    "domain": "postmedia.com",
-   "sector": "media"
+   "sector": "media",
+   "country": "CA"
   },
   {
    "name": "Globe and Mail",
    "domain": "theglobeandmail.com",
-   "sector": "media"
+   "sector": "media",
+   "country": "CA"
   },
   {
    "name": "Cineplex",
    "domain": "cineplex.com",
-   "sector": "media"
+   "sector": "media",
+   "country": "CA"
   },
   {
    "name": "Live Nation",
    "domain": "livenation.com",
-   "sector": "media"
+   "sector": "media",
+   "country": "CA"
   },
   {
    "name": "Ticketmaster",
    "domain": "ticketmaster.ca",
-   "sector": "media"
+   "sector": "media",
+   "country": "CA"
   },
   {
    "name": "Vancouver Canucks",
    "domain": "canucks.com",
-   "sector": "media"
+   "sector": "media",
+   "country": "CA"
   },
   {
    "name": "Maple Leaf Sports & Entertainment",
    "domain": "mlse.com",
-   "sector": "media"
+   "sector": "media",
+   "country": "CA"
   },
   {
    "name": "Cirque du Soleil",
    "domain": "cirquedusoleil.com",
-   "sector": "media"
+   "sector": "media",
+   "country": "CA"
   },
   {
    "name": "Moment Factory",
    "domain": "momentfactory.com",
-   "sector": "media"
+   "sector": "media",
+   "country": "CA"
   },
   {
    "name": "Industrial Light & Magic",
    "domain": "ilm.com",
-   "sector": "media"
+   "sector": "media",
+   "country": "CA"
   },
   {
    "name": "DNEG",
    "domain": "dneg.com",
-   "sector": "media"
+   "sector": "media",
+   "country": "CA"
   },
   {
    "name": "Sony Pictures Imageworks",
    "domain": "imageworks.com",
-   "sector": "media"
+   "sector": "media",
+   "country": "CA"
   },
   {
    "name": "Framestore",
    "domain": "framestore.com",
-   "sector": "media"
+   "sector": "media",
+   "country": "CA"
   },
   {
    "name": "Wētā FX",
    "domain": "wetafx.co.nz",
-   "sector": "media"
+   "sector": "media",
+   "country": "CA"
   },
   {
    "name": "Bardel Entertainment",
    "domain": "bardel.com",
-   "sector": "media"
+   "sector": "media",
+   "country": "CA"
   },
   {
    "name": "Fairmont Hotels",
    "domain": "fairmont.com",
-   "sector": "hospitality"
+   "sector": "hospitality",
+   "country": "CA"
   },
   {
    "name": "Marriott",
    "domain": "marriott.com",
-   "sector": "hospitality"
+   "sector": "hospitality",
+   "country": "CA"
   },
   {
    "name": "Hilton",
    "domain": "hilton.com",
-   "sector": "hospitality"
+   "sector": "hospitality",
+   "country": "CA"
   },
   {
    "name": "Great Canadian Entertainment",
    "domain": "gcgaming.com",
-   "sector": "hospitality"
+   "sector": "hospitality",
+   "country": "CA"
   },
   {
    "name": "Whistler Blackcomb",
    "domain": "whistlerblackcomb.com",
-   "sector": "hospitality"
+   "sector": "hospitality",
+   "country": "CA"
   },
   {
    "name": "Air Transat",
    "domain": "airtransat.com",
-   "sector": "hospitality"
+   "sector": "hospitality",
+   "country": "CA"
   },
   {
    "name": "Sunwing",
    "domain": "sunwing.ca",
-   "sector": "hospitality"
+   "sector": "hospitality",
+   "country": "CA"
   },
   {
    "name": "Compass Group Canada",
    "domain": "compass-canada.com",
-   "sector": "hospitality"
+   "sector": "hospitality",
+   "country": "CA"
   },
   {
    "name": "Aramark Canada",
    "domain": "aramark.ca",
-   "sector": "hospitality"
+   "sector": "hospitality",
+   "country": "CA"
   },
   {
    "name": "Sodexo",
    "domain": "sodexo.com",
-   "sector": "hospitality"
+   "sector": "hospitality",
+   "country": "CA"
   },
   {
    "name": "United Way",
    "domain": "unitedway.ca",
-   "sector": "nonprofit"
+   "sector": "nonprofit",
+   "country": "CA"
   },
   {
    "name": "YMCA BC",
    "domain": "gv.ymca.ca",
-   "sector": "nonprofit"
+   "sector": "nonprofit",
+   "country": "CA"
   },
   {
    "name": "SPCA BC",
    "domain": "spca.bc.ca",
-   "sector": "nonprofit"
+   "sector": "nonprofit",
+   "country": "CA"
   },
   {
    "name": "Mitacs",
    "domain": "mitacs.ca",
-   "sector": "nonprofit"
+   "sector": "nonprofit",
+   "country": "CA"
   },
   {
    "name": "Genome BC",
    "domain": "genomebc.ca",
-   "sector": "nonprofit"
+   "sector": "nonprofit",
+   "country": "CA"
   },
   {
    "name": "Jane App",
    "domain": "jane.app",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Pixieset",
    "domain": "pixieset.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "PayByPhone",
    "domain": "paybyphone.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Coast Capital",
    "domain": "coastcapitalsavings.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Ritchie Bros",
    "domain": "rbglobal.com",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "Avigilon",
    "domain": "avigilon.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Motorola Solutions",
    "domain": "motorolasolutions.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Semtech",
    "domain": "semtech.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Boeing Canada",
    "domain": "boeing.ca",
-   "sector": "industrial"
+   "sector": "industrial",
+   "country": "CA"
   },
   {
    "name": "NetApp",
    "domain": "netapp.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Xanadu",
    "domain": "xanadu.ai",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Plurilock",
    "domain": "plurilock.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Darktrace",
    "domain": "darktrace.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Bitdefender",
    "domain": "bitdefender.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Mojio",
    "domain": "moj.io",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Nanalysis",
    "domain": "nanalysis.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Planview",
    "domain": "planview.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Avetta",
    "domain": "avetta.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Paystone",
    "domain": "paystone.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Elastic Path",
    "domain": "elasticpath.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Spring Financial",
    "domain": "springfinancial.ca",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Acumatica",
    "domain": "acumatica.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Diligent",
    "domain": "diligent.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "SkyHive",
    "domain": "skyhive.ai",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Unity",
    "domain": "unity.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Nintendo",
    "domain": "nintendo.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Netflix",
    "domain": "netflix.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Animal Logic",
    "domain": "animallogic.com",
-   "sector": "media"
+   "sector": "media",
+   "country": "CA"
   },
   {
    "name": "Global Relay",
    "domain": "globalrelay.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Broadcom",
    "domain": "broadcom.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Splunk",
    "domain": "splunk.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "LlamaIndex",
    "domain": "llamaindex.ai",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Ideon Technologies",
    "domain": "ideon.ai",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Absolute Security",
    "domain": "absolute.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Vention",
    "domain": "vention.io",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "HP",
    "domain": "hp.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Rakuten Kobo",
    "domain": "kobo.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Thoughtworks",
    "domain": "thoughtworks.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Freedom Mobile",
    "domain": "freedommobile.ca",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Ada Support",
    "domain": "ada.cx",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Coinbase",
    "domain": "coinbase.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Helcim",
    "domain": "helcim.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Symend",
    "domain": "symend.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Showpass",
    "domain": "showpass.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Arcurve",
    "domain": "arcurve.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Flinks",
    "domain": "flinks.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Fullscript",
    "domain": "fullscript.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "TouchBistro",
    "domain": "touchbistro.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Geotab",
    "domain": "geotab.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Loblaw Digital",
    "domain": "loblawdigital.co",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Tealbook",
    "domain": "tealbook.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Validere",
    "domain": "validere.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Swapcard",
    "domain": "swapcard.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Trend Micro",
    "domain": "trendmicro.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Cybereason",
    "domain": "cybereason.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "TD Bank Group",
    "domain": "td.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Kijiji",
    "domain": "kijiji.ca",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "AutoTrader.ca",
    "domain": "autotrader.ca",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "GitHub",
    "domain": "github.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "HashiCorp",
    "domain": "hashicorp.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Zapier",
    "domain": "zapier.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Automattic",
    "domain": "automattic.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Doist",
    "domain": "doist.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Close",
    "domain": "close.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Buffer",
    "domain": "buffer.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Hotjar",
    "domain": "hotjar.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Sourcegraph",
    "domain": "sourcegraph.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "PostHog",
    "domain": "posthog.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Vercel",
    "domain": "vercel.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Netlify",
    "domain": "netlify.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Sentry",
    "domain": "sentry.io",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Grafana Labs",
    "domain": "grafana.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Snyk",
    "domain": "snyk.io",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Wiz",
    "domain": "wiz.io",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Teleport",
    "domain": "goteleport.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "SentinelOne",
    "domain": "sentinelone.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Rapid7",
    "domain": "rapid7.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Tenable",
    "domain": "tenable.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Huntress",
    "domain": "huntress.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Blumira",
    "domain": "blumira.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Expel",
    "domain": "expel.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Red Canary",
    "domain": "redcanary.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Bishop Fox",
    "domain": "bishopfox.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "NCC Group",
    "domain": "nccgroup.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Trustwave",
    "domain": "trustwave.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Mandiant",
    "domain": "mandiant.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Palo Alto Networks",
    "domain": "paloaltonetworks.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Zscaler",
    "domain": "zscaler.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Netskope",
    "domain": "netskope.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Proofpoint",
    "domain": "proofpoint.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Mimecast",
    "domain": "mimecast.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "KnowBe4",
    "domain": "knowbe4.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Abnormal Security",
    "domain": "abnormalsecurity.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Material Security",
    "domain": "material.security",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Vanta",
    "domain": "vanta.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Drata",
    "domain": "drata.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Secureframe",
    "domain": "secureframe.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Thoropass",
    "domain": "thoropass.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Semgrep",
    "domain": "semgrep.dev",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Socket",
    "domain": "socket.dev",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Aikido Security",
    "domain": "aikido.dev",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Cyera",
    "domain": "cyera.io",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Sublime Security",
    "domain": "sublime.security",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Panther Labs",
    "domain": "panther.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Coalition",
    "domain": "coalitioninc.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "At-Bay",
    "domain": "at-bay.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Elastic",
    "domain": "elastic.co",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Sophos",
    "domain": "sophos.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Qualys",
    "domain": "qualys.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Fortra",
    "domain": "fortra.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "1Kosmos",
    "domain": "1kosmos.com",
-   "sector": "security"
+   "sector": "security",
+   "country": "CA"
   },
   {
    "name": "Ramp",
    "domain": "ramp.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Brex",
    "domain": "brex.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Wise",
    "domain": "wise.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Deel",
    "domain": "deel.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Remote",
    "domain": "remote.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Oyster HR",
    "domain": "oysterhr.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Rippling",
    "domain": "rippling.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Gusto",
    "domain": "gusto.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Lattice",
    "domain": "lattice.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Notion",
    "domain": "notion.so",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Linear",
    "domain": "linear.app",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Figma",
    "domain": "figma.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Canva",
    "domain": "canva.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Airtable",
    "domain": "airtable.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Miro",
    "domain": "miro.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Loom",
    "domain": "loom.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Calendly",
    "domain": "calendly.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Webflow",
    "domain": "webflow.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Zocdoc",
    "domain": "zocdoc.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Duolingo",
    "domain": "duolingo.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Discord",
    "domain": "discord.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Roblox",
    "domain": "roblox.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Epic Games",
    "domain": "epicgames.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Riot Games",
    "domain": "riotgames.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "BCAA",
    "domain": "bcaa.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Esri Canada",
    "domain": "esri.ca",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Kraken",
    "domain": "kraken.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Clari",
    "domain": "clari.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "BlackLine",
    "domain": "blackline.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Thrive Health",
    "domain": "thrive.health",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Vena Solutions",
    "domain": "venasolutions.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Grammarly",
    "domain": "grammarly.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Dialpad",
    "domain": "dialpad.com",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Article",
    "domain": "article.com",
-   "sector": "retail"
+   "sector": "retail",
+   "country": "CA"
   },
   {
    "name": "Province of British Columbia",
    "domain": "gov.bc.ca",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "BC Housing",
    "domain": "bchousing.org",
-   "sector": "public"
+   "sector": "public",
+   "country": "CA"
   },
   {
    "name": "University of the Fraser Valley",
    "domain": "ufv.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "Thompson Rivers University",
    "domain": "tru.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "UBC Okanagan",
    "domain": "ok.ubc.ca",
-   "sector": "education"
+   "sector": "education",
+   "country": "CA"
   },
   {
    "name": "Insurance Corporation of British Columbia",
    "domain": "icbc.com",
-   "sector": "finance"
+   "sector": "finance",
+   "country": "CA"
   },
   {
    "name": "Bell Canada",
    "domain": "bell.ca",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
   },
   {
    "name": "Shaw Communications",
    "domain": "shaw.ca",
-   "sector": "tech"
+   "sector": "tech",
+   "country": "CA"
+  },
+  {
+   "name": "Adyen",
+   "domain": "adyen.com",
+   "sector": "fintech",
+   "country": "GB"
+  },
+  {
+   "name": "Algolia",
+   "domain": "algolia.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "Anthropic",
+   "domain": "anthropic.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "AQR",
+   "domain": "aqr.com",
+   "sector": "finance",
+   "country": "GB"
+  },
+  {
+   "name": "Axiom",
+   "domain": "axiomlaw.com",
+   "sector": "legal",
+   "country": "GB"
+  },
+  {
+   "name": "Beauhurst",
+   "domain": "beauhurst.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "Blockchain.com",
+   "domain": "blockchain.com",
+   "sector": "fintech",
+   "country": "GB"
+  },
+  {
+   "name": "Braze",
+   "domain": "braze.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "CircleCI",
+   "domain": "circleci.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "Cognite",
+   "domain": "cognite.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "Contentful",
+   "domain": "contentful.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "Coursera",
+   "domain": "coursera.org",
+   "sector": "edtech",
+   "country": "GB"
+  },
+  {
+   "name": "Deliveroo",
+   "domain": "deliveroo.co.uk",
+   "sector": "consumer",
+   "country": "GB"
+  },
+  {
+   "name": "Ebury",
+   "domain": "ebury.com",
+   "sector": "fintech",
+   "country": "GB"
+  },
+  {
+   "name": "FanDuel",
+   "domain": "fanduel.com",
+   "sector": "consumer",
+   "country": "GB"
+  },
+  {
+   "name": "Fastly",
+   "domain": "fastly.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "Fireblocks",
+   "domain": "fireblocks.com",
+   "sector": "fintech",
+   "country": "GB"
+  },
+  {
+   "name": "Form3",
+   "domain": "form3.tech",
+   "sector": "fintech",
+   "country": "GB"
+  },
+  {
+   "name": "Genius Sports",
+   "domain": "geniussports.com",
+   "sector": "consumer",
+   "country": "GB"
+  },
+  {
+   "name": "GoCardless",
+   "domain": "gocardless.com",
+   "sector": "fintech",
+   "country": "GB"
+  },
+  {
+   "name": "Graphcore",
+   "domain": "graphcore.ai",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "HelloFresh",
+   "domain": "hellofresh.com",
+   "sector": "consumer",
+   "country": "GB"
+  },
+  {
+   "name": "IMC",
+   "domain": "imc.com",
+   "sector": "finance",
+   "country": "GB"
+  },
+  {
+   "name": "Intercom",
+   "domain": "intercom.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "Isomorphic Labs",
+   "domain": "isomorphiclabs.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "Jane Street",
+   "domain": "janestreet.com",
+   "sector": "finance",
+   "country": "GB"
+  },
+  {
+   "name": "JFrog",
+   "domain": "jfrog.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "Jump Trading",
+   "domain": "jumptrading.com",
+   "sector": "finance",
+   "country": "GB"
+  },
+  {
+   "name": "LaunchDarkly",
+   "domain": "launchdarkly.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "Man Group",
+   "domain": "man.com",
+   "sector": "finance",
+   "country": "GB"
+  },
+  {
+   "name": "Mirakl",
+   "domain": "mirakl.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "Mixpanel",
+   "domain": "mixpanel.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "Monzo",
+   "domain": "monzo.com",
+   "sector": "fintech",
+   "country": "GB"
+  },
+  {
+   "name": "Mozilla",
+   "domain": "mozilla.org",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "Neo4j",
+   "domain": "neo4j.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "Ocado Group",
+   "domain": "ocadogroup.com",
+   "sector": "retail",
+   "country": "GB"
+  },
+  {
+   "name": "OneTrust",
+   "domain": "onetrust.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "PagerDuty",
+   "domain": "pagerduty.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "Point72",
+   "domain": "point72.com",
+   "sector": "finance",
+   "country": "GB"
+  },
+  {
+   "name": "PubMatic",
+   "domain": "pubmatic.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "Pure Storage",
+   "domain": "purestorage.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "Ripple",
+   "domain": "ripple.com",
+   "sector": "fintech",
+   "country": "GB"
+  },
+  {
+   "name": "Rockstar Games",
+   "domain": "rockstargames.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "Rubrik",
+   "domain": "rubrik.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "Scale AI",
+   "domain": "scale.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "SumUp",
+   "domain": "sumup.com",
+   "sector": "fintech",
+   "country": "GB"
+  },
+  {
+   "name": "Taboola",
+   "domain": "taboola.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "The Trade Desk",
+   "domain": "thetradedesk.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "Tide",
+   "domain": "tide.co",
+   "sector": "fintech",
+   "country": "GB"
+  },
+  {
+   "name": "Toast",
+   "domain": "toasttab.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "Trustpilot",
+   "domain": "trustpilot.com",
+   "sector": "consumer",
+   "country": "GB"
+  },
+  {
+   "name": "Veriff",
+   "domain": "veriff.com",
+   "sector": "tech",
+   "country": "GB"
+  },
+  {
+   "name": "Winton",
+   "domain": "winton.com",
+   "sector": "finance",
+   "country": "GB"
+  },
+  {
+   "name": "WPP",
+   "domain": "wpp.com",
+   "sector": "media",
+   "country": "GB"
   }
  ]
 }

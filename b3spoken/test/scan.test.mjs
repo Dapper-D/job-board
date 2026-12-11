@@ -97,18 +97,28 @@ test('a job with no country is dropped', async () => {
   assert.deepEqual((await scanFake([none])).jobs, []);
 });
 
-test('canadaOnly adds CA to a bare-city job, but not to one that names another country', async () => {
+test('homeCountry adds CA to a bare-city job, but not to one that names another country', async () => {
   const bare = { id: 'f1', title: 'Clerk', location: 'Head Office', canada: false, countries: [] };
   const abroad = { id: 'f2', title: 'Analyst', location: 'Seattle, WA', canada: false, countries: [] };
-  const { jobs } = await scanFake([bare, abroad], { canadaOnly: true });
+  const { jobs } = await scanFake([bare, abroad], { homeCountry: 'CA' });
   assert.deepEqual(jobs.map(j => j.id), ['f1']);
   assert.deepEqual([jobs[0].countries, jobs[0].canada], [['CA'], true]);
   const uk = { id: 'f3', title: 'Dev', location: 'Leeds LS1 4AP', canada: false, countries: ['GB'] }; // positive evidence for GB: not made Canadian
-  assert.deepEqual((await scanFake([uk], { canadaOnly: true })).jobs[0].countries, ['GB']);
+  assert.deepEqual((await scanFake([uk], { homeCountry: 'CA' })).jobs[0].countries, ['GB']);
 });
 
 test('the countries option narrows the scan', async () => {
   const gb = mk('5', 'Manchester, M1 4BT'), ca = mk('6', 'Toronto, ON');
   assert.deepEqual((await scanFake([gb, ca], {}, { countries: ['CA'] })).jobs.map(j => j.id), [ca.id]);
   assert.deepEqual((await scanFake([gb, ca], {}, { countries: ['GB'] })).jobs.map(j => j.id), [gb.id]);
+});
+
+test('homeCountry: a bare city at a CA employer is CA; at an employer with none it stays empty; a named other county is not CA', async () => {
+  const mkj = (id, location) => ({ id, title: 'Analyst', location, canada: false, countries: [] });
+  const ca = await scanFake([mkj('h1', 'Halifax')], { homeCountry: 'CA' });
+  assert.deepEqual(ca.jobs.map(j => [j.countries, j.canada]), [[['CA'], true]]);
+  const none = await scanFake([mkj('h2', 'Halifax')], {});
+  assert.deepEqual(none.jobs, []);
+  const yorks = await scanFake([mk('h3', 'Halifax, West Yorkshire')], { homeCountry: 'CA' }); // a real job: makeJob read the county
+  assert.deepEqual(yorks.jobs.map(j => j.countries), [['GB']]);
 });

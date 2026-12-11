@@ -1,5 +1,9 @@
 // One shape for every job, whatever source it came from, plus the text and place helpers sources share.
-import { countriesOf, NOT_CANADA } from './country.mjs';
+import { countriesOf, NOT_CANADA, registerCities } from './country.mjs';
+import { CITIES_GB } from '../helper/places-gb.mjs';
+
+// Unambiguous UK town and city names: a bare "Edinburgh" is Britain. The list lives with the helper's regions (a leaf file).
+registerCities('GB', CITIES_GB);
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', hellip: '…', bull: '•', eacute: 'é', egrave: 'è', ecirc: 'ê', agrave: 'à', ccedil: 'ç', ocirc: 'ô', icirc: 'î', ucirc: 'û', Eacute: 'É' };
 export function decodeEntities(s) {
