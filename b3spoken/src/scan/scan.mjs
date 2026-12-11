@@ -37,13 +37,16 @@ export async function scanEmployers(employers, { concurrency = 6, log = () => {}
 // The same job listed more than once (two boards, a job site and the employer, once per city, two links to one
 // posting) -> one job. Two listings are the same job when they share a link, or the same company and job title.
 // We keep the best copy (on the employer's own system, with a description, newest), add the other cities to its
-// location and keep the other links in alsoAt, so nothing is shown or counted twice.
+// location and keep the other links in alsoAt. Country is half of a filter pair (a country AND a work mode), so the
+// same role in two different country lists stays two jobs; only a shared link can join them, and then the one posting
+// carries every country its copies had. Copies matched by title always share a list, so
+// there the union is just that list. Nothing is shown or counted twice.
 const rank = j => (j.employerVerified ? 4 : 0) + (j.description ? 2 : 0) + (j.via ? 0 : 1);
 export function dedupe(jobs) {
   const groups = [];
   const byKey = new Map();
   for (const j of jobs) {
-    const keys = [`u:${urlKey(j.url)}`, `t:${companyKey(j.company)}|${titleKey(j.title)}`];
+    const keys = [`u:${urlKey(j.url)}`, `t:${companyKey(j.company)}|${titleKey(j.title)}|${(j.countries ?? []).join('+')}`];
     const hits = [...new Set(keys.map(k => byKey.get(k)).filter(Boolean))];
     let g = hits[0];
     if (!g) { g = { items: [] }; groups.push(g); }
@@ -58,7 +61,7 @@ export function dedupe(jobs) {
     const links = [...new Set(items.map(i => i.url).filter(u => urlKey(u) !== urlKey(best.url)).map(urlKey))];
     const alsoAt = links.map(k => items.find(i => urlKey(i.url) === k).url);
     const via = items.find(i => i.via)?.via;
-    return { ...best, location: places.join(' / '), alsoAt, duplicates: items.length - 1, ...(via && !best.via ? { alsoOn: via } : {}), canada: items.some(i => i.canada) };
+    return { ...best, location: places.join(' / '), alsoAt, duplicates: items.length - 1, ...(via && !best.via ? { alsoOn: via } : {}), countries: [...new Set(items.flatMap(i => i.countries ?? []))].sort() };
   });
 }
 
