@@ -46,7 +46,7 @@ const SHARED = {
   YH: ['york', 'hull', 'bradford', 'wakefield', 'halifax', 'scarborough', 'harrogate'],
   SCT: ['aberdeen', 'inverness', 'stirling', 'perth', 'paisley', 'livingston', 'ayr', 'fife'],
   WLS: ['newport', 'swansea', 'bangor'],
-  NIR: ['derry', 'londonderry', 'antrim'],
+  NIR: ['derry', 'londonderry', 'antrim', 'bangor'],
 };
 
 // Towns and cities whose names are not shared with a Canadian or US place of any size, so a bare name is enough.
@@ -70,7 +70,9 @@ const CITIES = {
 /** The bare names that identify a UK place with no other evidence. */
 export const CITIES_GB = Object.values(CITIES).flat();
 
-// Postcode areas (the letters before the first digit). Areas that straddle two regions list both.
+// Postcode areas (the letters before the first digit). Areas that straddle two regions list both, on purpose: for a region
+// filter, including a job is the better error than hiding it. (KT1 is Kingston and is actually in London; KT is listed for
+// both because the rest of KT is in Surrey.)
 const POSTCODE_AREAS = {
   LDN: ['E', 'EC', 'N', 'NW', 'SE', 'SW', 'W', 'WC', 'BR', 'CR', 'DA', 'EN', 'HA', 'IG', 'KT', 'RM', 'SM', 'TW', 'UB', 'WD'],
   SE: ['BN', 'CT', 'GU', 'HP', 'ME', 'MK', 'OX', 'PO', 'RG', 'RH', 'SL', 'SO', 'TN', 'BR', 'CR', 'DA', 'KT', 'SM', 'TW', 'UB'],
@@ -91,7 +93,7 @@ for (const [code, areas] of Object.entries(POSTCODE_AREAS)) for (const a of area
 const POSTCODE = /\b([A-Z]{1,2})\d[A-Z\d]?\s\d[A-Z]{2}\b/g;
 
 // Names that look like part of a UK name but are not: used up so "wales" is not read inside "new south wales".
-const SINKS = ['new south wales', 'new england'];
+const SINKS = ['new south wales', 'new england', 'new york', 'new hampshire', 'new london'];
 
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const entry = (name, code, shared) => [new RegExp(`(^|[^a-z])${esc(fold(name))}(?![a-z])`, 'g'), code, shared];
@@ -102,14 +104,32 @@ const PLACES = [
   ...Object.entries(SHARED).flatMap(([c, l]) => l.map(n => [n, c, true])),
   ...SINKS.map(n => [n, null, false]),
 ].sort((a, b) => b[0].length - a[0].length).map(([n, c, s]) => entry(n, c, s));
+// A name in two regions ("bangor") is one entry, not two: the first would use the text up before the second saw it.
+const merged = new Map();
+for (const [re, code, isShared] of PLACES) {
+  const k = re.source + isShared;
+  if (merged.has(k)) merged.get(k)[1].push(code); else merged.set(k, [re, [code], isShared]);
+}
+const ENTRIES = [...merged.values()];
 
 // An explicit country name is the strongest evidence and stands even beside another country.
 // "New England" and "New South Wales" are not Britain.
 const GB_COUNTRY = /\b(united kingdom|uk|(?<!new )england|scotland|(?<!new south )wales|northern ireland|great britain|britain|gb)\b/i;
 
+// Which regions a country name allows: the UK-wide names allow all; a nation's name (Scotland, Wales, Northern Ireland, England)
+// allows that nation only. No country name at all allows everything (the corroboration then came from a county or postcode).
+const UK_WIDE = /\b(united kingdom|uk|great britain|britain|gb)\b/i;
+const NATIONS = [[/\bscotland\b/i, ['SCT']], [/(?<!new south )\bwales\b/i, ['WLS']], [/\bnorthern ireland\b/i, ['NIR']],
+  [/(?<!new )\bengland\b/i, ['LDN', 'SE', 'SW', 'EE', 'EM', 'WM', 'NW', 'NE', 'YH']]];
+function nationOk(part, code) {
+  if (UK_WIDE.test(part)) return true;
+  const named = NATIONS.filter(([re]) => re.test(part));
+  return !named.length || named.some(([, codes]) => codes.includes(code));
+}
+
 // This lookup's own foreign-place skip: Canada and the US (not shared with the Canadian lookup's list, which names the UK).
 // A part naming either is about that place, whatever county or town name it carries.
-const FOREIGN_NAME = /\b(canada|canadian|united states|usa|u\.s\.a?|british columbia|alberta|saskatchewan|manitoba|ontario|quebec|new brunswick|nova scotia|prince edward island|newfoundland|yukon|nunavut|northwest territories)\b/i;
+const FOREIGN_NAME = /\b(canada|canadian|united states|usa|u\.s\.a?|british columbia|alberta|saskatchewan|manitoba|ontario|quebec|new brunswick|nova scotia|prince edward island|newfoundland|yukon|nunavut|northwest territories|alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|washington|west virginia|wisconsin|wyoming|district of columbia)\b/i;
 const FOREIGN_CODE = /,\s*(AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC|BC|AB|SK|MB|ON|QC|NB|NS|PE|NL|YT|NT|NU)\b(?!-)/;
 // "Berkshire County": a US way of writing a county. UK ones read "County Durham".
 const US_COUNTY = /\b(?!county\b)[a-z]+ county\b/i;
@@ -125,14 +145,16 @@ export function regionsOf(location) {
     const sure = new Set(), shared = new Set();
     for (const m of part.matchAll(POSTCODE)) for (const c of AREA_REGIONS[m[1]] || []) sure.add(c);
     let low = ` ${fold(part)} `;
-    for (const [re, code, isShared] of PLACES) {
+    for (const [re, codes, isShared] of ENTRIES) {
       re.lastIndex = 0;
       if (!re.test(low)) continue;
       re.lastIndex = 0;
       low = low.replace(re, '$1 '); // used up: "greater manchester" isn't also "manchester"
-      if (code) (isShared ? shared : sure).add(code);
+      for (const code of codes) if (code) (isShared ? shared : sure).add(code);
     }
-    if (explicit || sure.size) shared.forEach(c => sure.add(c));
+    // A shared name counts when the part is corroborated, and only in a nation the part names: "Bangor, Northern Ireland" is
+    // not also Welsh. "UK" and "Britain" name every nation.
+    if (explicit || sure.size) shared.forEach(c => { if (nationOk(part, c)) sure.add(c); });
     sure.forEach(c => out.add(c));
   }
   return out;

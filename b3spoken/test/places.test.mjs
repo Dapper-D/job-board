@@ -160,3 +160,31 @@ test('the bare-name list holds no name a Canadian or US place of size shares', (
     'southampton', 'coventry', 'swansea'])
     assert.ok(!CITIES_GB.includes(n), n);
 });
+
+// ---- Fix round 1: written-out US states, nation-specific corroboration, foreign "New ..." names ----
+test('a written-out US state vetoes a bare UK city name', () => {
+  for (const [l, was] of [['Leeds, Alabama', 'YH'], ['Glasgow, Kentucky', 'SCT'], ['Sheffield, Massachusetts', 'YH'],
+    ['Belfast, Maine', 'NIR'], ['Nottingham, Maryland', 'EM'], ['Cardiff, California', 'WLS']])
+    assert.equal(R(l), '', `${l} (was ${was})`);
+});
+test('a written-out state also vetoes a shared name that a county would corroborate', () => {
+  assert.equal(R('Reading, Berkshire, Massachusetts'), '');
+  assert.equal(R('Reading, Pennsylvania'), '');
+  assert.equal(R('Cambridge, Massachusetts'), '');
+});
+test('UK evidence beside no state name is unaffected by the state veto', () => {
+  assert.equal(R('Leeds, West Yorkshire'), 'YH');
+  assert.equal(R('Glasgow, Scotland'), 'SCT');
+});
+test('a shared name counts only in the nation the part names', () => {
+  assert.equal(R('Bangor, Northern Ireland'), 'NIR');
+  assert.equal(R('Bangor, Wales'), 'WLS');
+  assert.equal(R('Bangor, UK'), 'NIR,WLS');
+});
+test('foreign "New ..." names do not lend a UK region to a part with a UK word', () => {
+  assert.equal(R('Remote (UK or New York)'), '');
+  assert.equal(R('Remote (UK or New Hampshire)'), '');
+  assert.equal(R('UK / New London'), '');
+  assert.equal(R('Sydney, New South Wales, UK'), '');
+  assert.equal(R('Leeds, UK or New England'), 'YH');
+});
