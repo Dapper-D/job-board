@@ -395,7 +395,6 @@ $("resumeNext").addEventListener("click", () => show("questions"));
 // ---- 3. Questions ----
 const FIELDS = ["startDate", "missingSkills", "avoidIndustries"];
 const LISTS = ["missingSkills", "avoidIndustries"];
-const COUNTRY_NAME = { CA: "Canada", GB: "the United Kingdom" };
 const MODE_LABEL = {
   any: "Remote, hybrid or on-site are all fine",
   remote: "Remote only",
@@ -439,7 +438,7 @@ const amount = (id, unitId, placeholder, units, label) => {
 };
 // One country's own answers: the same group the page always had (where, remote, pay, work authorization), once per country.
 function countryBlock(m) {
-  const code = m.code, name = COUNTRY_NAME[code] || code;
+  const code = m.code, name = m.name;
   const box = el("section", "kit");
   box.id = `c-${code}`;
   box.append(el("h2", null, `Working in ${name}`));

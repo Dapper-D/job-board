@@ -39,7 +39,8 @@ export const PROVINCES = Object.keys(PROVINCE_NAMES);
 // names no region ("Canada Off-Site", "2 Locations", or nothing at all) stay: it might well be in this one, and hiding
 // it loses real jobs, so the person decides. That generosity must not cross countries, or UK jobs would pass an
 // Ontario filter.
-export const jobCountries = job => (Array.isArray(job.countries) ? job.countries : job.canada ? ['CA'] : []);
+// A job with an empty list (a Job Bank posting located "Remote" or "Various locations") is still Canadian when its source says so.
+export const jobCountries = job => (job.countries?.length ? job.countries : job.canada ? ['CA'] : []);
 export function inRegion(job, country, code) {
   if (!jobCountries(job).includes(country)) return false;
   if (country === 'CA' && !PROVINCE_NAMES[code]) return true;
@@ -85,7 +86,7 @@ export function homeFirst(places, countries = ['CA'], remote = false) {
 }
 
 // The board's filter for what the person will work on, from their profile alone: each picked country's own regions
-// and its own remote mode, in the order they picked them. The board's saved view filter (settings.province) is only
+// and its own remote mode, in the order they picked them. The board's saved view filter (settings.country and settings.region) is only
 // a narrowing of what they look at, so it never decides which jobs get documents prepared.
 const MODE_TO_REMOTE = { any: 'yes', remote: 'only', onsite: 'no' };
 export function boardFilterOf(profile) {

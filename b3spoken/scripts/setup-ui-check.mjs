@@ -129,6 +129,23 @@ try {
   ok(app.profile().countries[0].mode === 'remote' && app.settings().viewSaved === false, 'the view default was not written anywhere');
   app.saveProfile({ ...app.profile(), countries: [{ code: 'CA', mode: 'any' }, { code: 'GB', mode: 'any' }] });
 
+  // Save on the board stores only what was chosen: a one-country user's fallback country is not a choice
+  app.saveProfile({ ...app.profile(), countries: [{ code: 'CA', mode: 'any' }] });
+  await page.goto(`${base}/`);
+  await page.waitForFunction(() => document.getElementById('region').options.length > 1);
+  ok(await page.locator('#country').isHidden() && await page.locator('#region').isVisible(), 'one country: no country filter, regions shown');
+  await page.fill('#kw', 'developer'); await page.click('#saveKw');
+  await page.waitForFunction(() => document.getElementById('saveKw'));
+  for (let i = 0; i < 50 && app.settings().keywords.join() !== 'developer'; i++) await new Promise(r => setTimeout(r, 100));
+  ok(app.settings().country === '' && app.settings().viewSaved === false, 'saving without choosing a country or remote writes neither');
+  app.saveProfile({ ...app.profile(), countries: [{ code: 'CA', mode: 'any' }, { code: 'GB', mode: 'any' }] });
+  await page.goto(`${base}/`);
+  await page.waitForFunction(() => document.getElementById('country').options.length === 3);
+  ok(await page.locator('#country').inputValue() === '' && await page.locator('#region').isHidden(), 'adding the United Kingdom later: the board opens on All, not Canada');
+  await page.selectOption('#remote', 'only'); await page.click('#saveKw');
+  for (let i = 0; i < 50 && !app.settings().viewSaved; i++) await new Promise(r => setTimeout(r, 100));
+  ok(app.settings().remote === 'only' && app.settings().country === '', 'a remote choice the person made is saved as their view');
+
   // a failed load leaves Save off and sends nothing
   await page.route('**/api/shared', r => r.abort());
   await page.goto(`${base}/setup`);

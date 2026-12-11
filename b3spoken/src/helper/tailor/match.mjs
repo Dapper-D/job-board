@@ -279,7 +279,9 @@ export const SYMBOL = { CAD: "$", GBP: "£" };
 // picked countries has no single country of record (job.countries is sorted, so "the first" would only mean
 // alphabetical), and nothing is printed rather than a guess; so is a job in no picked country or in none at all.
 export const rulesFor = (profile, job) => {
-  const codes = job?.countries?.length ? job.countries : job?.country ? [job.country] : [];
+  // Same reading as the board's jobCountries (jobs.mjs, not imported here), plus a single `country`: an empty list
+  // with `canada: true` (Job Bank's "Remote" postings) is Canada.
+  const codes = job?.countries?.length ? job.countries : job?.country ? [job.country] : job?.canada ? ["CA"] : [];
   const mine = codes.map((c) => countryIn(profile, c)).filter(Boolean);
   return mine.length === 1 ? mine[0] : undefined;
 };

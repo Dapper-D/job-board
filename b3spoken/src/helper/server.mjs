@@ -11,6 +11,7 @@ import { queryJobs, PROVINCES, VIEWS, viewCounts, DEFAULT_AGE_DAYS } from './job
 import { readAsset } from './assets.mjs';
 import { regionsFor, regionName } from './places.mjs';
 import { AUTH_BY_COUNTRY, CURRENCY } from './profile.mjs';
+const COUNTRY_NAMES = { CA: 'Canada', GB: 'the United Kingdom' };
 import { COUNTRIES } from '../scan/country.mjs';
 
 const page = f => readAsset(`src/helper/public/${f}`);
@@ -149,7 +150,7 @@ export function createServer(app, { token = randomBytes(24).toString('base64url'
       if (route === 'POST /api/career') return send(res, 200, await app.career({ again: (await readBody(req)).again === true }));
       if (route === 'PUT /api/roles') return send(res, 200, app.saveRoles(await readBody(req)));
       // What the setup page and the board's filters need to know about each country this build can search.
-      if (route === 'GET /api/countries') return send(res, 200, COUNTRIES.map(code => ({ code, currency: CURRENCY[code], auth: AUTH_BY_COUNTRY[code], regions: regionsFor(code).map(r => ({ code: r, name: regionName(code, r) })) })));
+      if (route === 'GET /api/countries') return send(res, 200, COUNTRIES.map(code => ({ code, name: COUNTRY_NAMES[code] || code, currency: CURRENCY[code] || '', auth: AUTH_BY_COUNTRY[code] ?? [], regions: regionsFor(code).map(r => ({ code: r, name: regionName(code, r) })) })));
       if (route === 'GET /api/profile') return send(res, 200, app.profile());
       if (route === 'PUT /api/profile') return send(res, 200, app.saveProfile(await readBody(req)));
       return send(res, 404, { error: 'not found' });

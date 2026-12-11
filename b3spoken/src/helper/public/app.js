@@ -1427,7 +1427,8 @@ async function poll() {
 // The countries the person picked in setup, and what the board knows about each (its regions, with names).
 let boardCountries = [],
   countryMeta = [];
-const COUNTRY_NAME = { CA: "Canada", GB: "United Kingdom" };
+let remoteTouched = false;
+const nameOf = (code) => countryMeta.find((c) => c.code === code)?.name || code;
 const MODE_TO_REMOTE = { any: "yes", remote: "only", onsite: "no" };
 // The country the board is looking at: the one chosen in the filter, or the only one picked.
 const boardCountry = () => $("country").value || (boardCountries.length === 1 ? boardCountries[0] : "");
@@ -1436,7 +1437,7 @@ function drawRegions() {
   const sel = $("region"),
     keep = sel.value,
     m = countryMeta.find((c) => c.code === boardCountry());
-  sel.replaceChildren(new Option(m ? `Anywhere in ${COUNTRY_NAME[m.code] || m.code}` : "Any region", ""));
+  sel.replaceChildren(new Option(m ? `Anywhere in ${m.name}` : "Any region", ""));
   for (const r of m?.regions || []) sel.append(new Option(r.name, r.code));
   sel.value = [...sel.options].some((o) => o.value === keep) ? keep : "";
   sel.hidden = !m; // with several countries and none chosen there is no one list of regions
@@ -1445,7 +1446,7 @@ function drawCountries(prof) {
   boardCountries = (prof.countries || []).map((c) => c.code);
   const sel = $("country");
   sel.replaceChildren(new Option("All my countries", ""));
-  for (const c of boardCountries) sel.append(new Option(COUNTRY_NAME[c] || c, c));
+  for (const c of boardCountries) sel.append(new Option(nameOf(c).replace(/^the /, ""), c));
   sel.hidden = boardCountries.length < 2;
 }
 // What "remote" starts as before the person has saved a view of their own. It is only the board's view of the
@@ -1475,6 +1476,7 @@ async function init() {
       clearTimeout(timer);
       timer = setTimeout(() => load(), 250);
     });
+  $("remote").addEventListener("change", () => (remoteTouched = true));
   for (const id of ["country", "region", "remote", "age", "minLabel", "sort"])
     $(id).addEventListener("change", () => {
       if (id === "country") drawRegions(); // a different country has different regions
@@ -1554,10 +1556,14 @@ async function init() {
       body: JSON.stringify({
         ...cur,
         keywords: $("kw").value.split(","),
-        country: boardCountry(),
+        // Only what the person chose is saved. The country is the filter's own value, never the one the board
+        // falls back to for a single-country user; a chosen region is the exception, since it only means
+        // something inside its country. The remote default taken from the profile is saved as a view only
+        // once they have changed that select themselves.
+        country: $("region").value ? boardCountry() : $("country").value,
         region: $("region").value,
-        remote: $("remote").value,
-        viewSaved: true,
+        remote: remoteTouched ? $("remote").value : cur.remote,
+        viewSaved: cur.viewSaved === true || remoteTouched,
       }),
     });
     await api("/api/refresh", { method: "POST" });

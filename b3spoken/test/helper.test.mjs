@@ -65,7 +65,7 @@ test('pool and Job Bank are merged without duplicates; filters', async () => {
 });
 
 test('settings are cleaned', () => {
-  assert.deepEqual(cleanSettings({ country: 'GB', region: 'LDN' }).region, 'LDN');
+  assert.equal(cleanSettings({ country: 'GB', region: 'LDN' }).region, 'LDN');
   assert.equal(cleanSettings({ country: 'GB', region: 'BC' }).region, '', 'a region belongs to its own country');
   assert.equal(cleanSettings({ region: 'BC' }).region, '', 'a region with no country is dropped');
   assert.deepEqual(cleanSettings({ keywords: [' dev ', 'dev', '', 'x'.repeat(99)], country: 'XX', region: 'BC', remote: 'maybe', ai: 'rm -rf' }), { keywords: ['dev', 'x'.repeat(60)], country: '', region: '', viewSaved: false, remote: 'yes', ai: 'auto', autostart: true, notifyNew: true, reviewsPerDay: 30 });
@@ -434,4 +434,27 @@ test('the board\u2019s saved region does not narrow which jobs get documents', a
   for (let i = 0; i < 50 && !(await app.status()).preparing?.total; i++) await new Promise(r => setTimeout(r, 20));
   for (let i = 0; i < 200 && (await app.status()).preparing?.running; i++) await new Promise(r => setTimeout(r, 20));
   assert.equal(Object.keys(app.documentIndex()).length, 2); // both provinces, not Ontario alone
+});
+
+test('a job\'s country is read the way the board reads it, so Job Bank "Remote" postings get their own country\'s figures', async () => {
+  const { rulesFor } = await import('../src/helper/tailor/match.mjs');
+  const { jobCountries } = await import('../src/helper/jobs.mjs');
+  const profile = { countries: [{ code: 'CA', payFloor: 1 }, { code: 'GB', payFloor: 2 }] };
+  for (const job of [{ countries: [], canada: true }, { canada: true }, { countries: ['CA'] }, { country: 'CA' }])
+    assert.equal(rulesFor(profile, job)?.code, 'CA', JSON.stringify(job));
+  assert.deepEqual(jobCountries({ countries: [], canada: true }), ['CA']);
+  assert.equal(rulesFor(profile, { countries: [] }), undefined, 'no evidence, no country');
+  assert.equal(rulesFor(profile, { countries: ['CA', 'GB'] }), undefined);
+});
+
+test('/api/countries names each country and survives one with no auth list or currency', async () => {
+  const { createServer } = await import('../src/helper/server.mjs');
+  const app = createApp(tmp(), { offline: true, log: () => {}, deps: { detect: async () => ({}) } });
+  const srv = createServer(app, { token: 'tok' });
+  const port = await srv.listen(0);
+  try {
+    const list = await (await fetch(`http://127.0.0.1:${port}/api/countries`, { headers: { 'x-b3spoken-token': 'tok' } })).json();
+    assert.deepEqual(list.map(c => [c.code, c.name]), [['CA', 'Canada'], ['GB', 'the United Kingdom']]);
+    assert.ok(list.every(c => Array.isArray(c.auth) && c.currency && c.regions.length));
+  } finally { await srv.close(); }
 });
