@@ -13,7 +13,7 @@ const text = extractText(readFileSync(new URL('./fixtures/resume/sample-resume.d
 const lib = buildLibrary(text);
 const profile = cleanProfile({ targetRoles: ['Software Developer'], payFloor: 35, payFloorUnit: 'hour', payGoal: 100000, payGoalUnit: 'year', workAuth: 'needs-sponsorship', avoidIndustries: ['gambling'], done: true });
 const ctx = makeContext(lib, text, profile, ['Software Developer', 'Python Developer']);
-const job = (title, description, extra = {}) => ({ id: title, title, company: 'Acme', description, location: 'Vancouver, BC', ...extra });
+const job = (title, description, extra = {}) => ({ id: title, title, company: 'Acme', description, location: 'Vancouver, BC', countries: ['CA'], ...extra });
 
 test('pay is read from common formats and turned into yearly amounts', () => {
   assert.deepEqual(parsePay('$90,000 - $110,000 per year'), { min: 90000, max: 110000, unit: 'year', currency: 'CAD' });
@@ -253,7 +253,7 @@ test('resume: one long work entry no longer costs every other entry its second b
 test('the pay floor applies to "CA$…K" ranges', () => {
   const p = cleanProfile({ targetRoles: ['Software Developer'], payFloor: 35, payFloorUnit: 'hour', workAuth: 'citizen', done: true });
   const ctx = makeContext(lib, text, p, ['Software Developer']);
-  const m = scoreJob({ title: 'Software Developer', company: 'Docebo', salary: 'CA$40.9K – CA$54.5K', description: 'Python and SQL.' }, ctx);
+  const m = scoreJob({ title: 'Software Developer', company: 'Docebo', salary: 'CA$40.9K – CA$54.5K', description: 'Python and SQL.', countries: ['CA'] }, ctx);
   assert.equal(m.label, 'Skip');
   assert.match(m.stops.join(' '), /below your lowest/);
 });
@@ -362,10 +362,10 @@ test('the letter answers a gap with what the person has used, and never repeats 
 });
 
 test("the work-authorization line is the person's own words, and absent unless they wrote one", () => {
-  const job = { title: 'Developer', company: 'Beta', description: 'Python.' };
-  const bare = planResume(lib, job, { profile: { workAuth: 'study-permit' } }); // a dropdown answer alone says nothing
+  const job = { title: 'Developer', company: 'Beta', description: 'Python.', countries: ['CA'] };
+  const bare = planResume(lib, job, { profile: { countries: [{ code: 'CA', workAuth: 'study-permit' }] } }); // a dropdown answer alone says nothing
   assert.doesNotMatch(bare.summary, /permit|eligible/i);
-  const said = planResume(lib, job, { profile: { workAuthLine: 'Eligible to work in Canada' } });
+  const said = planResume(lib, job, { profile: { countries: [{ code: 'CA', workAuthLine: 'Eligible to work in Canada' }] } });
   assert.match(said.summary, /Eligible to work in Canada\.$/); // punctuated, at the end of the summary
 });
 

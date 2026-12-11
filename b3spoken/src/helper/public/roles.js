@@ -3,8 +3,8 @@
 // counts and pay, or the quick rule-based roles when no AI is connected.
 (() => {
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const money = n => (n == null ? '' : `$${Math.round(n / 1000)}k`);
-  const market = m => (!m ? '' : m.count ? `${m.count} posting${m.count === 1 ? '' : 's'} on the board now${m.median ? `, typical pay ${money(m.median)}${m.top && m.top > m.median ? ` (up to ${money(m.top)})` : ''}` : ''}` : 'none on the board right now');
+  const money = (n, cur) => (n == null ? '' : `${cur === 'GBP' ? '£' : '$'}${Math.round(n / 1000)}k`);
+  const market = m => (!m ? '' : m.count ? `${m.count} posting${m.count === 1 ? '' : 's'} on the board now${m.median ? `, typical pay ${money(m.median, m.currency)}${m.top && m.top > m.median ? ` (up to ${money(m.top, m.currency)})` : ''}` : ''}` : 'none on the board right now');
 
   // career: GET /api/career (or null). ruleRoles: [{title, reason}]. on: titles already searched (extra roles).
   // only: titles to offer (the pop-up's new ideas); without it, every idea is offered.

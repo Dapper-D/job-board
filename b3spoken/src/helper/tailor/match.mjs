@@ -3,7 +3,7 @@
 // citizenship or clearance they don't have, an industry they want to avoid) make a job "Skip", and Skip jobs
 // are never shown.
 import { norm } from "../resume/library.mjs";
-import { yearly } from "../profile.mjs";
+import { yearly, countryIn } from "../profile.mjs";
 import { scamSigns } from "./scam.mjs";
 
 // Skills and tools we look for in postings (plus everything in the person's own skills list).
@@ -248,15 +248,40 @@ const LEVEL_ROMAN = /[A-Za-z)]\s+(III|IV|V|VI)(?=\s*(?:$|[,\-–—(/:|[]))/;
 const LEVEL_NUMBER = /\b(?:tier|level|lvl)[ -]?(?:[3-6]|iii|iv|v)\b|\b(?:analyst|engineer|developer|specialist|administrator|programmer|technician|consultant|scientist|designer)\s+[3-6]\b(?!\s*(?:positions?|months?|years?|days?|weeks?))/i;
 export const seniorTitle = (title) => { const t = String(title || ""); return SENIOR.test(t) || LEVEL_ROMAN.test(t) || LEVEL_NUMBER.test(t); };
 // A remote job whose title names another part of the world ("(LatAm, Remote)", "- EMEA") isn't open to people in
-// Canada, even when its long country list happens to include Canada.
-const OTHER_REGION = /\b(latam|latin america|emea|apac|mena|anz|europe|european|eu|uk|united kingdom|us only|us[- ]based|usa|united states|india|philippines|brazil|mexico|africa|asia|australia)\b/i;
-const THIS_REGION = /\b(canada|canadian|north america|namer|americas|global|worldwide|anywhere)\b/i;
+// the person's country, even when its long country list happens to include it. Each country has its own words for
+// "here" and "elsewhere". A word that might include this country (EMEA and Europe for the UK) is not "elsewhere":
+// a missing stop is acceptable, a wrong hide is not.
+export const REGION_WORDS = {
+  CA: {
+    here: /\b(canada|canadian|north america|namer|americas|global|worldwide|anywhere)\b/i,
+    other: /\b(latam|latin america|emea|apac|mena|anz|europe|european|eu|uk|united kingdom|us only|us[- ]based|usa|united states|india|philippines|brazil|mexico|africa|asia|australia)\b/i,
+  },
+  GB: {
+    here: /\b(uk|united kingdom|great britain|britain|british|england|scotland|wales|northern ireland|gb|emea|europe|european|global|worldwide|anywhere)\b/i,
+    other: /\b(latam|latin america|apac|mena|anz|us only|us[- ]based|usa|united states|canada|canadian|north america|namer|americas|india|philippines|brazil|mexico|africa|asia|australia)\b/i,
+  },
+};
 const NO_SPONSOR =
   /\b(no|not|unable to|cannot|can't|will not|won't)\s+(provide\s+|offer\s+)?(visa\s+)?sponsor|without (the need for )?(visa )?sponsorship|sponsorship is not (available|provided)/i;
-const CITIZEN_ONLY =
-  /\b(canadian citizenship (is )?required|must be a canadian citizen|citizens only)\b/i;
-const CLEARANCE =
-  /\b(secret|top secret|enhanced reliability)\s+(security\s+)?clearance\b|\bclearance (is )?required\b/i;
+// Wording that asks for citizenship of one country. Another country's wording never stops a person judged under this
+// one's rules. "Citizens only" with no country is left to each country's list to include or not.
+export const CITIZEN_ONLY_BY_COUNTRY = {
+  CA: /\b(canadian citizenship (is )?required|must be a canadian citizen|citizens only)\b/i,
+  GB: /\b(british citizenship (is )?required|must be a (british|uk) citizen|(british|uk) citizens only|citizens only)\b/i,
+};
+const CITIZEN_WORDS = { CA: "Canadian", GB: "British" };
+// A security clearance is not about citizenship and applies the same way in every country.
+const CLEARANCE = /\bsecret\b.*clearance|clearance.*\bsecret\b/i;
+export const SYMBOL = { CAD: "$", GBP: "£" };
+// The person's answers for the country a job is in: the first of the job's countries they picked, in the job's order.
+// undefined when the job has no country, or none the person picked.
+export const rulesFor = (profile, job) => {
+  const codes = job?.countries?.length ? job.countries : job?.country ? [job.country] : [];
+  return codes.map((c) => countryIn(profile, c)).find(Boolean);
+};
+// parsePay turns US dollars into Canadian ones before it returns them, so a USD figure is a CAD amount.
+export const payCurrency = (pay) => (pay?.currency === "USD" ? "CAD" : pay?.currency);
+export const money = (n, cur) => `${SYMBOL[cur] ?? ""}${n.toLocaleString()}`;
 const YEARS_REQ =
   /(\d{1,2})\s*\+?\s*(?:-\s*\d+\s*)?years?(?:\s+of)?(?:\s+\w+){0,4}\s+experience/i;
 
@@ -307,34 +332,48 @@ function featuresOf(job) {
   return f;
 }
 
+// One country's reading of a job's hard stops. `owned` is false when the job is not in this country at all, which
+// leaves only the region stop.
+function judgeIn(rules, job, feat, owned) {
+  const out = { stops: [], region: [], pay: feat.pay, floor: null, goal: null, cur: rules.currency };
+  const words = REGION_WORDS[rules.code];
+  const title = job.title || "";
+  const region = words && job.remote && !words.here.test(title) && words.other.exec(title);
+  if (region) out.region.push(`Remote, but for another region only (${region[0]})`);
+  if (!owned) return out;
+  const pay = feat.pay;
+  out.floor = yearly(rules.payFloor, rules.payFloorUnit);
+  out.goal = yearly(rules.payGoal, rules.payGoalUnit);
+  // A pound figure is never held against a Canadian-dollar floor, nor the reverse: no stop and no score either way.
+  if (pay && out.floor && rules.currency && payCurrency(pay) === rules.currency && pay.max < out.floor)
+    out.stops.push(`Pay tops out at ${money(pay.max, rules.currency)} a year, below your lowest (${money(out.floor, rules.currency)})`);
+  const desc = job.description || "";
+  if (rules.workAuth === "needs-sponsorship" && NO_SPONSOR.test(desc)) out.stops.push("Says it won’t sponsor a work permit");
+  const citizenOnly = CITIZEN_ONLY_BY_COUNTRY[rules.code];
+  if (rules.workAuth && rules.workAuth !== "citizen") {
+    if (citizenOnly?.test(desc)) out.stops.push(`Needs ${CITIZEN_WORDS[rules.code]} citizenship`);
+    if (CLEARANCE.test(desc)) out.stops.push("Needs a security clearance");
+  }
+  return out;
+}
+
 export function scoreJob(job, ctx) {
-  const p = ctx.profile;
+  const p = ctx.profile || {};
   const feat = featuresOf(job);
   const text = feat.text;
   const reasons = [],
     stops = [];
-  // Hard stops
-  const pay = feat.pay;
-  const floor = yearly(p.payFloor, p.payFloorUnit),
-    goal = yearly(p.payGoal, p.payGoalUnit);
-  if (pay && floor && pay.max < floor)
-    stops.push(
-      `Pay tops out at $${pay.max.toLocaleString()} a year, below your lowest ($${floor.toLocaleString()})`,
-    );
-  if (
-    p.workAuth === "needs-sponsorship" &&
-    NO_SPONSOR.test(job.description || "")
-  )
-    stops.push("Says it won’t sponsor a work permit");
-  if (
-    p.workAuth &&
-    p.workAuth !== "citizen" &&
-    (CITIZEN_ONLY.test(job.description || "") ||
-      /\bsecret\b.*clearance|clearance.*\bsecret\b/i.test(
-        job.description || "",
-      ))
-  )
-    stops.push("Needs Canadian citizenship or a security clearance");
+  // Hard stops. The country-specific ones (pay, work authorisation, remote region) read the rules of the country the
+  // job is in. A job in two countries the person picked is judged under each and keeps the reading with fewer stops,
+  // because they can take it in either one. A job in no picked country has no rules to judge it by: only the region
+  // stop still applies, judged under every country the person did pick (a UK-only title is another region to a Canadian
+  // person), and the job is dropped from the board upstream anyway.
+  const jobCountries = job.countries?.length ? job.countries : job.country ? [job.country] : [];
+  const own = jobCountries.map((c) => countryIn(p, c)).filter(Boolean);
+  const judges = (own.length ? own : p.countries || []).map((rules) => judgeIn(rules, job, feat, own.length > 0));
+  const chosen = judges.reduce((best, j) => (!best || j.stops.length + j.region.length < best.stops.length + best.region.length ? j : best), null);
+  const { pay, floor, goal, cur } = chosen || {};
+  stops.push(...(chosen?.stops || []));
   for (const ind of p.avoidIndustries || [])
     if (
       ind &&
@@ -345,8 +384,7 @@ export function scoreJob(job, ctx) {
       stops.push(`Industry you want to avoid: ${ind}`);
   if (!KNOWS_FRENCH.test(ctx.resumeNorm) && feat.french)
     stops.push("Asks for French; your resume doesn’t mention it");
-  const region = job.remote && !THIS_REGION.test(job.title) && OTHER_REGION.exec(job.title || "");
-  if (region) stops.push(`Remote, but for another region only (${region[0]})`);
+  stops.push(...(chosen?.region || []));
   // Skills
   const wanted = termsIn(text, ctx.skills);
   // "API" and "APIs" are the same skill.
@@ -431,19 +469,15 @@ export function scoreJob(job, ctx) {
     seniority = Math.min(1, seniority + 0.1);
     reasons.push("Entry-level or junior");
   }
-  // Pay
+  // Pay: only a figure in the currency of the job's country says anything about the floor or goal.
   let payFit = 0.5;
-  if (pay) {
+  if (pay && cur && payCurrency(pay) === cur) {
     if (goal && pay.max >= goal) {
       payFit = 1;
-      reasons.push(
-        `Pay reaches your goal (up to $${pay.max.toLocaleString()} a year)`,
-      );
+      reasons.push(`Pay reaches your goal (up to ${money(pay.max, cur)} a year)`);
     } else if (floor && pay.max >= floor) {
       payFit = 0.7;
-      reasons.push(
-        `Pay meets your floor (up to $${pay.max.toLocaleString()} a year)`,
-      );
+      reasons.push(`Pay meets your floor (up to ${money(pay.max, cur)} a year)`);
     }
   }
   const score = Math.round(

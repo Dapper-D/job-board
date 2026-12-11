@@ -3,21 +3,35 @@
 // background is valued, and better-paid paths with what's missing to reach them.
 // Every title is then checked against the real job pool: how many current postings match it and what they pay,
 // so suggestions come with real numbers rather than guesses.
-import { parsePay, SENIOR } from './match.mjs';
+import { parsePay, payCurrency, SENIOR } from './match.mjs';
 
 const str = (v, n) => String(v ?? '').replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+const COUNTRY_NAME = { CA: 'Canada', GB: 'the United Kingdom' };
+const SYMBOL = { CAD: '$', GBP: '£' };
+// "Canada", "the United Kingdom" or "Canada and the United Kingdom", with "or remotely" when any of them allows remote.
+const whereOf = profile => {
+  const list = (profile.countries || []).filter(c => COUNTRY_NAME[c.code]);
+  if (!list.length) return 'where they live';
+  const names = list.map(c => COUNTRY_NAME[c.code]).join(' and ');
+  return list.some(c => c.mode === 'remote' || c.mode === 'any') ? `${names} or remotely` : names;
+};
+// Each country's pay goal, in that country's own currency: "$100,000 a year (Canada); £60,000 a year (the United Kingdom)".
+const goalOf = profile => {
+  const goals = (profile.countries || []).filter(c => c.payGoal && COUNTRY_NAME[c.code]).map(c => `${SYMBOL[c.currency] ?? ''}${c.payGoal.toLocaleString()} per ${c.payGoalUnit}${(profile.countries || []).length > 1 ? ` (${COUNTRY_NAME[c.code]})` : ''}`);
+  return goals.length ? goals.join('; ') : 'not given';
+};
 const LEVELS = ['Entry', 'Junior', 'Intermediate', 'Senior', 'Lead'];
 // Work years from the resume's dates decide which levels make sense (anyone can use this, from new grads to managers).
 export const levelsFor = years => (years >= 8 ? LEVELS.slice(2) : years >= 5 ? LEVELS.slice(1, 4) : years >= 2 ? LEVELS.slice(0, 3) : LEVELS.slice(0, 2));
 
 export const CAREER_PROMPT = (resume, profile = {}, years = 0) => `You are a careful career adviser. Reply with only JSON.
-Read the RESUME and suggest where this person can realistically get hired in Canada${profile.remote ? ' or remotely' : ''}.
+Read the RESUME and suggest where this person can realistically get hired in ${whereOf(profile)}.
 
 RULES
 - Use only what the RESUME shows. Never assume skills, years or credentials it doesn't show.
 - Skills the person says they don't have: ${(profile.missingSkills || []).join(', ') || '(none listed)'}.
 - Roles they already picked: ${[...(profile.targetRoles || []), ...(profile.extraRoles || [])].join(', ') || '(none)'}.
-- Pay goal: ${profile.payGoal ? `${profile.payGoal} per ${profile.payGoalUnit}` : 'not given'}.
+- Pay goal: ${goalOf(profile)}.
 - Projects and internships are not years of professional employment. The resume's dates show about ${years} years of work, so suggest ${levelsFor(years).join(', ').toLowerCase()} level roles.
 - Any field: suggest titles from whatever field the resume shows (healthcare, trades, finance, tech and so on), plus nearby fields where the same skills transfer.
 - Titles must be real, common job titles that employers post (searchable words, no slashes or "or").
@@ -60,10 +74,21 @@ export function marketFor(title, jobs, years = 0) {
   const want = words(title).map(w => w.replace(/s$/, ''));
   if (!want.length) return { count: 0 };
   const hits = jobs.filter(j => { if (years < 5 && SENIOR.test(j.title || '') && !SENIOR.test(title)) return false; const have = new Set(words(j.title).map(w => w.replace(/s$/, ''))); return want.every(w => have.has(w)); });
-  const pays = hits.map(j => parsePay(j.salary || '', { salaryField: true }) || parsePay(String(j.description || '').slice(0, 4000))).filter(Boolean).map(p => Math.round((p.min + p.max) / 2)).sort((a, b) => a - b);
-  const mid = pays.length ? pays[Math.floor(pays.length / 2)] : null;
-  return { count: hits.length, paid: pays.length, median: mid, top: pays.length ? pays[pays.length - 1] : null, ids: hits.slice(0, 50).map(j => j.id) };
+  // Pay is a median of figures in one currency. Pounds and dollars are never pooled, and a currency with fewer than
+  // MIN_OTHER figures reports nothing unless it is the main one (most figures), which reports from a single posting
+  // as it always has. `byCurrency` lists every currency that reports; the top-level numbers are the main one's.
+  const pools = {};
+  for (const j of hits) {
+    const p = parsePay(j.salary || '', { salaryField: true }) || parsePay(String(j.description || '').slice(0, 4000));
+    if (p) (pools[payCurrency(p)] ||= []).push(Math.round((p.min + p.max) / 2));
+  }
+  const stat = (currency, list) => { list.sort((a, b) => a - b); return { currency, paid: list.length, median: list[Math.floor(list.length / 2)], top: list[list.length - 1] }; };
+  const ranked = Object.entries(pools).sort((a, b) => b[1].length - a[1].length);
+  const byCurrency = ranked.filter(([, l], i) => i === 0 || l.length >= MIN_OTHER).map(([c, l]) => stat(c, l));
+  const main = byCurrency[0];
+  return { count: hits.length, paid: main ? main.paid : 0, median: main ? main.median : null, top: main ? main.top : null, currency: main ? main.currency : null, byCurrency, ids: hits.slice(0, 50).map(j => j.id) };
 }
+const MIN_OTHER = 3;
 
 // Adds real job counts and pay to every suggested title.
 export function withMarket(ideas, jobs, years = 0) {

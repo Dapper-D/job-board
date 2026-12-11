@@ -1,3 +1,5 @@
+import { REGIONS as GB_REGIONS, CITIES_GB, regionsOf as regionsOfGb } from "../places-gb.mjs";
+
 // How each resume line reads, measured against widely published resume guidance:
 // lead with the result, use a strong verb, keep it to a line or two, and stay out of the first person.
 // These are notes for the person, never rewrites. B3spoken does not touch the words on their resume.
@@ -45,12 +47,23 @@ export function entriesMissingEmployer(lib) {
     .filter((e) => {
       const after = String(e.heading).split(/\s*,\s*/).slice(1);
       // Everything after the comma looks like a place, so no employer was named.
-      return !after.length || after.every((part) => /^[A-Z][a-z]+(?:[ -][A-Z][a-z]+)*$/.test(part.trim()) && PLACEY.test(part.trim()));
+      return !after.length || after.every((part) => /^[A-Z][a-z]+(?:[ -][A-Z][a-z]+)*$/.test(part.trim()) && isPlacey(part.trim()));
     })
     .map((e) => e.heading);
 }
 // Words that read as somewhere rather than someone. Deliberately short: a wrong guess here is only a note.
-const PLACEY = /^(?:remote|hybrid|canada|usa|united states|nigeria|india|ontario|quebec|alberta|manitoba|saskatchewan|toronto|vancouver|montreal|calgary|ottawa|lagos|abuja|london|dubai|[A-Z]{2})$/i;
+const PLACEY_WORDS = [
+  "remote", "hybrid", "canada", "usa", "united states", "nigeria", "india", "ontario", "quebec", "alberta", "manitoba", "saskatchewan", "toronto", "vancouver", "montreal", "calgary", "ottawa", "lagos", "abuja", "london", "dubai",
+  // The UK: its nations, the twelve regions, the counties people put in an address, and the towns places-gb.mjs knows.
+  "uk", "united kingdom", "great britain", "britain", "england", "scotland", "wales", "northern ireland",
+  "greater london", "greater manchester", "yorkshire", "lancashire", "merseyside",
+  ...Object.values(GB_REGIONS), ...CITIES_GB,
+];
+const PLACEY = new RegExp(`^(?:${PLACEY_WORDS.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")}|[A-Z]{2})$`, "i");
+
+// A bare "Manchester" or "Bristol" is not in CITIES_GB on purpose (Canada and the US have their own), but in a resume
+// heading that is only a note, so a name counts as a place when the UK lookup would place it once "UK" is added.
+const isPlacey = (part) => PLACEY.test(part) || regionsOfGb(`${part}, UK`).size > 0;
 
 // A short count for the health check: how many lines each note applies to.
 export function noteCounts(lib) {
