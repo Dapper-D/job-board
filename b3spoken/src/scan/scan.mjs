@@ -5,10 +5,8 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { SOURCES } from './sources/index.mjs';
-import { COUNTRIES } from './country.mjs';
-import { companyKey, titleKey, urlKey, NOT_CANADA } from './job.mjs';
-
-const namesOtherCountry = (location, home) => (home === 'CA' ? NOT_CANADA : /\b(canada|united states|usa|u\.s\.)\b/i).test(location || '');
+import { COUNTRIES, namesOtherCountry } from './country.mjs';
+import { companyKey, titleKey, urlKey } from './job.mjs';
 
 function countByCountry(jobs, want) {
   const by = {};

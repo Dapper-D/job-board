@@ -133,7 +133,7 @@ const FOREIGN_NAME = /\b(canada|canadian|united states|usa|u\.s\.a?|british colu
 const FOREIGN_CODE = /,\s*(AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC|BC|AB|SK|MB|ON|QC|NB|NS|PE|NL|YT|NT|NU)\b(?!-)/;
 // "Berkshire County": a US way of writing a county. UK ones read "County Durham".
 const US_COUNTY = /\b(?!county\b)[a-z]+ county\b/i;
-const foreign = part => FOREIGN_NAME.test(part) || FOREIGN_CODE.test(part) || US_COUNTY.test(part);
+export const foreign = part => FOREIGN_NAME.test(part) || FOREIGN_CODE.test(part) || US_COUNTY.test(part);
 
 /** regionsOf("Reading, Berkshire / Edinburgh") -> Set {'SE', 'SCT'} */
 export function regionsOf(location) {

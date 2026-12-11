@@ -87,6 +87,27 @@ function placesIn(location) {
   return String(location || '').split(/\s+\/\s+|\s*;\s*/).map(p => p.trim()).filter(Boolean);
 }
 
+// Evidence a place is somewhere else that this module cannot hold itself (it imports nothing): the helper's list of
+// written-out US states, Canadian provinces and foreign country names. Registered by job.mjs, like the UK cities.
+let FOREIGN_TEST = () => false;
+export function registerForeign(test) { FOREIGN_TEST = test; }
+
+const NOT_HOME = { CA: NOT_CANADA, GB: NOT_BRITAIN };
+const NOWHERE = /^(remote|work from home|wfh|anywhere|worldwide|home[- ]based|[\s()\-,/:])*$/i;
+
+/**
+ * Does this location name a place outside `home`? Used before an employer's own country is given to a job that came back
+ * with no country: a US state (code or written out), any foreign country name, or a region of another country vetoes it.
+ * A bare "Remote" (no place at all) is not a place: it reads as home only for CA (a Canadian employer's remote job, as
+ * shipped); for any other home it is refused, so a worldwide job is not filed under one country.
+ */
+export function namesOtherCountry(location, home) {
+  const text = String(location || '');
+  if (NOWHERE.test(text)) return home !== 'CA';
+  return placesIn(text).some(part =>
+    COUNTRIES.some(c => c !== home && RULES[c](part)) || (NOT_HOME[home] || NOT_CANADA).test(part) || US.test(part) || US_STATE_END.test(part) || FOREIGN_TEST(part));
+}
+
 /**
  * Every country this location gives positive evidence for: sorted, distinct, possibly empty.
  * `remote` is accepted for the callers that have it; "remote" is not a place, so it adds nothing.

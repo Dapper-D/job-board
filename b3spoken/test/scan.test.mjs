@@ -122,3 +122,21 @@ test('homeCountry: a bare city at a CA employer is CA; at an employer with none 
   const yorks = await scanFake([mk('h3', 'Halifax, West Yorkshire')], { homeCountry: 'CA' }); // a real job: makeJob read the county
   assert.deepEqual(yorks.jobs.map(j => j.countries), [['GB']]);
 });
+
+test('homeCountry never stamps a location that names a US state, a foreign country or another country\'s region', async () => {
+  const at = async (home, location) => (await scanFake([mk('r' + location, location)], { homeCountry: home })).jobs.map(j => j.countries);
+  // CA
+  assert.deepEqual(await at('CA', 'London'), [['CA']]);
+  assert.deepEqual(await at('CA', 'Austin, TX'), []);
+  assert.deepEqual(await at('CA', 'Austin, Texas'), []);
+  assert.deepEqual(await at('CA', 'Berlin, Germany'), []);
+  assert.deepEqual(await at('CA', 'Halifax, West Yorkshire'), [['GB']]);
+  assert.deepEqual(await at('CA', 'Remote'), [['CA']]);        // bare Remote at a Canadian employer: shipped behaviour kept
+  // GB: the same guard, so the next country inherits it
+  assert.deepEqual(await at('GB', 'London'), [['GB']]);
+  assert.deepEqual(await at('GB', 'Austin, TX'), []);
+  assert.deepEqual(await at('GB', 'Austin, Texas'), []);
+  assert.deepEqual(await at('GB', 'Berlin, Germany'), []);
+  assert.deepEqual(await at('GB', 'Remote'), []);              // a worldwide job is not filed under one country
+  assert.deepEqual(await at('GB', 'Toronto, ON'), [['CA']]);
+});
