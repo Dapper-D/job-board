@@ -168,6 +168,31 @@ test('a Job Bank-shaped job (empty countries, canada: true) gets Canada\'s pay s
   const cit = { title: 'Engineer', countries: [], canada: true, description: 'Must be a Canadian citizen.' };
   assert.ok(stopsOf(cit, ca()).some(s => /Canadian citizenship/.test(s)), 'the CA work-authorisation stop fires');
   assert.deepEqual(stopsOf(cit, ca({ workAuth: 'citizen' })), [], 'and not for a citizen');
-  // the same evidence missing means no country, as before
-  assert.deepEqual(stopsOf({ ...bank, canada: false }, ca()).filter(s => /below your lowest/.test(s)), []);
+});
+
+// A pasted or tracked job reaches scoreJob with no country on record: only the pool is filtered upstream. It is judged
+// under every picked country, so a one-country profile behaves as it did before countries existed.
+test('a pasted job with no country is judged under every picked country: pay and "won\'t sponsor" still stop it', () => {
+  const profile = { countries: [{ code: 'CA', payFloor: 100000, payFloorUnit: 'year', currency: 'CAD', workAuth: 'needs-sponsorship' }] };
+  const pasted = { title: 'Engineer', countries: [], canada: false, salary: '$40,000 a year', description: 'We cannot provide visa sponsorship for this role.' };
+  const stops = stopsOf(pasted, profile);
+  assert.ok(stops.some(s => /Pay tops out at \$40,000/.test(s) && /\$100,000/.test(s)), 'pay stop fires');
+  assert.ok(stops.includes('Says it won’t sponsor a work permit'), 'sponsorship stop fires');
+  assert.deepEqual(stopsOf({ ...pasted, countries: ['CA'] }, profile), stops, 'the same as when the country is known');
+});
+test('a country-less job under a two-country profile does not throw and keeps the reading with fewer stops', () => {
+  const profile = { countries: [
+    { code: 'CA', payFloor: 100000, payFloorUnit: 'year', currency: 'CAD', workAuth: 'needs-sponsorship' },
+    { code: 'GB', payFloor: 30000, payFloorUnit: 'year', currency: 'GBP', workAuth: 'citizen' } ] };
+  const pasted = { title: 'Engineer', countries: [], salary: '£40,000 a year', description: 'We cannot provide visa sponsorship for this role.' };
+  const stops = stopsOf(pasted, profile);
+  assert.deepEqual(stops, [], 'GB reading has no stops (the figure is pounds, above its floor; he is a citizen) and wins');
+});
+test('a pool job with a country is unchanged by the country-less fallback', () => {
+  const profile = { countries: [
+    { code: 'CA', payFloor: 100000, payFloorUnit: 'year', currency: 'CAD', workAuth: 'needs-sponsorship' },
+    { code: 'GB', payFloor: 30000, payFloorUnit: 'year', currency: 'GBP', workAuth: 'citizen' } ] };
+  const job = { title: 'Engineer', countries: ['GB'], salary: '£40,000 a year', description: 'We cannot provide visa sponsorship for this role.' };
+  assert.deepEqual(stopsOf(job, profile), []);
+  assert.ok(stopsOf({ ...job, countries: ['CA'], salary: '$40,000 a year' }, profile).length >= 1);
 });

@@ -340,15 +340,13 @@ function featuresOf(job) {
   return f;
 }
 
-// One country's reading of a job's hard stops. `owned` is false when the job is not in this country at all, which
-// leaves only the region stop.
-function judgeIn(rules, job, feat, owned) {
+// One country's reading of a job's hard stops (region, work authorisation, clearance).
+function judgeIn(rules, job, feat) {
   const out = { stops: [], region: [] };
   const words = REGION_WORDS[rules.code];
   const title = job.title || "";
   const region = words && job.remote && !words.here.test(title) && words.other.exec(title);
   if (region) out.region.push(`Remote, but for another region only (${region[0]})`);
-  if (!owned) return out;
   const desc = job.description || "";
   if (rules.workAuth === "needs-sponsorship" && NO_SPONSOR.test(desc)) out.stops.push("Says it won’t sponsor a work permit");
   const citizenOnly = CITIZEN_ONLY_BY_COUNTRY[rules.code];
@@ -369,18 +367,20 @@ export function scoreJob(job, ctx) {
     stops = [];
   // Hard stops. The country-specific ones (pay, work authorisation, remote region) read the rules of the country the
   // job is in. A job in two countries the person picked is judged under each and keeps the reading with fewer stops,
-  // because they can take it in either one. A job in no picked country has no rules to judge it by: only the region
-  // stop still applies, judged under every country the person did pick (a UK-only title is another region to a Canadian
-  // person), and the job is dropped from the board upstream anyway.
+  // because they can take it in either one. A job with no picked country on record (a pasted or tracked job reaches
+  // here with none, since only the pool is filtered upstream) is judged the same way under every country the person
+  // did pick. For one country that is exactly the old single-country behaviour; for several it is permissive in the
+  // safe direction, because the fewest-stops reading wins.
   const own = countriesOfJob(job).map((c) => countryIn(p, c)).filter(Boolean);
-  const judges = (own.length ? own : p.countries || []).map((rules) => judgeIn(rules, job, feat, own.length > 0));
+  const judged = own.length ? own : p.countries || [];
+  const judges = judged.map((rules) => judgeIn(rules, job, feat));
   const chosen = judges.reduce((best, j) => (!best || j.stops.length + j.region.length < best.stops.length + best.region.length ? j : best), null);
   // Pay is judged apart from the other stops. Only a picked country whose currency is the figure's can judge it;
   // it stops the job when at least one such country has a floor and every one that does says the pay is below it.
   // (A reading that cannot read the figure must not win by having no stops.) That country also supplies the floor and
   // goal for the score.
   const pay = feat.pay;
-  const judgers = pay ? own.filter((r) => r.currency && r.currency === payCurrency(pay)) : [];
+  const judgers = pay ? judged.filter((r) => r.currency && r.currency === payCurrency(pay)) : [];
   const withFloor = judgers.filter((r) => yearly(r.payFloor, r.payFloorUnit));
   if (withFloor.length && withFloor.every((r) => pay.max < yearly(r.payFloor, r.payFloorUnit))) {
     const r = withFloor[0];
