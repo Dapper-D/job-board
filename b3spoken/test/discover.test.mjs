@@ -4,11 +4,15 @@ import { discover } from '../src/scan/discover.mjs';
 import { SOURCES } from '../src/scan/sources/index.mjs';
 
 const refuse = async () => { throw new Error('no network in tests'); };
+// Every board the name guesses can reach is stubbed: nothing here may touch the network, and a real company that
+// happens to answer to "Fakeco Systems" must not change the result.
+const GUESSED = ['ashby', 'lever', 'smartrecruiters'];
 async function run(jobs, opts = {}) {
-  const real = SOURCES.ashby.fetchJobs;
+  const real = Object.fromEntries(GUESSED.map(k => [k, SOURCES[k].fetchJobs]));
   SOURCES.ashby.fetchJobs = async () => jobs;
+  SOURCES.lever.fetchJobs = SOURCES.smartrecruiters.fetchJobs = async () => { throw new Error('no network in tests'); };
   try { return await discover([{ name: 'Fakeco Systems', sector: 'tech' }], { get: refuse, ...opts }); }
-  finally { SOURCES.ashby.fetchJobs = real; }
+  finally { for (const k of GUESSED) SOURCES[k].fetchJobs = real[k]; }
 }
 const job = (location, countries) => ({ id: location, title: 'Dev', location, countries, canada: countries.includes('CA') });
 
@@ -40,4 +44,14 @@ test('every seed and every catalog employer carries a country the build knows', 
   const emp = read('employers').employers;
   assert.deepEqual(emp.filter(e => ['CAE', 'PwC Canada'].includes(e.name)).map(e => e.homeCountry), ['CA', 'CA']);
   assert.equal(emp.filter(e => e.homeCountry).length, 22);
+});
+
+test('the careers-page path reads pages through the injected get, never the network', async () => {
+  const seen = [];
+  const get = async url => { seen.push(url); return { text: url.endsWith('/robots.txt') ? '' : '<a href="https://boards.greenhouse.io/fakeco">Open roles</a>' }; };
+  const { found } = await discover([{ name: 'Fakeco', domain: 'fakeco.invalid', careers: 'https://fakeco.invalid/careers' }], { get });
+  assert.equal(found.length, 1);
+  assert.deepEqual([found[0].source, found[0].target], ['greenhouse', { board: 'fakeco' }]);
+  assert.match(found[0].how, /link on https:\/\/fakeco\.invalid\/careers/);
+  assert.ok(seen.some(u => u.endsWith('/robots.txt')) && seen.every(u => u.startsWith('https://fakeco.invalid/')), 'robots.txt and the page both went through get');
 });

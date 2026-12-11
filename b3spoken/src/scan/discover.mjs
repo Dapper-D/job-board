@@ -48,7 +48,7 @@ export function findBoardLinks(html, base) {
   return [...found.values()];
 }
 
-async function fromCareersPages(seed, log, seen = new Set()) {
+async function fromCareersPages(seed, log, seen = new Set(), request = realRequest) {
   if (!seed.domain && !seed.careers) return null;
   const domain = seed.domain ? seed.domain.replace(/^www\./, '') : new URL(seed.careers).hostname.replace(/^www\./, '');
   const allow = [domain, `*.${domain}`];
@@ -57,7 +57,7 @@ async function fromCareersPages(seed, log, seen = new Set()) {
     const direct = detect(url);
     if (direct && !SOURCES[direct.source].feed) return { ...direct, how: 'careers link' };
     try {
-      if (!(await robotsAllows(url, allow))) { log(`  robots.txt says no: ${url}`); continue; }
+      if (!(await robotsAllows(url, allow, request))) { log(`  robots.txt says no: ${url}`); continue; }
       const r = await request(url, { allow, parse: 'text', retries: 0, accept: 'text/html', gapMs: 1500 });
       const hits = findBoardLinks(r.text, url);
       if (hits.length) return { ...hits[0], how: `link on ${url}`, others: hits.slice(1) };
@@ -128,7 +128,7 @@ export async function discover(seeds, { concurrency = 6, log = () => {}, countri
   async function worker() {
     for (let s; (s = queue.shift());) {
       const seen = new Set();
-      const hit = (await fromCareersPages(s, log, seen)) || (await fromNameGuesses(s, countries, get));
+      const hit = (await fromCareersPages(s, log, seen, get)) || (await fromNameGuesses(s, countries, get));
       if (!hit) s.seenHosts = [...seen].slice(0, 12);
       if (hit) { found.push({ name: s.name, source: hit.source, target: hit.target, how: hit.how, ...(hit.countries ? { countries: hit.countries } : {}), ...(s.sector ? { sector: s.sector } : {}) }); log(`found ${s.name}: ${hit.source} ${JSON.stringify(hit.target)} (${hit.how})`); }
       else { missing.push(s); log(`none  ${s.name}: ${(s.seenHosts || []).join(' ')}`); }

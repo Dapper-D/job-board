@@ -1,6 +1,6 @@
 // A small robots.txt reader: do the rules for "*" (or for B3spokenBot) allow this path?
 // Longest matching rule wins; Allow wins a tie, as Google and RFC 9309 do. Missing or unreadable robots.txt = allowed.
-import { request } from './http.mjs';
+import { request as realRequest } from './http.mjs';
 
 export function parseRobots(text, agent = 'b3spokenbot') {
   const groups = []; let cur = null, lastWasAgent = false;
@@ -33,7 +33,7 @@ export function allowedBy(rules, path) {
 }
 
 const cache = new Map();
-export async function robotsAllows(url, allow) {
+export async function robotsAllows(url, allow, request = realRequest) {
   const u = new URL(url);
   if (!cache.has(u.host)) {
     let rules = [];
