@@ -3,15 +3,18 @@
 This is state, not rules. Rules are in [`../CLAUDE.md`](../CLAUDE.md); decisions already made are in
 [`DECISIONS.md`](DECISIONS.md). Rewrite this file whenever one of the lines below moves.
 
-Last checked: 2026-12-08 for what is live. The in-flight and waiting sections were updated 2026-12-11.
+Last checked: 2026-12-11. The two release lines below were confirmed against the releases that day; the scan
+line was last verified 2026-12-08.
 
 ## Live
 
 - **The daily job scan.** Runs on a schedule and publishes the pool as the `job-pool` release. Verified working:
   the most recent run succeeded, and `pool-meta.json` was updated on 2026-12-08.
-- **The public build**, from `main`. Latest release `b3spoken-v0.1.19`.
-- **The private build**, from `private-job-city-address`. Latest release `b3spoken-v0.1.20-private`, a
-  pre-release, as that branch's releases always are. It is one version ahead of the public build.
+- **The public build**, from `main`. Latest release `b3spoken-v0.1.22`, marked Latest. 0.1.21 shipped with the resume and cover-letter
+  download buttons broken, because `download()` was deleted by a line-range removal that took it along with an
+  unrelated panel; 0.1.22 is the fix. Delete by what the code is, not by line range.
+- **The private build**, from `private-job-city-address`. Latest release `b3spoken-v0.1.22-private`, a
+  pre-release, as that branch's releases always are. It is at the same version as the public build.
 - **CI on main:** the test suite, the Windows and Mac/Linux builds, the public-build identity check, and now the
   docs privacy check.
 

@@ -1,14 +1,14 @@
 # Countries: one build, several countries, each with its own rules
 
 Date: 2026-12-10
-Status: approved by the owner on 2026-12-10. Builder-checked once; the findings are folded in below.
+Status: approved 2026-12-10. Builder-checked once; the findings are folded in below.
 Size: a project, in slices.
 
 ## Intent and why
 
-The owner has people in the UK who want to use B3spoken, and he plans to add more countries after that. His
-words: *"they could search for remote jobs in canada and onsite or hybrid jobs in uk sorta stuff cause i also
-plan on adding more countries so there should be a place to choose countries no?"*
+B3spoken must serve several countries at once, each with its own rules: a person can search for remote jobs in
+one country and on-site or hybrid jobs in another. Adding the next country must be data, not a rewrite. The UK is
+the second country.
 
 Today B3spoken is Canada-only, and not by configuration. Country is a **boolean** on every job
 (`canada`, set in `makeJob`, `src/scan/job.mjs:81`), and `scanEmployers` drops everything else outright
@@ -50,7 +50,7 @@ discovery's own keep/reject test.
   pool today (`src/scan/daily.mjs:132`). A deliberately thin UK pool must not take Canada down with it.
 - **Canada's job descriptions starving** because a fresh country's newer jobs take the daily description budget.
 - A UK user seeing a board built from Canadian assumptions — provinces, "Anywhere in Canada", CAD figures.
-- Breaking the Canadian board that two people use today.
+- Breaking the Canadian board that is in use today.
 
 ## Constraints
 
@@ -66,7 +66,7 @@ discovery's own keep/reject test.
 - `main` is public; so is the private branch. Nothing personal in any committed file, including this one.
 - Never scrape LinkedIn, Indeed or Glassdoor. Job-site listings are kept only when the employer's own board
   carries the same job.
-- The existing suite stays green. Two people depend on the Canadian board while this is built.
+- The existing suite stays green. The Canadian board is in use while this is built.
 
 ## The hard part: a place name does not name a country
 
@@ -120,37 +120,35 @@ first run, longest stretch with nothing usable.
 against a CAD floor and a Canadian citizenship regex. The scoring would be confidently wrong and the hard stops
 would skip jobs silently. Rejected: it breaks the first anti-goal by design.
 
-**C — model correct at once, data thin and self-improving. CHOSEN by the owner.** Everything in A, but UK place
+**C — model correct at once, data thin and self-improving. CHOSEN.** Everything in A, but UK place
 data starts with the obvious regions and cities and grows, and the UK employer catalog starts near-empty and
-fills through the daily discovery that already runs. Friends see real UK jobs from the ATS sources immediately;
-coverage thickens over the following weeks on its own. The honest cost is that their first week is sparser than
+fills through the daily discovery that already runs. A UK user sees real UK jobs from the ATS sources immediately;
+coverage thickens over the following weeks on its own. The honest cost is that the first week is sparser than
 the Canadian board is today.
 
-**C has one dependency the owner should know about:** discovery cannot currently find a UK employer at all. It
+**C has one dependency:** discovery cannot currently find a UK employer at all. It
 keeps a candidate board only if that board has Canadian jobs (`discover.mjs:90,98`), and the 582 seeds it works
 from are Canadian companies with no country field. "Self-improving" is true only after that gate is made
-per-country and a UK seed list exists. Writing that seed list is the builder's job, not the owner's.
+per-country and a UK seed list exists. Writing that seed list is part of the build.
 
-## What the owner decided
+## What was decided
 
 - **Countries are picked, several at once**, each with its own work mode and region. Not one country per build.
 - **Each helper downloads only the countries it is set to.**
-- **Per-country pay floor and goal, typed in. No currency conversion.** (My call, stated to him and not
-  contested: the floor is a hard stop, so a converted figure drifting with the exchange rate would silently
-  change which jobs he sees from one day to the next; nobody thinks in converted figures; and an FX feed is a new
+- **Per-country pay floor and goal, typed in. No currency conversion.** (Reasoning: the floor is a hard stop, so a converted figure drifting with the exchange rate would silently
+  change which jobs a person sees from one day to the next; nobody thinks in converted figures; and an FX feed is a new
   dependency and a new way to fail in a codebase with no runtime dependencies.) Note that `parsePay`
   (`tailor/match.mjs:81`) internally normalises USD to CAD at a fixed 1.37 today, so "no conversion" is a
   statement about settings, and the builder must decide what a mixed-currency score means.
 - **Work authorisation is per country.** Today it is one global `workAuth` setting, so it cannot say one thing
-  for one country and something different for the next. The same person can be free to work in one country and
+  for one country and something different for the next. A person can be free to work in one country and
   need sponsorship in another, and the setting must be able to say so per country, because it drives a hard stop.
   The option list is itself country-specific: the current enum is Canadian immigration vocabulary
   (`profile.mjs:5`) and the UK's categories are different ones, not translations.
 - **A job in two countries at once is split into one record per country.** `dedupe` groups by company + title
   with parentheses stripped (`scan.mjs:46`, `job.mjs:127`), so "Account Executive (Toronto)" and
   "Account Executive (London)" are *one* record today, located `Toronto / London`, with
-  `canada: items.some(...)`. The owner's reason for splitting them is stronger than the one this design first
-  gave, and it decides the matter on its own: **country is not a label on a job, it is half of a filter pair.**
+  `canada: items.some(...)`. The reason for splitting them decides the matter on its own: **country is not a label on a job, it is half of a filter pair.**
   A person picks a country *and* a work mode for that country — "remote in Canada, on-site or hybrid in the UK".
   A single record located `Toronto / London` cannot answer both halves, because remote-in-Canada and
   on-site-in-UK are two different answers about the same record. So the dedupe group is keyed by country as

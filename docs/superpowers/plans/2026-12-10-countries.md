@@ -187,7 +187,7 @@ git commit -m "feat: list a job's countries from positive evidence only"
 
 ### Task 3: Dedupe keyed by country
 
-The owner's decision: country is half of a filter pair, so one record cannot answer "remote in Canada" and "on-site in the UK" at once.
+Decision: country is half of a filter pair, so one record cannot answer "remote in Canada" and "on-site in the UK" at once.
 
 **Files:**
 - Modify: `b3spoken/src/scan/scan.mjs:42-62` (`dedupe`)

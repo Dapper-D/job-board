@@ -83,6 +83,10 @@ has no release access. Every figure is labelled with how it was taken; a figure 
 | Canada (any) | 10,916 |
 | UK (any) | 108 |
 
+All counts in this table were measured against the final code. An earlier count in the working notes (106 jobs
+naming a UK word and Canada too) came from a cruder test before the final classifier existed; it is superseded,
+not a discrepancy.
+
 This pool was already Canada-filtered, so the UK figure is a floor and says nothing about UK supply. The
 country-less jobs are mostly not bare city names: 402 read "N Locations", 260 are blank, 254 are remote-anywhere
 wording, 178 are store or site codes. Against the old Canada test the new classification differs on 75 jobs, 69
@@ -116,6 +120,12 @@ first from its unchanged URL, a second country's new jobs share a daily descript
 from Canada, and a reviewer traced the sharing against ten inputs without finding a path over the cap. Adding
 UK employers adds fetch time that cannot be estimated here. The first real run will measure it, and the workflow
 summary should be read for it.
+
+## A note from the releases around this work
+
+0.1.21 shipped with the resume and cover-letter download buttons broken: `download()` was deleted by a
+line-range removal that took it along with an unrelated panel. 0.1.22 fixed it. Removal by line range is worth a
+second look at what else sat in the range.
 
 ## What was deliberately not done
 
