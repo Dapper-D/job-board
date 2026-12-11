@@ -1,13 +1,20 @@
 // The daily scan: read the employer list, ask each employer's hiring system for its jobs,
-// keep the ones in Canada (or remote and open to Canada), drop duplicates, write the job pool.
+// keep the ones in a country we build a pool for, drop duplicates, write the job pool.
 //   node src/scan/scan.mjs --employers catalog/employers.json --out out [--only greenhouse] [--limit 5]
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { SOURCES } from './sources/index.mjs';
+import { COUNTRIES } from './country.mjs';
 import { companyKey, titleKey, urlKey, NOT_CANADA } from './job.mjs';
 
-export async function scanEmployers(employers, { concurrency = 6, log = () => {} } = {}) {
+function countByCountry(jobs, want) {
+  const by = {};
+  for (const j of jobs) for (const c of j.countries) if (want.has(c)) by[c] = (by[c] || 0) + 1;
+  return by;
+}
+
+export async function scanEmployers(employers, { concurrency = 6, log = () => {}, countries = COUNTRIES } = {}) {
   const jobs = new Map();
   const report = [];
   const queue = [...employers];
@@ -20,10 +27,18 @@ export async function scanEmployers(employers, { concurrency = 6, log = () => {}
         const got = await src.fetchJobs({ name: e.name, ...e.target });
         // canadaOnly: the employer only hires in Canada (a city, a Crown corporation, a provincial utility),
         // so a job with just a building or a city name is still in Canada unless it names another country.
-        const kept = got.map(j => !j.canada && e.canadaOnly && !NOT_CANADA.test(j.location || '') ? { ...j, canada: true } : j).filter(j => j.canada);
+        // A job is kept when it has positive evidence for a country this scan is building; none means no board shows it.
+        // `canada` still counts as Canada's evidence, for a source that sets it without a country list.
+        const want = new Set(countries);
+        const kept = got.map(j => {
+          const cs = new Set([...(j.countries ?? []), ...(j.canada ? ['CA'] : [])]);
+          if (!cs.size && e.canadaOnly && !NOT_CANADA.test(j.location || '')) cs.add('CA');
+          const list = [...cs].sort();
+          return { ...j, countries: list, canada: cs.has('CA') };
+        }).filter(j => j.countries.some(c => want.has(c)));
         for (const j of kept) if (!jobs.has(j.id)) jobs.set(j.id, j);
-        report.push({ name: e.name, source: e.source, ok: true, found: got.length, canada: kept.length, ms: Date.now() - started });
-        log(`ok   ${e.source.padEnd(15)} ${e.name}: ${kept.length} in Canada of ${got.length}`);
+        report.push({ name: e.name, source: e.source, ok: true, found: got.length, kept: kept.length, byCountry: countByCountry(kept, want), ms: Date.now() - started });
+        log(`ok   ${e.source.padEnd(15)} ${e.name}: ${kept.length} kept (${Object.entries(countByCountry(kept, want)).map(([k, v]) => k + ' ' + v).join(', ') || 'none'}) of ${got.length}`);
       } catch (err) {
         report.push({ name: e.name, source: e.source, ok: false, error: String(err.message || err).slice(0, 300), ms: Date.now() - started });
         log(`FAIL ${e.source.padEnd(15)} ${e.name}: ${err.message}`);

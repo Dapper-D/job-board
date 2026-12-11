@@ -60,3 +60,55 @@ test('two records sharing one URL collapse to one, whatever countries they carry
   assert.equal(out[0].location, 'Toronto / London');
   assert.deepEqual(out[0].countries, ['CA', 'GB']);
 });
+
+// ---- which jobs the scan keeps: those with a country we build for ----
+import { scanEmployers } from '../src/scan/scan.mjs';
+import { SOURCES } from '../src/scan/sources/index.mjs';
+import { makeJob } from '../src/scan/job.mjs';
+
+async function scanFake(jobs, employer = {}, opts = {}) {
+  SOURCES.__fake = { fetchJobs: async () => jobs };
+  try { return await scanEmployers([{ name: 'X', source: '__fake', target: {}, ...employer }], opts); }
+  finally { delete SOURCES.__fake; }
+}
+const mk = (id, location, extra = {}) => makeJob({ source: 'greenhouse', company: 'Acme', nativeId: id, title: 'Role ' + id, url: 'https://x/' + id, location, description: 'd', ...extra });
+
+test('a UK-only job survives the scan', async () => {
+  const gb = mk('1', 'Manchester, M1 4BT');
+  assert.deepEqual([gb.countries, gb.canada], [['GB'], false]); // the shape the old filter threw away
+  const { jobs } = await scanFake([gb]);
+  assert.deepEqual(jobs.map(j => j.id), [gb.id]);
+  assert.deepEqual(jobs[0].countries, ['GB']);
+});
+
+test('a Canada-only job still survives, and a two-country job survives once', async () => {
+  const ca = mk('2', 'Toronto, ON'), both = mk('3', 'Toronto, ON / Manchester, M1 4BT');
+  assert.deepEqual(both.countries, ['CA', 'GB']);
+  const { jobs, report } = await scanFake([ca, both]);
+  assert.deepEqual(jobs.map(j => j.id).sort(), [ca.id, both.id].sort());
+  assert.ok(jobs.every(j => j.canada === true));
+  assert.deepEqual(report[0].byCountry, { CA: 2, GB: 1 });
+  assert.equal(report[0].kept, 2);
+});
+
+test('a job with no country is dropped', async () => {
+  const none = mk('4', 'Remote', { remote: true });
+  assert.deepEqual(none.countries, []);
+  assert.deepEqual((await scanFake([none])).jobs, []);
+});
+
+test('canadaOnly adds CA to a bare-city job, but not to one that names another country', async () => {
+  const bare = { id: 'f1', title: 'Clerk', location: 'Head Office', canada: false, countries: [] };
+  const abroad = { id: 'f2', title: 'Analyst', location: 'Seattle, WA', canada: false, countries: [] };
+  const { jobs } = await scanFake([bare, abroad], { canadaOnly: true });
+  assert.deepEqual(jobs.map(j => j.id), ['f1']);
+  assert.deepEqual([jobs[0].countries, jobs[0].canada], [['CA'], true]);
+  const uk = { id: 'f3', title: 'Dev', location: 'Leeds LS1 4AP', canada: false, countries: ['GB'] }; // positive evidence for GB: not made Canadian
+  assert.deepEqual((await scanFake([uk], { canadaOnly: true })).jobs[0].countries, ['GB']);
+});
+
+test('the countries option narrows the scan', async () => {
+  const gb = mk('5', 'Manchester, M1 4BT'), ca = mk('6', 'Toronto, ON');
+  assert.deepEqual((await scanFake([gb, ca], {}, { countries: ['CA'] })).jobs.map(j => j.id), [ca.id]);
+  assert.deepEqual((await scanFake([gb, ca], {}, { countries: ['GB'] })).jobs.map(j => j.id), [gb.id]);
+});

@@ -58,8 +58,8 @@ export function checkCountries(today = {}, yesterday = {}, floor = CANADA_FLOOR)
   return { failures, warnings };
 }
 
-export async function buildPool(employers, { log = () => {}, known = {} } = {}) {
-  const { jobs, report } = await scanEmployers(employers, { log });
+export async function buildPool(employers, { log = () => {}, known = {}, countries = COUNTRIES } = {}) {
+  const { jobs, report } = await scanEmployers(employers, { log, countries });
   const own = jobs.filter(j => j.employerVerified);
   const fromSites = jobs.filter(j => !j.employerVerified);
   log(`\nChecking ${fromSites.length} job-site jobs against employers' own boards...`);
