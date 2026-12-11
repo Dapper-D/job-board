@@ -49,6 +49,9 @@ const SHARED = {
   NIR: ['derry', 'londonderry', 'antrim', 'bangor'],
 };
 
+/** Names a UK place shares with a US or Canadian one: not evidence on their own, but a place the UK itself knows. */
+export const AMBIGUOUS_GB = [...new Set(Object.values(SHARED).flat())];
+
 // Towns and cities whose names are not shared with a Canadian or US place of any size, so a bare name is enough.
 // Not here, on purpose: Manchester, Birmingham, Bristol, Liverpool, Brighton, Southampton, Portsmouth, Coventry, Aberdeen,
 // Swansea, Derby, Norwich, Plymouth, Northampton (each has a US or Canadian namesake), nor London, Cambridge, Richmond,

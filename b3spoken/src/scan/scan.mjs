@@ -5,8 +5,32 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { SOURCES } from './sources/index.mjs';
-import { COUNTRIES, namesOtherCountry } from './country.mjs';
+import { COUNTRIES, namesOtherCountry, namesNoPlace } from './country.mjs';
 import { companyKey, titleKey, urlKey } from './job.mjs';
+import { provincesOf } from '../helper/places.mjs';
+import { CITIES_GB, AMBIGUOUS_GB } from '../helper/places-gb.mjs';
+
+// Places a country itself knows, whether or not a bare name is evidence for it: the shared names (Halifax, London) and the
+// towns the positive lists do not carry (Rimouski, Moose Jaw). A country with no entry has no such places.
+const GB_KNOWN = new Set([...CITIES_GB, ...AMBIGUOUS_GB]);
+const KNOWN_PLACE = {
+  CA: part => provincesOf(part).size > 0,
+  GB: part => GB_KNOWN.has(part.trim().toLowerCase()),
+};
+
+/**
+ * May an employer's home country be given to a job that came back with no country? Only when the location names no place
+ * at all, or every place it names is one that country knows, and nothing in it is somewhere else. The same rule for every
+ * country: a bare place nobody here knows ("Tampa", "Dubai", "Remote, US") is left with no country, not guessed at.
+ */
+export function homeFallbackApplies(location, home) {
+  const text = String(location || '');
+  if (!text.trim()) return true;
+  if (namesNoPlace(text)) return !namesOtherCountry(text, home);
+  const known = KNOWN_PLACE[home];
+  const parts = text.split(/\s+\/\s+|\s*[;|]\s*/).filter(p => p.trim());
+  return !!known && parts.every(known) && !namesOtherCountry(text, home);
+}
 
 function countByCountry(jobs, want) {
   const by = {};
@@ -26,14 +50,16 @@ export async function scanEmployers(employers, { concurrency = 6, log = () => {}
       try {
         const got = await src.fetchJobs({ name: e.name, ...e.target });
         // homeCountry: the employer's own country ('CA' for a city, a Crown corporation, a provincial utility, or a
-        // Canadian arm of a global firm). A job that came back with no country (a building, or a city that is a real
-        // place in two countries, like "Halifax") takes it, unless the location names another country.
+        // Canadian arm of a global firm). A job that came back with no country takes it only when its location names no
+        // place at all (blank, "Remote", "3 Locations", a store code) or names a place that country itself knows (a
+        // city shared with another country, like "Halifax", or a town the positive lists lack, like "Rimouski"), and
+        // names nothing elsewhere. A bare place nobody here knows ("Tampa", "Dubai") is not guessed at.
         // A job is kept when it has positive evidence for a country this scan is building; none means no board shows it.
         // `canada` still counts as Canada's evidence, for a source that sets it without a country list.
         const want = new Set(countries);
         const kept = got.map(j => {
           const cs = new Set([...(j.countries ?? []), ...(j.canada ? ['CA'] : [])]);
-          if (!cs.size && e.homeCountry && !namesOtherCountry(j.location, e.homeCountry)) cs.add(e.homeCountry);
+          if (!cs.size && e.homeCountry && homeFallbackApplies(j.location, e.homeCountry)) cs.add(e.homeCountry);
           const list = [...cs].sort();
           return { ...j, countries: list, canada: cs.has('CA') };
         }).filter(j => j.countries.some(c => want.has(c)));

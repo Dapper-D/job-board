@@ -118,6 +118,15 @@ export function namesOtherCountry(location, home) {
     COUNTRIES.some(c => c !== home && RULES[c](part)) || (NOT_HOME[home] || NOT_CANADA).test(part) || US.test(part) || US_STATE_END.test(part) || FOREIGN_TEST(part));
 }
 
+// Words that say how or where a job is done without naming a place. What is left after they, digits and punctuation go
+// is a place name, or nothing at all.
+const GENERIC = /\b(remote|hybrid|on-?site|work from home|wfh|anywhere|worldwide|home[- ]based|virtual|field|head|office|offices|headquarters|hq|corporate|main|campus|site|store|branch|plant|location|locations|various|multiple|several|all|n\/a|tbd|varies|flexible|and|or|the|of|number|no)\b/gi;
+
+/** True when a location names no place at all: blank, "Remote", "3 Locations", "Head Office", "Store 1234". */
+export function namesNoPlace(location) {
+  return !String(location || '').replace(GENERIC, ' ').replace(/[^\p{L}]+/gu, '').length;
+}
+
 /**
  * Every country this location gives positive evidence for: sorted, distinct, possibly empty.
  * `remote` is accepted for the callers that have it; "remote" is not a place, so it adds nothing.

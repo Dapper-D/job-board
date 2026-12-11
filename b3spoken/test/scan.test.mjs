@@ -140,3 +140,17 @@ test('homeCountry never stamps a location that names a US state, a foreign count
   assert.deepEqual(await at('GB', 'Remote'), []);              // a worldwide job is not filed under one country
   assert.deepEqual(await at('GB', 'Toronto, ON'), [['CA']]);
 });
+
+// ---- final fix wave: the employer-country fallback only fills a location that names no place ----
+test('homeCountry fills a location that names no place, or a place the home country itself knows', async () => {
+  const at = async (home, location) => (await scanFake([mk('n' + location, location)], { homeCountry: home })).jobs.map(j => j.countries);
+  for (const loc of ['', 'Remote', '3 Locations', 'Multiple Locations', 'Head Office', 'Store 1234', 'Moose Jaw', 'Rimouski', 'Mirabel', 'Halifax', 'London'])
+    assert.deepEqual(await at('CA', loc), [['CA']], `CA: ${loc}`);
+  for (const loc of ['', '2 Locations', 'London', 'Manchester'])
+    assert.deepEqual(await at('GB', loc), [['GB']], `GB: ${loc}`);
+});
+test('homeCountry does not claim a bare place it has never heard of, or a Remote plus a country code', async () => {
+  const at = async (home, location) => (await scanFake([mk('b' + location, location)], { homeCountry: home })).jobs.map(j => j.countries);
+  for (const loc of ['Tampa', 'Phoenix', 'Seattle', 'Chicago', 'Boston', 'Denver', 'Dubai', 'Bengaluru', 'Paris', 'Amsterdam', 'Berlin', 'Sydney', 'Tokyo', 'Remote, US', 'Remote - US', 'US - Remote', 'Greenwood'])
+    for (const home of ['CA', 'GB']) assert.deepEqual(await at(home, loc), [], `${home}: ${loc}`);
+});
