@@ -1,4 +1,5 @@
 // One shape for every job, whatever source it came from, plus the text and place helpers sources share.
+import { countriesOf, NOT_CANADA } from './country.mjs';
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', hellip: '…', bull: '•', eacute: 'é', egrave: 'è', ecirc: 'ê', agrave: 'à', ccedil: 'ç', ocirc: 'ô', icirc: 'î', ucirc: 'û', Eacute: 'É' };
 export function decodeEntities(s) {
@@ -60,7 +61,7 @@ export function salaryFromText(text) {
 }
 
 /** Build a normalized job. Returns null when the essentials (title, a real https link) are missing. */
-export function makeJob({ source, company, nativeId, title, url, applyUrl, location, remote, postedAt, description, salary, department, employment, via, canada }) {
+export function makeJob({ source, company, nativeId, title, url, applyUrl, location, remote, postedAt, description, salary, department, employment, via, canada, countries }) {
   // "Copy of …" is left over from an employer copying an old posting in their hiring system; the job is the same.
   title = decodeEntities(String(title ?? '')).replace(/\s+/g, ' ').trim().replace(/^copy of\s+/i, '');
   if (!title) return null;
@@ -69,6 +70,7 @@ export function makeJob({ source, company, nativeId, title, url, applyUrl, locat
   if (link.protocol !== 'https:') return null;
   const loc = decodeEntities(String(location ?? '')).replace(/\s+/g, ' ').trim();
   const isRemote = remote === true || /\bremote\b/i.test(loc);
+  const countryList = countries ?? countriesOf(loc, isRemote);
   return {
     id: `${source}:${String(company || '').toLowerCase()}:${nativeId ?? link.pathname}`,
     source,
@@ -78,7 +80,9 @@ export function makeJob({ source, company, nativeId, title, url, applyUrl, locat
     applyUrl: applyUrl || link.href,
     location: loc,
     remote: isRemote,
-    canada: canada ?? isCanada(loc, isRemote),
+    // The countries it has positive evidence for; none means no board shows it. `canada` stays for the code that reads it.
+    countries: countryList,
+    canada: countryList.includes('CA') || (canada ?? isCanada(loc, isRemote)),
     postedAt: iso(postedAt),
     department: department ? String(department).trim() : '',
     employment: employment ? String(employment).trim() : '',
@@ -91,28 +95,17 @@ export function makeJob({ source, company, nativeId, title, url, applyUrl, locat
 }
 
 // ---- Is this job in Canada (or open to people in Canada)? ----
-const PROVINCES = ['british columbia', 'alberta', 'saskatchewan', 'manitoba', 'ontario', 'quebec', 'québec', 'new brunswick', 'nova scotia', 'prince edward island', 'newfoundland', 'labrador', 'yukon', 'northwest territories', 'nunavut'];
-// SK, PE and NL are left out: they are also country codes (Slovakia, Peru, Netherlands).
-const CODES = ['BC', 'AB', 'MB', 'ON', 'QC', 'NB', 'NS', 'PEI', 'YT', 'NT', 'NU'];
-// Only cities whose names aren't shared with big places elsewhere (no Victoria, Richmond, Cambridge, London...).
-const CITIES = ['vancouver', 'burnaby', 'coquitlam', 'new westminster', 'north vancouver', 'abbotsford', 'kelowna', 'nanaimo', 'kamloops', 'prince george', 'calgary', 'edmonton', 'red deer', 'lethbridge', 'regina', 'saskatoon', 'winnipeg', 'toronto', 'mississauga', 'brampton', 'markham', 'vaughan', 'oakville', 'kitchener', 'guelph', 'ottawa', 'kanata', 'barrie', 'oshawa', 'sudbury', 'thunder bay', 'montreal', 'montréal', 'laval', 'gatineau', 'quebec city', 'québec city', 'sherbrooke', 'halifax', 'moncton', 'fredericton', "st. john's", 'charlottetown', 'whitehorse', 'yellowknife', 'iqaluit'];
-export const NOT_CANADA = /\b(uk|united kingdom|england|scotland|wales|northern ireland|britain|great britain|gb|west yorkshire|greater london|greater manchester|usa|united states|u\.s\.|india|germany|europe|emea|apac|latam|wa|washington)\b/i;
+// What a place name proves lives in country.mjs. isCanada is that, plus one thing countriesOf deliberately lacks:
+// a remote job that says "anywhere" or "worldwide" is treated as open to Canada, so today's Canadian pool keeps it.
+export { NOT_CANADA };
+const OPEN_ANYWHERE = /\b(north america|americas|anywhere|worldwide|global)\b/i;
+const NAMES_US = /\b(united states|usa|u\.s\.a?)\b/i;
 
 export function isCanada(location, remote = false) {
   const loc = String(location || '');
   if (!loc) return false;
-  // Several locations ("Vancouver / San Francisco, United States"): Canadian if any one of them is.
-  const parts = loc.split(/\s+\/\s+|\s*;\s*/).filter(Boolean);
-  if (parts.length > 1) return parts.some(p => isCanada(p, remote));
-  const low = loc.toLowerCase();
-  if (/\bcanada\b|\bcanadian\b|\bcan\b(?= *$)/i.test(loc)) return true;
-  // "Ontario, CA, United States" is Ontario, California; "London, ON" is caught above by its code only when not American.
-  if (/\b(united states|usa|u\.s\.a?)\b/i.test(loc)) return false;
-  if (PROVINCES.some(p => low.includes(p))) return true;
-  if (CODES.some(c => new RegExp(`(,|\\(|\\s-)\\s*${c}\\b(?!-)`).test(loc))) return true;
-  if (CITIES.some(c => new RegExp(`(^|[^a-z])${c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z]|$)`).test(low)) && !NOT_CANADA.test(loc)) return true;
-  if (remote && /\b(north america|americas|anywhere|worldwide|global)\b/i.test(loc)) return true;
-  return false;
+  if (countriesOf(loc, remote).includes('CA')) return true;
+  return remote && loc.split(/\s+\/\s+|\s*;\s*/).some(p => !NAMES_US.test(p) && OPEN_ANYWHERE.test(p));
 }
 
 // ---- Keys for spotting the same job twice ----
