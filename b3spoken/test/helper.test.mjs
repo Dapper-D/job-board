@@ -392,3 +392,20 @@ test('a review of a posting carrying an AI trap does not crash now the answers a
   const r = await app.review(j.id);
   assert.equal(r.call, 'Apply');
 });
+
+test('the board\u2019s saved province does not narrow which jobs get documents', async () => {
+  const dir = tmp();
+  const fresh = new Date(Date.now() - 864e5).toISOString();
+  const desc = 'Python, Flask, REST APIs, pytest, Docker, PostgreSQL and GitHub Actions.';
+  const mk = (n, location) => makeJob({ source: 'greenhouse', company: 'Acme', nativeId: n, title: `Software Developer ${n}`, url: `https://boards.greenhouse.io/acme/jobs/${n}`, location, postedAt: fresh, description: desc });
+  const { gz, meta } = makePool([mk(1, 'Vancouver, BC'), mk(2, 'Toronto, ON')]);
+  writeFileSync(join(dir, 'pool.json.gz'), gz); writeFileSync(join(dir, 'pool-meta.json'), JSON.stringify(meta));
+  const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => ({}), allowOfflinePrep: true } });
+  app.uploadResume({ filename: 'r.docx', dataBase64: readFileSync(new URL('./fixtures/resume/sample-resume.docx', import.meta.url)).toString('base64') });
+  app.saveProfile({ targetRoles: ['Software Developer'], countries: [{ code: 'CA', mode: 'any', regions: ['ON', 'BC'] }], done: true });
+  app.saveSettings({ ...app.settings(), province: 'ON' }); // narrowing the board to Ontario
+  await app.refresh();
+  for (let i = 0; i < 50 && !(await app.status()).preparing?.total; i++) await new Promise(r => setTimeout(r, 20));
+  for (let i = 0; i < 200 && (await app.status()).preparing?.running; i++) await new Promise(r => setTimeout(r, 20));
+  assert.equal(Object.keys(app.documentIndex()).length, 2); // both provinces, not Ontario alone
+});

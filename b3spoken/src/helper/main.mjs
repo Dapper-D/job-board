@@ -10,7 +10,7 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { dataDir, ensureDir, readJson, writeJson } from "./paths.mjs";
 import { updatePool, loadPool } from "./pool.mjs";
-import { refreshJobBank, mergeJobs, PROVINCES } from "./jobs.mjs";
+import { refreshJobBank, mergeJobs, boardFilterOf, PROVINCES } from "./jobs.mjs";
 import {
   detect,
   startInstall,
@@ -183,13 +183,8 @@ export function createApp(
       sha256: m.map((x) => x.sha256).join("+"),
     };
   };
-  // The board's own filters for the countries picked: Canada's province is a setting, the others come from the profile.
-  const boardFilter = () => {
-    const prof = ob.profile(), region = {};
-    for (const c of prof.countries)
-      region[c.code] = c.code === "CA" && settings.province ? [settings.province] : c.regions;
-    return { country: pickedCountries(), region, remote: settings.remote };
-  };
+  // What documents are prepared for: the profile's own regions and remote mode per country, never the board's view filter.
+  const boardFilter = () => boardFilterOf(ob.profile());
   const remerge = () => {
     const live = [...(pool?.jobs || []), ...readJson(pastedFile, [])],
       liveIds = new Set(live.map((j) => j.id));
@@ -1792,9 +1787,6 @@ export function onboarding(dir, { getSettings, setSettings, ask }) {
         setSettings({
           ...getSettings(),
           keywords: searchRoles(prof),
-          // The board's saved filters come from the first country picked (Canada's province is the one setting).
-          province: (prof.countries.find((c) => c.code === "CA")?.regions[0]) || "",
-          remote: { any: "yes", remote: "only", onsite: "no" }[prof.countries[0]?.mode] || "yes",
         });
       return prof;
     },

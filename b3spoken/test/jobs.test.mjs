@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { inRegion, homeFirst, queryJobs, refreshJobBank } from '../src/helper/jobs.mjs';
+import { boardFilterOf, inRegion, homeFirst, queryJobs, refreshJobBank } from '../src/helper/jobs.mjs';
 
 const now = Date.parse('2026-12-10T12:00:00Z');
 const j = (id, countries, location, extra = {}) => ({ id, title: 'Developer', company: 'Acme', countries, location, postedAt: '2026-12-09T00:00:00Z', ...extra });
@@ -61,4 +61,19 @@ test('Job Bank is not asked for by a helper that is not set to Canada', async ()
   assert.deepEqual(r.jobs, []);
   await refreshJobBank(mkdtempSync(join(tmpdir(), 'b3-jb-')), { keywords: ['dev'] }, { countries: ['GB', 'CA'], fetchJobs, force: true });
   assert.equal(asked, 1);
+});
+
+test('a CA profile with two regions gives a board filter covering both', () => {
+  const f = boardFilterOf({ countries: [{ code: 'CA', mode: 'any', regions: ['ON', 'BC'] }] });
+  const jobs = [j('on', ['CA'], 'Toronto, ON'), j('bc', ['CA'], 'Burnaby, BC'), j('ab', ['CA'], 'Calgary, AB')];
+  assert.deepEqual(queryJobs(jobs, { ...f, now }).jobs.map(x => x.id).sort(), ['bc', 'on']);
+});
+test('a CA-any plus GB-onsite profile does not apply one mode to both countries', () => {
+  const f = boardFilterOf({ countries: [{ code: 'CA', mode: 'any', regions: ['ON'] }, { code: 'GB', mode: 'onsite', regions: ['LDN'] }] });
+  assert.deepEqual(f.remote, { CA: 'yes', GB: 'no' });
+  const jobs = [j('caR', ['CA'], 'Remote - Halifax, NS', { remote: true }), j('gbR', ['GB'], 'Remote - Leeds, UK', { remote: true }), j('ldn', ['GB'], 'London, UK')];
+  // A remote job outside the picked region stays for Canada (any); for GB onsite it does not.
+  assert.deepEqual(queryJobs(jobs, { ...f, now }).jobs.map(x => x.id).sort(), ['caR', 'ldn']);
+  const remoteOnly = boardFilterOf({ countries: [{ code: 'CA', mode: 'remote', regions: [] }, { code: 'GB', mode: 'any', regions: [] }] });
+  assert.deepEqual(queryJobs([j('t', ['CA'], 'Toronto, ON'), j('l', ['GB'], 'London, UK')], { ...remoteOnly, now }).jobs.map(x => x.id), ['l']);
 });

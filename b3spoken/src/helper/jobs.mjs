@@ -84,6 +84,20 @@ export function homeFirst(places, countries = ['CA'], remote = false) {
   return [...places].sort((a, b) => rank(a) - rank(b));
 }
 
+// The board's filter for what the person will work on, from their profile alone: each picked country's own regions
+// and its own remote mode, in the order they picked them. The board's saved view filter (settings.province) is only
+// a narrowing of what they look at, so it never decides which jobs get documents prepared.
+const MODE_TO_REMOTE = { any: 'yes', remote: 'only', onsite: 'no' };
+export function boardFilterOf(profile) {
+  const countries = (profile?.countries || []).map(c => c.code);
+  if (!countries.length) return { country: ['CA'], region: {}, remote: { CA: 'yes' } };
+  return {
+    country: countries,
+    region: Object.fromEntries(profile.countries.map(c => [c.code, c.regions || []])),
+    remote: Object.fromEntries(profile.countries.map(c => [c.code, MODE_TO_REMOTE[c.mode] || 'yes'])),
+  };
+}
+
 // Resumes and cover letters are made ahead of time only for matches at or above this score. Weaker Stretch matches stay
 // on the board, and their documents are made when the person asks for them.
 export const PREP_MIN_SCORE = 45;
@@ -96,6 +110,7 @@ export function queryJobs(jobs, { q = '', country = '', region = '', remote = ''
   // country: one code or several. region: one code or a list (for the first country), or { CA: [...], GB: [...] }.
   const countries = [].concat(country || []);
   const regionsBy = region && typeof region === 'object' && !Array.isArray(region) ? region : { [countries[0]]: region };
+  const modeOf = c => (remote && typeof remote === 'object' ? remote[c] || 'yes' : remote);
   const regionList = c => [].concat(regionsBy[c] || []).filter(Boolean);
   const hits = jobs.filter(j => {
     if (expired(j, now)) return false;
@@ -118,7 +133,7 @@ export function queryJobs(jobs, { q = '', country = '', region = '', remote = ''
     if (countries.length && !j.pasted && !j.track) {
       // The job must be in one of the person's countries, and in one of that country's regions they picked, if any.
       // Remote jobs stay unless remote is off, but still only in the person's own countries.
-      const ok = countries.some(c => jobCountries(j).includes(c) && (!regionList(c).length || regionList(c).some(r => inRegion(j, c, r)) || (remote !== 'no' && j.remote)));
+      const ok = countries.some(c => jobCountries(j).includes(c) && (modeOf(c) !== 'only' || j.remote) && (!regionList(c).length || regionList(c).some(r => inRegion(j, c, r)) || (modeOf(c) !== 'no' && j.remote)));
       if (!ok) return false;
     }
     if (!j.pasted && !j.track && !(Date.parse(j.postedAt || j.firstSeen) >= cutoff)) return false; // saved and pasted jobs stay until they expire
