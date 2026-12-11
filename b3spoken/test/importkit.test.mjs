@@ -10,8 +10,8 @@ function makeKit(root) {
   const kit = join(root, 'Desktop', 'job board');
   mkdirSync(join(kit, 'app'), { recursive: true }); mkdirSync(join(kit, 'data', 'user'), { recursive: true });
   writeFileSync(join(kit, 'app', 'kit.json'), '{}');
-  writeFileSync(join(kit, 'config.json'), JSON.stringify({ name: 'Jordan Lee', city: 'Burnaby', region: 'BC', roles: ['Software Developer'], tracks: ['Security Analyst'], floor: 72800, goal: 100000, onsiteRegions: ['Vancouver', 'Burnaby'], remoteCountries: ['Canada'], workAuth: 'PGWP from Jan 2027, no sponsorship needed', neverClaim: ['Kubernetes'], ai: { provider: 'claude' } }));
-  writeFileSync(join(kit, 'data', 'resume-lib.json'), JSON.stringify({ name: 'Jordan Lee', email: 'jordan@example.com', contactLine: 'Burnaby, BC | 604-555-0100', links: [{ label: 'GitHub', url: 'https://github.com/jordan' }], summary: 'Developer.', skills: [{ group: 'Languages', items: ['Python', 'SQL'] }],
+  writeFileSync(join(kit, 'config.json'), JSON.stringify({ name: 'Jordan Lee', city: 'Winnipeg', region: 'MB', roles: ['Software Developer'], tracks: ['Security Analyst'], floor: 45760, goal: 61000, onsiteRegions: ['Winnipeg', 'Brandon'], remoteCountries: ['Canada'], workAuth: 'Study permit, eligible to work part-time', neverClaim: ['Kubernetes'], ai: { provider: 'claude' } }));
+  writeFileSync(join(kit, 'data', 'resume-lib.json'), JSON.stringify({ name: 'Jordan Lee', email: 'jordan@example.com', contactLine: 'Winnipeg, MB | 204-555-0100', links: [{ label: 'GitHub', url: 'https://github.com/jordan' }], summary: 'Developer.', skills: [{ group: 'Languages', items: ['Python', 'SQL'] }],
     education: [{ school: 'BCIT', detail: 'Diploma in Computer Systems', dates: '2021' }],
     experience: [{ id: 'e1', title: 'Software Developer, Northwind', dates: 'Jan 2023 – Present', bullets: [{ id: 'e1b1', text: 'Built a Python service.' }, { id: 'e1b2', text: 'Reworded line.', check: true }] }],
     projects: [{ id: 'p1', title: 'Shift Planner', url: 'https://github.com/jordan/shift', stack: 'React', bullets: [{ id: 'p1b1', text: 'Built a scheduling app.' }] }], extras: [{ heading: 'Certifications', lines: ['CompTIA Security+'] }] }));
@@ -27,7 +27,7 @@ test('finds a kit in the usual places and reads it', () => {
   const k = readKit(kit);
   assert.equal(k.profile.countries.length, 1, 'the kit only knew Canada: one entry');
   const ca = k.profile.countries[0];
-  assert.deepEqual([ca.code, ca.regions, ca.workAuth, ca.mode, ca.payFloorUnit, k.ai], ['CA', ['BC'], 'open-work-permit', 'any', 'year', 'claude']);
+  assert.deepEqual([ca.code, ca.regions, ca.workAuth, ca.mode, ca.payFloorUnit, k.ai], ['CA', ['MB'], 'study-permit', 'any', 'year', 'claude']);
   assert.equal(k.profile.province, undefined, 'no flat keys');
   assert.deepEqual(k.tracker.items.map(j => j.countries), [['CA']]);
   assert.ok(k.tracker.items.every(j => j.canada === undefined));
@@ -49,7 +49,7 @@ test('import into the app: library, answers, AI choice and tracked jobs', () => 
   assert.equal(r.imported.length, 3);
   assert.equal(app.library().entries.length, 4);
   assert.deepEqual(app.profile().targetRoles, ['Software Developer']);
-  assert.deepEqual(app.profile().countries.map(c => [c.code, c.regions, c.payFloor]), [['CA', ['BC'], 72800]]);
+  assert.deepEqual(app.profile().countries.map(c => [c.code, c.regions, c.payFloor]), [['CA', ['MB'], 45760]]);
   assert.deepEqual(app.jobs().find(j => j.id === 'kit:j1').countries, ['CA']);
   assert.equal(app.settings().ai, 'claude');
   assert.equal(app.tracker()['kit:j1'].status, 'applied');

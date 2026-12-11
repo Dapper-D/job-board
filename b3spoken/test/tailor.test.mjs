@@ -11,7 +11,7 @@ import { cleanProfile } from '../src/helper/profile.mjs';
 
 const text = extractText(readFileSync(new URL('./fixtures/resume/sample-resume.docx', import.meta.url)), 'x.docx').text;
 const lib = buildLibrary(text);
-const profile = cleanProfile({ targetRoles: ['Software Developer'], payFloor: 35, payFloorUnit: 'hour', payGoal: 100000, payGoalUnit: 'year', workAuth: 'needs-sponsorship', avoidIndustries: ['gambling'], done: true });
+const profile = cleanProfile({ targetRoles: ['Software Developer'], payFloor: 30, payFloorUnit: 'hour', payGoal: 90000, payGoalUnit: 'year', workAuth: 'needs-sponsorship', avoidIndustries: ['gambling'], done: true });
 const ctx = makeContext(lib, text, profile, ['Software Developer', 'Python Developer']);
 const job = (title, description, extra = {}) => ({ id: title, title, company: 'Acme', description, location: 'Vancouver, BC', countries: ['CA'], ...extra });
 
@@ -44,7 +44,7 @@ test('scores: strong fits rank high; hard stops make a job Skip with a reason', 
   const good = scoreJob(job('Software Developer', 'Python, Flask, REST APIs, pytest, Docker and PostgreSQL. $95,000 - $120,000 per year.'), ctx);
   assert.equal(good.label, 'Strong'); assert.ok(good.score >= 70);
   assert.ok(good.reasons.some(r => /goal/.test(r)));
-  assert.equal(scoreJob(job('Software Developer', 'Python. $20 - $25 per hour.'), ctx).label, 'Skip'); // below the $35/h floor
+  assert.equal(scoreJob(job('Software Developer', 'Python. $20 - $25 per hour.'), ctx).label, 'Skip'); // below the $30/h floor
   assert.match(scoreJob(job('Software Developer', 'Python and Flask. We are unable to sponsor work permits.'), ctx).stops[0], /sponsor/);
   assert.match(scoreJob(job('Developer', 'Python for an online gambling platform.'), ctx).stops[0], /avoid/);
   assert.equal(scoreJob(job('Store Associate', 'Stock shelves and greet guests.'), ctx).label, 'Skip');
@@ -251,7 +251,7 @@ test('resume: one long work entry no longer costs every other entry its second b
 });
 
 test('the pay floor applies to "CA$…K" ranges', () => {
-  const p = cleanProfile({ targetRoles: ['Software Developer'], payFloor: 35, payFloorUnit: 'hour', workAuth: 'citizen', done: true });
+  const p = cleanProfile({ targetRoles: ['Software Developer'], payFloor: 30, payFloorUnit: 'hour', workAuth: 'citizen', done: true });
   const ctx = makeContext(lib, text, p, ['Software Developer']);
   const m = scoreJob({ title: 'Software Developer', company: 'Docebo', salary: 'CA$40.9K – CA$54.5K', description: 'Python and SQL.', countries: ['CA'] }, ctx);
   assert.equal(m.label, 'Skip');
