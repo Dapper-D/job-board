@@ -81,7 +81,7 @@ test('a job in a country the person did not pick scores without country stops', 
   assert.doesNotThrow(() => scoreJob({ title: 'Engineer', description: '' }, ctx({})));
 });
 const both = { countries: [
-  { code: 'CA', currency: 'CAD', payFloor: 90000, payFloorUnit: 'year', payGoal: 120000, payGoalUnit: 'year', workAuth: 'needs-sponsorship', workAuthLine: 'Open work permit (Canada)' },
+  { code: 'CA', currency: 'CAD', payFloor: 90000, payFloorUnit: 'year', payGoal: 120000, payGoalUnit: 'year', workAuth: 'needs-sponsorship', workAuthLine: 'Study permit (Canada)' },
   { code: 'GB', currency: 'GBP', payFloor: 55000, payFloorUnit: 'year', payGoal: 70000, payGoalUnit: 'year', workAuth: 'citizen', workAuthLine: 'British citizen' } ] };
 test('work-authorisation stops on a two-country job use the better reading', () => {
   const job = { title: 'Engineer', countries: ['CA', 'GB'], description: 'We cannot provide visa sponsorship.' };
@@ -108,7 +108,7 @@ test('a bare "citizens only" is not worded as British citizenship', () => {
 });
 test('the resume line and negotiation figures of a two-country job are never one country’s by alphabet', () => {
   const j = { countries: ['CA', 'GB'], title: 'Engineer' };
-  assert.doesNotMatch(JSON.stringify(planResume(lib, j, { profile: both })), /Open work permit|British citizen/);
+  assert.doesNotMatch(JSON.stringify(planResume(lib, j, { profile: both })), /Study permit|British citizen/);
   const p = draftPrompt('negotiate', { offer: '50,000' }, { job: { ...j, company: 'A', description: 'x' }, resume: 'r', profile: both });
   assert.doesNotMatch(p, /\$120,000|\$90,000|£/);
   // One country of record: its own line and its own currency.
@@ -146,17 +146,17 @@ test('a currency with too few figures reports nothing instead of joining another
 
 test('the resume prints the authorisation line of the job’s own country', () => {
   const profile = { countries: [
-    { code: 'CA', workAuthLine: 'Open work permit' },
+    { code: 'CA', workAuthLine: 'Study permit' },
     { code: 'GB', workAuthLine: 'British citizen, no sponsorship needed' } ] };
   const plan = planResume(lib, { countries: ['GB'], title: 'Engineer' }, { profile });
   assert.match(JSON.stringify(plan), /British citizen/);
-  assert.doesNotMatch(JSON.stringify(plan), /Open work permit/);
+  assert.doesNotMatch(JSON.stringify(plan), /Study permit/);
 });
 test('a job in a country with no authorisation line prints none, and a job with no country prints none', () => {
-  const profile = { countries: [{ code: 'CA', workAuthLine: 'Open work permit' }, { code: 'GB', workAuthLine: '' }] };
-  assert.doesNotMatch(JSON.stringify(planResume(lib, { countries: ['GB'], title: 'Engineer' }, { profile })), /Open work permit/);
-  assert.doesNotMatch(JSON.stringify(planResume(lib, { title: 'Engineer' }, { profile })), /Open work permit/);
-  assert.doesNotMatch(JSON.stringify(planResume(lib, { countries: ['FR'], title: 'Engineer' }, { profile })), /Open work permit/);
+  const profile = { countries: [{ code: 'CA', workAuthLine: 'Study permit' }, { code: 'GB', workAuthLine: '' }] };
+  assert.doesNotMatch(JSON.stringify(planResume(lib, { countries: ['GB'], title: 'Engineer' }, { profile })), /Study permit/);
+  assert.doesNotMatch(JSON.stringify(planResume(lib, { title: 'Engineer' }, { profile })), /Study permit/);
+  assert.doesNotMatch(JSON.stringify(planResume(lib, { countries: ['FR'], title: 'Engineer' }, { profile })), /Study permit/);
 });
 
 // A Job Bank posting located "Remote" or "Various locations" has an empty country list and canada:true. It is a

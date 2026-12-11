@@ -67,11 +67,11 @@ test('roles: suggestions from the resume, and a warning for far targets', () => 
 });
 
 test('profile answers are cleaned; pay floor and goal keep their own units', () => {
-  const p = cleanProfile({ targetRoles: 'Software Developer, , Software Developer', payFloor: '$35', payFloorUnit: 'hour', payGoal: '100,000', province: 'BC', workAuth: 'bogus', startDate: 'soon', extraRoles: ['Python Developer'] });
+  const p = cleanProfile({ targetRoles: 'Software Developer, , Software Developer', payFloor: '$22', payFloorUnit: 'hour', payGoal: '61,000', province: 'MB', workAuth: 'bogus', startDate: 'soon', extraRoles: ['Python Developer'] });
   assert.deepEqual(p.targetRoles, ['Software Developer']);
   const ca = countryIn(p, 'CA');
-  assert.deepEqual([ca.payFloor, ca.payFloorUnit, ca.payGoal, ca.payGoalUnit], [35, 'hour', 100000, 'year']);
-  assert.equal(yearly(35, 'hour'), 72800);
+  assert.deepEqual([ca.payFloor, ca.payFloorUnit, ca.payGoal, ca.payGoalUnit], [22, 'hour', 61000, 'year']);
+  assert.equal(yearly(22, 'hour'), 45760);
   assert.deepEqual([ca.workAuth, p.startDate], ['', '']);
   assert.deepEqual(searchRoles(p), ['Software Developer', 'Python Developer']);
 });

@@ -399,16 +399,16 @@ Review Focus #1 lives here: an existing `profile.json` must migrate, not reset.
 
 ```js
 test('an old profile becomes a one-country profile with the same filters', () => {
-  const out = cleanProfile({ province: 'BC', remote: 'yes', workAuth: 'open-work-permit',
-                             workAuthLine: 'Open work permit, no sponsorship needed',
-                             payFloor: 35, payFloorUnit: 'hour', payGoal: 100000, payGoalUnit: 'year', done: true });
+  const out = cleanProfile({ province: 'MB', remote: 'yes', workAuth: 'study-permit',
+                             workAuthLine: 'Study permit, eligible to work part-time',
+                             payFloor: 22, payFloorUnit: 'hour', payGoal: 61000, payGoalUnit: 'year', done: true });
   assert.equal(out.countries.length, 1);
   const ca = countryIn(out, 'CA');
-  assert.deepEqual(ca.regions, ['BC']);
+  assert.deepEqual(ca.regions, ['MB']);
   assert.equal(ca.mode, 'any');            // 'yes' meant remote allowed, not required
-  assert.equal(ca.workAuth, 'open-work-permit');
-  assert.equal(ca.workAuthLine, 'Open work permit, no sponsorship needed');
-  assert.equal(ca.payFloor, 35);
+  assert.equal(ca.workAuth, 'study-permit');
+  assert.equal(ca.workAuthLine, 'Study permit, eligible to work part-time');
+  assert.equal(ca.payFloor, 22);
   assert.equal(ca.currency, 'CAD');
   assert.equal(out.done, true);
 });
@@ -418,7 +418,7 @@ test("remote 'only' becomes remote mode, remote 'no' becomes onsite", () => {
 });
 test('two countries each keep their own rules', () => {
   const out = cleanProfile({ countries: [
-    { code: 'CA', mode: 'remote', regions: ['BC'], payFloor: 100000, payFloorUnit: 'year', currency: 'CAD', workAuth: 'needs-sponsorship' },
+    { code: 'CA', mode: 'remote', regions: ['MB'], payFloor: 61000, payFloorUnit: 'year', currency: 'CAD', workAuth: 'needs-sponsorship' },
     { code: 'GB', mode: 'hybrid', regions: ['LDN'], payFloor: 55000, payFloorUnit: 'year', currency: 'GBP', workAuth: 'citizen' },
   ]});
   assert.equal(countryIn(out, 'GB').workAuth, 'citizen');
@@ -426,7 +426,7 @@ test('two countries each keep their own rules', () => {
 });
 test('junk is dropped, not kept', () => {
   const out = cleanProfile({ countries: [
-    { code: 'ZZ' }, { code: 'GB', mode: 'teleport', regions: ['BC', 'LDN'], workAuth: 'open-work-permit' } ]});
+    { code: 'ZZ' }, { code: 'GB', mode: 'teleport', regions: ['BC', 'LDN'], workAuth: 'study-permit' } ]});
   assert.equal(out.countries.length, 1);
   assert.equal(countryIn(out, 'GB').mode, 'any');          // unknown mode falls back
   assert.deepEqual(countryIn(out, 'GB').regions, ['LDN']);  // a CA region is not a GB region
@@ -548,11 +548,11 @@ that country has no line. Test:
 ```js
 test('the resume prints the authorisation line of the job’s own country', () => {
   const profile = { countries: [
-    { code: 'CA', workAuthLine: 'Open work permit' },
+    { code: 'CA', workAuthLine: 'Study permit' },
     { code: 'GB', workAuthLine: 'British citizen, no sponsorship needed' } ]};
   const plan = planResume(lib, { countries: ['GB'], title: 'Engineer' }, { profile });
   assert.match(JSON.stringify(plan), /British citizen/);
-  assert.doesNotMatch(JSON.stringify(plan), /Open work permit/);
+  assert.doesNotMatch(JSON.stringify(plan), /Study permit/);
 });
 ```
 

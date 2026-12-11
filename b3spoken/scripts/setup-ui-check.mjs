@@ -81,8 +81,8 @@ try {
   ok((await authOf('GB')).join() === 'citizen,settled,pre-settled,skilled-worker,graduate-visa,needs-sponsorship' && (await authOf('CA')).includes('permanent-resident') && !(await authOf('GB')).includes('permanent-resident'), 'each country offers its own work-authorization list');
   ok(await page.locator('#c-GB-regions input').count() === 12 && await page.locator('#c-CA-regions input').count() === 13, 'regions come from the country, 12 and 13');
   await page.fill('#targetRoles', 'Software Developer');
-  await page.selectOption('#c-CA-mode', 'remote'); await page.fill('#c-CA-payFloor', '35'); await page.selectOption('#c-CA-payFloorUnit', 'hour');
-  await page.selectOption('#c-CA-workAuth', 'open-work-permit'); await page.check('#c-CA-regions input[value=BC]');
+  await page.selectOption('#c-CA-mode', 'remote'); await page.fill('#c-CA-payFloor', '22'); await page.selectOption('#c-CA-payFloorUnit', 'hour');
+  await page.selectOption('#c-CA-workAuth', 'study-permit'); await page.check('#c-CA-regions input[value=MB]');
   await page.selectOption('#c-GB-mode', 'hybrid'); await page.fill('#c-GB-payFloor', '30000'); await page.selectOption('#c-GB-payFloorUnit', 'year');
   await page.selectOption('#c-GB-workAuth', 'skilled-worker'); await page.check('#c-GB-regions input[value=LDN]');
   await page.click('#questionsNext');
@@ -91,7 +91,7 @@ try {
   await page.waitForSelector('#step-roles:not([hidden])');
   const saved = app.profile().countries;
   ok(saved.map(c => c.code).join() === 'CA,GB', 'both entries saved, in the order they were picked');
-  ok(saved[0].mode === 'remote' && saved[0].payFloor === 35 && saved[0].payFloorUnit === 'hour' && saved[0].workAuth === 'open-work-permit' && saved[0].regions.join() === 'BC' && saved[0].currency === 'CAD', 'Canada kept its own values');
+  ok(saved[0].mode === 'remote' && saved[0].payFloor === 22 && saved[0].payFloorUnit === 'hour' && saved[0].workAuth === 'study-permit' && saved[0].regions.join() === 'MB' && saved[0].currency === 'CAD', 'Canada kept its own values');
   ok(saved[1].mode === 'hybrid' && saved[1].payFloor === 30000 && saved[1].payFloorUnit === 'year' && saved[1].workAuth === 'skilled-worker' && saved[1].regions.join() === 'LDN' && saved[1].currency === 'GBP', 'the United Kingdom kept its own values');
   ok(saved.every(c => !('province' in c)) && !('province' in app.profile()) && !('payFloor' in app.profile()), 'no flat profile keys');
   await page.goto(`${base}/setup`);
@@ -100,7 +100,7 @@ try {
   await page.locator('#resumeNext').evaluate(b => { b.disabled = false; b.click(); });
   await page.waitForSelector('#step-questions:not([hidden])');
   const val = id => page.inputValue(id);
-  ok([await val('#c-CA-mode'), await val('#c-CA-payFloor'), await val('#c-CA-payFloorUnit'), await val('#c-CA-workAuth')].join() === 'remote,35,hour,open-work-permit' && await page.isChecked('#c-CA-regions input[value=BC]'), 'after reload Canada shows what was saved');
+  ok([await val('#c-CA-mode'), await val('#c-CA-payFloor'), await val('#c-CA-payFloorUnit'), await val('#c-CA-workAuth')].join() === 'remote,22,hour,study-permit' && await page.isChecked('#c-CA-regions input[value=MB]'), 'after reload Canada shows what was saved');
   ok([await val('#c-GB-mode'), await val('#c-GB-payFloor'), await val('#c-GB-payFloorUnit'), await val('#c-GB-workAuth')].join() === 'hybrid,30000,year,skilled-worker' && await page.isChecked('#c-GB-regions input[value=LDN]'), 'after reload the United Kingdom shows what was saved');
   ok(await page.locator('#c-CA').isVisible() && await page.locator('#c-GB').isVisible(), 'after reload both blocks are open');
   await page.uncheck('#countryPick input[value=CA]'); await page.uncheck('#countryPick input[value=GB]');

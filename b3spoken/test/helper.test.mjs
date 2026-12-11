@@ -226,7 +226,7 @@ test('a card shows the employer’s own words, with a bare "About us" heading dr
 
 
 // Pay is per country now, so the answer a form gets is the one for the country the job is in.
-const CA_PAY = { code: 'CA', payFloor: 35, payFloorUnit: 'hour', payGoal: 100000, payGoalUnit: 'year' };
+const CA_PAY = { code: 'CA', payFloor: 22, payFloorUnit: 'hour', payGoal: 61000, payGoalUnit: 'year' };
 const GB_PAY = { code: 'GB', payFloor: 30000, payFloorUnit: 'year', payGoal: 45000, payGoalUnit: 'year' };
 const CA_JOB = { countries: ['CA'] }, GB_JOB = { countries: ['GB'] };
 
@@ -250,8 +250,8 @@ test('pay and start date come from the profile as numbers, and a stored answer a
   assert.deepEqual(app.applyAnswers(CA_JOB).fields, {});
   app.saveProfile({ countries: [CA_PAY], startDate: '2027-01-04' });
   let f = app.applyAnswers(CA_JOB).fields;
-  assert.equal(f.payFloor.value, '72800');
-  assert.equal(f.payTarget.value, '100000');
+  assert.equal(f.payFloor.value, '45760');
+  assert.equal(f.payTarget.value, '61000');
   assert.equal(f.earliestStart.value, '2027-01-04');
   app.saveContactAnswers({ earliestStart: 'Immediately' });
   f = app.applyAnswers(CA_JOB).fields;
@@ -264,7 +264,7 @@ test('pay is the figure of the job\'s own country, and nothing where the job has
   const dir = tmp();
   const app = createApp(dir, { offline: true, log: () => {}, deps: { detect: async () => ({}) } });
   app.saveProfile({ countries: [CA_PAY, GB_PAY], startDate: '2027-01-04' });
-  assert.equal(app.applyAnswers(CA_JOB).fields.payFloor.value, '72800');
+  assert.equal(app.applyAnswers(CA_JOB).fields.payFloor.value, '45760');
   assert.equal(app.applyAnswers(GB_JOB).fields.payFloor.value, '30000');
   assert.equal(app.applyAnswers(GB_JOB).fields.payTarget.value, '45000');
   for (const job of [{ countries: ['CA', 'GB'] }, { countries: [] }, undefined]) {
