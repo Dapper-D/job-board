@@ -122,3 +122,18 @@ test('country.mjs still imports nothing', async () => {
   const { readFileSync } = await import('node:fs');
   assert.doesNotMatch(readFileSync(new URL('../src/scan/country.mjs', import.meta.url), 'utf8'), /^\s*import\s/m);
 });
+
+// ---- final fix wave ----
+test('a Canadian province name does not outrank a US state beside it', () => {
+  assert.deepEqual(countriesOf('Ontario, CA'), []);          // Ontario, California
+  assert.deepEqual(countriesOf('Ontario, OR'), []);
+  assert.deepEqual(countriesOf('Ontario, California'), []);
+  assert.deepEqual(countriesOf('Quebec, MO'), []);
+  assert.deepEqual(countriesOf('Ontario, CA, USA'), []);
+  assert.deepEqual(countriesOf('Ontario, Canada'), ['CA']);  // the country name still wins
+  assert.deepEqual(countriesOf('Vancouver, WA'), []);
+  assert.deepEqual(countriesOf('London, ON'), ['CA']);
+  assert.deepEqual(countriesOf('Toronto, Canada'), ['CA']);
+  assert.deepEqual(countriesOf('Toronto, Ontario, CA'), ['CA']);   // CA as the ISO code after a real city
+  assert.deepEqual(countriesOf('Ontario'), ['CA']);
+});

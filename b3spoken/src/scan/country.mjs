@@ -31,6 +31,13 @@ export const NOT_CANADA = new RegExp(`\\b(uk|united kingdom|england|scotland|wal
 // CA is left out: it is Canada's own code as often as California's.
 const US_STATE_END = /,\s*(AL|AK|AZ|AR|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC)(\s+\d{5}(-\d{4})?)?\s*$/;
 
+// US states written out, ending the place ("Ontario, California"). Not helper/places-gb.mjs's `foreign`: that lists
+// Canadian provinces as foreign too, and would veto every Canadian job.
+const US_STATE_NAMES = /,\s*(alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|washington|west virginia|wisconsin|wyoming|district of columbia)(\s+\d{5}(-\d{4})?)?\s*$/i;
+// A province's name used as a US city's name, then California's code: "Ontario, CA" is Ontario, California. Only when the
+// province is the whole first segment: "Toronto, Ontario, CA" has a real Canadian city before it.
+const PROVINCE_THEN_CA = new RegExp(`^\\s*(${PROVINCES.join('|')})\\s*,\\s*CA(\\s+\\d{5}(-\\d{4})?)?\\s*$`, 'i');
+
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const CITY_RES = CITIES.map(c => new RegExp(`(^|[^a-z])${esc(c)}([^a-z]|$)`));
 const CODE_RES = CODES.map(c => new RegExp(`(,|\\(|\\s-)\\s*${c}\\b(?!-)`));
@@ -45,6 +52,9 @@ function inCanada(part) {
   if (/\bcanada\b|\bcanadian\b|\bcan\b(?= *$)|\(can\)/i.test(part)) return true;
   // "Ontario, CA, United States" is Ontario, California.
   if (US.test(part)) return false;
+  // A written-out or coded US state, or "Ontario, CA", puts a province-named place in the US, so it is checked before the
+  // province name below. A part with a province in it and no such ending ("Burnaby, British Columbia") is unaffected.
+  if (US_STATE_END.test(part) || US_STATE_NAMES.test(part) || PROVINCE_THEN_CA.test(part)) return false;
   if (PROVINCES.some(p => low.includes(p))) return true;
   if (CODE_RES.some(re => re.test(part))) return true;
   if (CA_POSTCODE.test(part)) return true;
