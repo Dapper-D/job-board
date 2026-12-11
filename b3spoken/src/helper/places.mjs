@@ -67,7 +67,7 @@ const codeRes = CODES.map(c => [new RegExp(`(?:^|[,(/]|\\s-|\\bCA-|\\(CAN\\)|${S
 // "Abbotsford, Victoria, Australia" isn't in BC. A part with a US state ("Kirkland, WA") is read for Canadian province
 // names and codes only, never for city names; "Montréal, Québec, CA, H3A 0A8" has CA as the country, and its province.
 const US_STATE = /,\s*(AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC)\b(?!-)/;
-const COUNTRY = /\b(united states|usa|u\.s\.a?|uk|united kingdom|england|scotland|wales|ireland|australia|new zealand|india|germany|france|philippines|south africa|jamaica|guyana|texas|virginia|california|florida|new york|illinois|washington|massachusetts|ohio|michigan|minnesota|wisconsin|georgia)\b/i;
+const COUNTRY = /\b(united states|usa|u\.s\.a?|uk|united kingdom|england|scotland|wales|northern ireland|ireland|britain|great britain|gb|west yorkshire|greater london|greater manchester|australia|new zealand|india|germany|france|philippines|south africa|jamaica|guyana|texas|virginia|california|florida|new york|illinois|washington|massachusetts|ohio|michigan|minnesota|wisconsin|georgia)\b/i;
 const NAME_RES = Object.entries(NAMES).flatMap(([code, list]) => list.map(n => [new RegExp(`(^|[^a-z])${n}(?![a-z])`), code]));
 
 /** provincesOf("Burnaby, Canada / Toronto Office") -> Set {'BC', 'ON'} */

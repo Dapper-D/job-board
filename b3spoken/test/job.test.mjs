@@ -61,3 +61,13 @@ test('"Copy of" left over from an employer\'s hiring system is dropped from the 
   const { makeJob } = await import('../src/scan/job.mjs');
   assert.equal(makeJob({ source: 'lever', company: 'Acme', title: 'Copy of Software Developer', url: 'https://jobs.lever.co/acme/1' }).title, 'Software Developer');
 });
+
+test('UK places outside England are not Canada', () => {
+  for (const loc of ['Halifax, West Yorkshire', 'Glasgow, Scotland', 'Cardiff, Wales',
+                     'Belfast, Northern Ireland', 'London, GB', 'Bristol, Great Britain'])
+    assert.equal(isCanada(loc, false), false, loc);
+});
+test('Canadian places with UK-shared names still are Canada', () => {
+  for (const loc of ['Halifax, NS', 'Halifax, Nova Scotia', 'London, ON', 'Toronto, Canada', 'Toronto, Canada — 16GB RAM role'])
+    assert.equal(isCanada(loc, false), true, loc);
+});

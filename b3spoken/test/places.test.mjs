@@ -68,3 +68,8 @@ test('a job open to several regions lists its Canadian places first', () => {
   const j = { id: 'x', title: 'Developer', company: 'Acme', location: 'Remote US / Remote Canada', remote: true, postedAt: new Date().toISOString(), description: 'Build things' };
   assert.equal(jobsMod.queryJobs([j], { sort: 'date' }).jobs[0].location, 'Remote Canada / Remote US');
 });
+
+test('a UK location resolves to no province', () => {
+  for (const loc of ['Halifax, West Yorkshire', 'Surrey, GB', 'Richmond, Greater London'])
+    assert.equal(provincesOf(loc).size, 0, loc);
+});
