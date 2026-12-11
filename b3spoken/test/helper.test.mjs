@@ -447,7 +447,7 @@ test('a job\'s country is read the way the board reads it, so Job Bank "Remote" 
   assert.equal(rulesFor(profile, { countries: ['CA', 'GB'] }), undefined);
 });
 
-test('/api/countries names each country and survives one with no auth list or currency', async () => {
+test('/api/countries names each country, with currency, auth list and regions', async () => {
   const { createServer } = await import('../src/helper/server.mjs');
   const app = createApp(tmp(), { offline: true, log: () => {}, deps: { detect: async () => ({}) } });
   const srv = createServer(app, { token: 'tok' });
@@ -455,6 +455,15 @@ test('/api/countries names each country and survives one with no auth list or cu
   try {
     const list = await (await fetch(`http://127.0.0.1:${port}/api/countries`, { headers: { 'x-b3spoken-token': 'tok' } })).json();
     assert.deepEqual(list.map(c => [c.code, c.name]), [['CA', 'Canada'], ['GB', 'the United Kingdom']]);
-    assert.ok(list.every(c => Array.isArray(c.auth) && c.currency && c.regions.length));
+    assert.ok(list.every(c => Array.isArray(c.auth) && c.auth.length && c.currency && c.regions.length));
   } finally { await srv.close(); }
+});
+
+test('a country with no auth list, currency or name still gets an entry, and a warning naming what is missing', async () => {
+  const { countriesPayload } = await import('../src/helper/server.mjs');
+  const warned = [];
+  const out = countriesPayload(['CA', 'ZZ'], m => warned.push(m));
+  assert.deepEqual(out[1], { code: 'ZZ', name: 'ZZ', currency: '', auth: [], regions: [] }, 'usable, not a throw');
+  assert.equal(warned.length, 1, 'CA is complete and says nothing');
+  assert.match(warned[0], /country ZZ has no name, no currency, no work-authorisation list/);
 });

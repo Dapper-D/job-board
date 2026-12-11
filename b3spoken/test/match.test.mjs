@@ -158,3 +158,16 @@ test('a job in a country with no authorisation line prints none, and a job with 
   assert.doesNotMatch(JSON.stringify(planResume(lib, { title: 'Engineer' }, { profile })), /Open work permit/);
   assert.doesNotMatch(JSON.stringify(planResume(lib, { countries: ['FR'], title: 'Engineer' }, { profile })), /Open work permit/);
 });
+
+// A Job Bank posting located "Remote" or "Various locations" has an empty country list and canada:true. It is a
+// Canadian job, so the Canadian pay and work-authorisation stops must judge it, the same as the board and the prefill.
+test('a Job Bank-shaped job (empty countries, canada: true) gets Canada\'s pay stop and citizenship stop', () => {
+  const ca = (extra = {}) => ({ countries: [{ code: 'CA', payFloor: 90000, payFloorUnit: 'year', currency: 'CAD', workAuth: 'permanent-resident', ...extra }] });
+  const bank = { title: 'Engineer', countries: [], canada: true, salary: '$50,000 a year', description: '' };
+  assert.ok(stopsOf(bank, ca()).some(s => /below your lowest/.test(s) && /\$50,000/.test(s) && /\$90,000/.test(s)), 'pay below the CA floor stops it');
+  const cit = { title: 'Engineer', countries: [], canada: true, description: 'Must be a Canadian citizen.' };
+  assert.ok(stopsOf(cit, ca()).some(s => /Canadian citizenship/.test(s)), 'the CA work-authorisation stop fires');
+  assert.deepEqual(stopsOf(cit, ca({ workAuth: 'citizen' })), [], 'and not for a citizen');
+  // the same evidence missing means no country, as before
+  assert.deepEqual(stopsOf({ ...bank, canada: false }, ca()).filter(s => /below your lowest/.test(s)), []);
+});

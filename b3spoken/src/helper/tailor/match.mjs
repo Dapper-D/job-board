@@ -278,10 +278,12 @@ export const SYMBOL = { CAD: "$", GBP: "£" };
 // work-authorisation line, the negotiation figures and the review read, so they can never disagree. A job in two
 // picked countries has no single country of record (job.countries is sorted, so "the first" would only mean
 // alphabetical), and nothing is printed rather than a guess; so is a job in no picked country or in none at all.
+// The one place a job's countries are read here (rulesFor and scoreJob both call it). Same reading as the board's
+// jobCountries (jobs.mjs, not imported), plus a single `country`: an empty list with `canada: true` (Job Bank's
+// "Remote" postings) is Canada.
+const countriesOfJob = (job) => (job?.countries?.length ? job.countries : job?.country ? [job.country] : job?.canada ? ["CA"] : []);
 export const rulesFor = (profile, job) => {
-  // Same reading as the board's jobCountries (jobs.mjs, not imported here), plus a single `country`: an empty list
-  // with `canada: true` (Job Bank's "Remote" postings) is Canada.
-  const codes = job?.countries?.length ? job.countries : job?.country ? [job.country] : job?.canada ? ["CA"] : [];
+  const codes = countriesOfJob(job);
   const mine = codes.map((c) => countryIn(profile, c)).filter(Boolean);
   return mine.length === 1 ? mine[0] : undefined;
 };
@@ -370,8 +372,7 @@ export function scoreJob(job, ctx) {
   // because they can take it in either one. A job in no picked country has no rules to judge it by: only the region
   // stop still applies, judged under every country the person did pick (a UK-only title is another region to a Canadian
   // person), and the job is dropped from the board upstream anyway.
-  const jobCountries = job.countries?.length ? job.countries : job.country ? [job.country] : [];
-  const own = jobCountries.map((c) => countryIn(p, c)).filter(Boolean);
+  const own = countriesOfJob(job).map((c) => countryIn(p, c)).filter(Boolean);
   const judges = (own.length ? own : p.countries || []).map((rules) => judgeIn(rules, job, feat, own.length > 0));
   const chosen = judges.reduce((best, j) => (!best || j.stops.length + j.region.length < best.stops.length + best.region.length ? j : best), null);
   // Pay is judged apart from the other stops. Only a picked country whose currency is the figure's can judge it;

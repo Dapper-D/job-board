@@ -11,8 +11,18 @@ import { queryJobs, PROVINCES, VIEWS, viewCounts, DEFAULT_AGE_DAYS } from './job
 import { readAsset } from './assets.mjs';
 import { regionsFor, regionName } from './places.mjs';
 import { AUTH_BY_COUNTRY, CURRENCY } from './profile.mjs';
-const COUNTRY_NAMES = { CA: 'Canada', GB: 'the United Kingdom' };
 import { COUNTRIES } from '../scan/country.mjs';
+
+const COUNTRY_NAMES = { CA: 'Canada', GB: 'the United Kingdom' };
+// What setup and the board know about each country. A country missing its auth list, currency or name still gets an
+// entry (the page stays usable) and a warning naming exactly what is absent.
+export function countriesPayload(codes = COUNTRIES, warn = console.warn) {
+  return codes.map(code => {
+    const missing = [['name', COUNTRY_NAMES[code]], ['currency', CURRENCY[code]], ['work-authorisation list', AUTH_BY_COUNTRY[code]]].filter(([, v]) => !v).map(([k]) => k);
+    if (missing.length) warn(`B3spoken: country ${code} has no ${missing.join(', no ')}; add it to COUNTRY_NAMES in server.mjs and to CURRENCY and AUTH_BY_COUNTRY in profile.mjs.`);
+    return { code, name: COUNTRY_NAMES[code] || code, currency: CURRENCY[code] || '', auth: AUTH_BY_COUNTRY[code] ?? [], regions: regionsFor(code).map(r => ({ code: r, name: regionName(code, r) })) };
+  });
+}
 
 const page = f => readAsset(`src/helper/public/${f}`);
 const STATIC = { '/app.js': 'text/javascript; charset=utf-8', '/roles.js': 'text/javascript; charset=utf-8', '/app.css': 'text/css; charset=utf-8', '/setup.js': 'text/javascript; charset=utf-8' };
@@ -150,7 +160,7 @@ export function createServer(app, { token = randomBytes(24).toString('base64url'
       if (route === 'POST /api/career') return send(res, 200, await app.career({ again: (await readBody(req)).again === true }));
       if (route === 'PUT /api/roles') return send(res, 200, app.saveRoles(await readBody(req)));
       // What the setup page and the board's filters need to know about each country this build can search.
-      if (route === 'GET /api/countries') return send(res, 200, COUNTRIES.map(code => ({ code, name: COUNTRY_NAMES[code] || code, currency: CURRENCY[code] || '', auth: AUTH_BY_COUNTRY[code] ?? [], regions: regionsFor(code).map(r => ({ code: r, name: regionName(code, r) })) })));
+      if (route === 'GET /api/countries') return send(res, 200, countriesPayload());
       if (route === 'GET /api/profile') return send(res, 200, app.profile());
       if (route === 'PUT /api/profile') return send(res, 200, app.saveProfile(await readBody(req)));
       return send(res, 404, { error: 'not found' });
