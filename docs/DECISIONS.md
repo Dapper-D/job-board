@@ -12,6 +12,61 @@ ledger of the run that declined them.
 
 ---
 
+## 2026-12-11 — Countries (the UK first)
+
+From [`work/records/2026-12-11-countries-uk/ledger.md`](work/records/2026-12-11-countries-uk/ledger.md).
+
+- **A job carries a list of countries, not one.** On the live pool, 103 jobs name both Canada and the UK
+  ("Remote (Canada, United Kingdom, United States)" and the like). A single-valued field has to turn two
+  countries into none, which would drop every one of them from both boards. The list is sorted, possibly empty,
+  and empty means nobody's board. *If wrong:* the field is an array everywhere instead of a scalar, and a
+  genuinely two-country posting shows on two boards.
+- **`pool.json.gz` keeps its name, keeps being Canada, and keeps carrying `canada: true`.** Installed 0.1.21 and
+  0.1.22 copies read that exact file and need no change. The scan's own description carry-forward fetches that
+  same URL, and the carry-forward is the whole time budget: 4,889 of 5,171 descriptions on the 2026-12-10 run
+  were reused rather than re-read. `canada` is derived from the country list when the pool is written, never
+  inherited from a record. The UK pool is `pool-GB.json.gz`. *If wrong:* a renamed file strands every installed
+  helper on a stale board and starves the descriptions of the scan's budget.
+- **`places.mjs` is not moved or renamed.** `public-build-check.mjs` names it by path and fails if it is
+  missing, and the private build's one extra feature lives inside it. UK place data is a sibling file,
+  `places-gb.mjs`, and the two skip lists for foreign places are separate: the Canadian lookup skips the UK and
+  the UK lookup skips Canada and the US, because one shared list would make a UK county skip itself. *If wrong:*
+  a moved file trips the check that guards the public build, or a shared list leaves UK jobs with no region.
+- **Pay floor and goal are per country, typed in, with no currency conversion.** Each country entry has its own
+  floor, goal and currency. A figure is only compared with a floor in its own currency, and prints with its own
+  symbol. *If wrong:* a person with two countries types two numbers instead of one converted figure.
+- **A job is given a country only on positive evidence.** A bare ambiguous city name (a Halifax, a Richmond, a
+  Manchester) assigns none, and a job with none appears on no board. Invisible is recoverable; filed under the
+  wrong country gets a wrong pay floor and a wrong work-authorisation rule applied silently, which is not.
+  Every rule checks an explicit country name first, then vetoes a foreign place, then falls back to weaker
+  evidence; a rule added later must keep that order. *If wrong:* some real jobs are missing until the evidence
+  list grows.
+- **Bare "London" stays invisible, and that is final for now.** Measured: 66 of the 103 country-less UK
+  postings in a bounded run, about 6% of UK postings. The recovery considered was marking UK employers'
+  `homeCountry` as `GB`. Rejected, because the home-country veto does not catch bare `Chicago`, `Austin`,
+  `Paris`, `Dublin`, `Sydney`, `Remote - US` or `Remote - EMEA`, so a UK employer posting in Chicago would land
+  on the UK board. A narrower rule, "bare London is `GB` only where the employer's own country is `GB`", is the
+  right shape if it is ever wanted. *If wrong:* about 6% of UK postings stay invisible.
+- **The board's country filter comes from the profile, never from the board's own saved view filter.** The
+  saved filter is what the person last narrowed the view to; it is not a statement about where they will work.
+  Documents are prepared, and reviews queued, for every job in the profile's countries whatever the view shows.
+  Setup writes the profile and nothing else; the view starts unfiltered and its default is never written back as
+  a profile fact. *If wrong:* narrowing the view could stop documents being prepared for jobs outside it.
+- **Two separate postings of one role in different countries stay two jobs; one posting spanning two countries
+  stays one.** Dedupe keys on the country list, so "Account Executive (Toronto)" and "Account Executive
+  (London)" are two records, while one posting naming both lands in both pools as one job. *If wrong:* a
+  two-country posting shows on two boards, and a pair of near-identical postings is counted twice.
+- **On a job in two of a person's countries, documents print nothing about work authorisation.** The resume
+  line and the prompts use a country's rules only when the job is in exactly one of the person's countries;
+  pay is judged separately, per currency. Fewest-stops survives only for the work-authorisation, clearance and
+  region stops. *If wrong:* weaker output on those jobs, never a wrong statement.
+- **A country's guard thresholds are separate constants.** "Lost half of yesterday's jobs" applies only when
+  yesterday's count was at least 100, below that it warns, and Canada's absolute floor is unconditional, so a
+  small new country can wobble without stopping Canada's publish. *If wrong:* a collapsed small country
+  publishes with a warning only.
+
+---
+
 ## 2026-12-08 — Folder-based working record
 
 - **Executed directly on `main` rather than in a worktree on a feature branch.** The design and the plan both put

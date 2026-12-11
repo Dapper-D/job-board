@@ -7,6 +7,7 @@ For what is live right now, see [`../STATE.md`](../STATE.md). For decisions alre
 
 | Started | What | Status |
 |---|---|---|
+| 2026-12-11 | [Countries: the UK first](2026-12-11-countries-uk.md) | built on `countries-uk`, not pushed |
 | 2026-12-08 | [The questions box](2026-12-08-questions-box.md) | built on the private branch |
 | 2026-12-08 | [Folder-based working record](2026-12-08-folder-based-workflow.md) | done |
 | 2026-11-26 | [Apply assistant, slice 1](2026-11-26-apply-assistant.md) | removed 2026-12-09; its honesty checks live on in the questions box |

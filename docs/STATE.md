@@ -3,7 +3,7 @@
 This is state, not rules. Rules are in [`../CLAUDE.md`](../CLAUDE.md); decisions already made are in
 [`DECISIONS.md`](DECISIONS.md). Rewrite this file whenever one of the lines below moves.
 
-Last checked: 2026-12-08.
+Last checked: 2026-12-08 for what is live. The in-flight and waiting sections were updated 2026-12-11.
 
 ## Live
 
@@ -16,6 +16,11 @@ Last checked: 2026-12-08.
   docs privacy check.
 
 ## In flight
+
+- **Countries, the UK first** — [`work/2026-12-11-countries-uk.md`](work/2026-12-11-countries-uk.md). Built and
+  reviewed on the branch `countries-uk` (22 commits off `main` at `bffffd6`, 594 tests, all three checks pass).
+  **Not pushed, no pull request, nothing released, nothing from it live.** The scan still publishes only
+  `pool.json.gz` until it is merged and the workflow runs.
 
 - **The apply assistant is gone.** It drove a real Chrome over the DevTools protocol to fill employers' forms.
   Removed entirely on 2026-12-09 at the owner's request, about 5,000 lines, after it had never once run on
@@ -32,20 +37,26 @@ Last checked: 2026-12-08.
 
 ## Waiting on him
 
-1. **Add two checks to the "Protect main" ruleset.** `main` is already protected and already requires the test
+1. **The countries branch.** Run the release workflow once by hand with `workflow_dispatch` and read the upload
+   step's output before any release: the two new `gh release upload --clobber` calls
+   (`pool/pool*.json.gz`, then `pool/pool-meta*.json pool/report.json`) have never run, and no reviewer could
+   test how `gh` expands those globs. Then push, open any pull request, cherry-pick onto
+   `private-job-city-address` and cut the release. See [the work page](work/2026-12-11-countries-uk.md).
+
+2. **Add two checks to the "Protect main" ruleset.** `main` is already protected and already requires the test
    suite on all three platforms. It does not require `public-build-check` or `docs-privacy-check`, so those two
    report but cannot block a merge — and the PR that turned the public app into the private one was a merge.
    Adding those two contexts to the existing ruleset closes it.
-2. **Delete twelve merged remote branches** at github.com/Dapper-D/job-board/branches. All verified to hold
+3. **Delete twelve merged remote branches** at github.com/Dapper-D/job-board/branches. All verified to hold
    nothing `main` or the private branch lack. Deleting a remote branch is blocked from this session by policy,
    so it is his to do. Keep `main`, `private-job-city-address` and `b3spoken-board-redesign`, which holds one
    unmerged commit — a board redesign worth looking at before it is thrown away.
-3. **`apply-assistant-slice-1` can go now,** along with its test fixtures that carry a collaborator's real first
+4. **`apply-assistant-slice-1` can go now,** along with its test fixtures that carry a collaborator's real first
    name in sentences about who built what. The branch's code was removed from both builds on 2026-12-09.
 
 ## Branches
 
-Three, and all three are live: `main`, `private-job-city-address`, and `apply-assistant-slice-1`.
+Three are live: `main`, `private-job-city-address`, and `apply-assistant-slice-1`. A fourth, `countries-uk`, exists locally only (a worktree) and has not been pushed.
 
 Thirteen were deleted on 2026-12-08, every one fully merged into main with nothing on it main did not already
 have, checked individually before deletion with `git branch -d` (which refuses an unmerged branch): the
