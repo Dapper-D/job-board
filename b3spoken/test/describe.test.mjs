@@ -1,7 +1,7 @@
 // Descriptions the job lists leave out are read from each job's own page, once, and kept from day to day.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { descriptionFromHtml, workdayDetailUrl, oracleDetailUrl, describeMissing } from '../src/scan/describe.mjs';
+import { descriptionFromHtml, workdayDetailUrl, oracleDetailUrl, describeMissing, previousDescriptions } from '../src/scan/describe.mjs';
 
 const LONG = 'You will build and run our payments services in Python and Go, review code, and work with product and security teams on new features.';
 
@@ -70,4 +70,45 @@ test('a host that keeps failing is left alone for the day instead of using up th
   const r = await describeMissing(pool, new Map(), {}, { today: '2026-11-10', now, read: async () => { calls++; throw new Error('HTTP 403'); } });
   assert.equal(calls, 15);
   assert.equal(r.left, 25);
+});
+
+test('the description budget is shared, not taken', async () => {
+  const mk = (cc, n) => Array.from({ length: n }, (_, i) => ({ id: cc + i, source: 'workday', url: `https://${cc}.wd3.myworkdayjobs.com/j/${i}`, description: '', countries: [cc], postedAt: cc === 'GB' ? '2026-11-10T00:00:00Z' : '2026-11-05T00:00:00Z' }));
+  const pool = [...mk('GB', 4000), ...mk('CA', 4000)];
+  const read = [];
+  const now = Date.parse('2026-11-10T12:00:00Z');
+  const r = await describeMissing(pool, new Map(), {}, { today: '2026-11-10', now, perDay: 3000, perCountry: true, concurrency: 1, read: async j => { read.push(j.id); return { description: LONG }; } });
+  const ca = read.filter(id => id.startsWith('CA')).length, gb = read.filter(id => id.startsWith('GB')).length;
+  assert.equal(ca + gb, 3000);
+  assert.ok(ca >= 200 && gb >= 200);
+  assert.ok(Math.abs(ca - 1500) <= 5 && Math.abs(gb - 1500) <= 5, `${ca}/${gb}`);
+  assert.equal(r.left, 5000);
+  // without perCountry the newer country takes it all, which is what this guards against
+  const read2 = [];
+  await describeMissing(mk('GB', 400).concat(mk('CA', 400)), new Map(), {}, { today: '2026-11-10', now, perDay: 300, concurrency: 1, read: async j => { read2.push(j.id); return { description: LONG }; } });
+  assert.equal(read2.filter(id => id.startsWith('CA')).length, 0);
+});
+
+test('a small country gets only what it needs and the rest goes to the big one', async () => {
+  const mk = (cc, n) => Array.from({ length: n }, (_, i) => ({ id: cc + i, source: 'workday', url: `https://${cc}.wd3.myworkdayjobs.com/j/${i}`, description: '', countries: [cc], postedAt: '2026-11-09T00:00:00Z' }));
+  const read = [];
+  await describeMissing([...mk('GB', 10), ...mk('CA', 900)], new Map(), {}, { today: '2026-11-10', now: Date.parse('2026-11-10T12:00:00Z'), perDay: 500, perCountry: true, concurrency: 1, read: async j => { read.push(j.id); return { description: LONG }; } });
+  assert.equal(read.filter(id => id.startsWith('GB')).length, 10);
+  assert.equal(read.length, 500);
+});
+
+test('yesterday’s descriptions are fetched from every country’s pool, Canada by its old name', async () => {
+  const { gzipSync } = await import('node:zlib');
+  const urls = [];
+  const fake = async url => {
+    urls.push(url.split('/').pop());
+    const cc = url.includes('-GB') ? 'GB' : 'CA';
+    return { ok: true, arrayBuffer: async () => gzipSync(JSON.stringify({ jobs: [{ id: cc + '1', source: 'workday', description: LONG }] })) };
+  };
+  const m = await previousDescriptions(undefined, 'o/r', fake);
+  assert.deepEqual(urls.sort(), ['pool-GB.json.gz', 'pool.json.gz']);
+  assert.deepEqual([...m.keys()].sort(), ['CA1', 'GB1']);
+  // a failing UK fetch does not lose Canada's
+  const m2 = await previousDescriptions(undefined, 'o/r', async url => { if (url.includes('-GB')) throw new Error('x'); return fake(url); });
+  assert.deepEqual([...m2.keys()], ['CA1']);
 });

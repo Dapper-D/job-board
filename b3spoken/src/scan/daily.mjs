@@ -1,8 +1,9 @@
 // The daily shared scan (step 2). Reads every employer and job site, keeps jobs in Canada,
 // cross-checks job-site jobs against the employer's own board (unconfirmed ones are dropped), removes duplicates,
 // and writes the job pool that everyone's helper downloads:
-//   out/pool.json.gz   the jobs (gzip JSON)
+//   out/pool.json.gz   Canada's jobs (gzip JSON); the name and the canada:true flag are what every installed copy reads
 //   out/pool-meta.json count, time, size and SHA-256 of pool.json.gz, so the helper can check what it downloaded
+//   out/pool-<CC>.json.gz, out/pool-meta-<CC>.json   the same for each other country (poolFiles in country.mjs)
 //   out/report.json    what worked, what failed, what was dropped and why
 //   node src/scan/daily.mjs --employers catalog/employers.json --out out
 import { readFileSync, writeFileSync, mkdirSync, appendFileSync } from 'node:fs';
@@ -14,9 +15,48 @@ import { scanEmployers, dedupe } from './scan.mjs';
 import { verifyFeedJobs } from './verify.mjs';
 import { SOURCES } from './sources/index.mjs';
 import { discover, norm as nameKey } from './discover.mjs';
+import { COUNTRIES, poolFiles } from './country.mjs';
 import { describeMissing, previousDescriptions } from './describe.mjs';
 
 const DESCRIPTION_MAX = 8000;
+export const CANADA_FLOOR = 100;
+
+// One pool and one meta per country, written through poolFiles. A job goes into every country in its countries
+// list; one with none goes nowhere. `canada` is set from the list here, never inherited from the record: a deduped
+// record can carry canada:false after a shared-URL merge while its list says CA, and that boolean is what every
+// installed copy reads. Returns the count per country, for report.json and the guard.
+export function writePools(pool, { out, generatedAt, attribution = [], counts = {}, countries = COUNTRIES }) {
+  const note = 'Job pool for B3spoken helpers. Job-site listings are shown under their sites\' terms (see SOURCES.md) and may not be passed on to other job boards or aggregators.';
+  const countsByCountry = {}, files = {};
+  for (const cc of countries) {
+    const jobs = pool.filter(j => j.countries?.includes(cc)).map(j => ({ ...j, country: cc, canada: j.countries.includes('CA') }));
+    if (!jobs.length) continue;
+    countsByCountry[cc] = jobs.length;
+    const body = JSON.stringify({ version: 1, generatedAt, country: cc, count: jobs.length, attribution, note, jobs });
+    const gz = gzipSync(body, { level: 9 });
+    const f = poolFiles(cc);
+    // The pool is written before its meta, so a reader never finds a meta whose pool is not there yet.
+    writeFileSync(join(out, f.pool), gz);
+    const meta = { version: 1, generatedAt, country: cc, count: jobs.length, bytes: gz.length, sha256: createHash('sha256').update(gz).digest('hex'), ...counts, uniqueJobs: jobs.length };
+    writeFileSync(join(out, f.meta), JSON.stringify(meta, null, 2));
+    files[cc] = { ...f, bytes: gz.length, sha256: meta.sha256 };
+  }
+  return { countsByCountry, files };
+}
+
+// The small-pool guard, per country. Every country with jobs is published. The run fails only for a country that had
+// jobs yesterday and has lost more than half of them (the failure the old guard was built for), or for Canada
+// being under the absolute floor. A country with no entry yesterday has no baseline and never fails the run.
+export function checkCountries(today = {}, yesterday = {}, floor = CANADA_FLOOR) {
+  const failures = [], warnings = [];
+  for (const cc of new Set([...Object.keys(today), ...Object.keys(yesterday || {})])) {
+    const now = today[cc] || 0, before = (yesterday || {})[cc] || 0;
+    if (before > 0 && now * 2 < before) failures.push(`${cc} has ${now} jobs, down from ${before} yesterday`);
+    else if (cc === 'CA' && now < floor) failures.push(`CA has ${now} jobs, under the floor of ${floor}`);
+    else if (now > 0 && now < floor) warnings.push(`${cc} has only ${now} jobs; publishing it anyway`);
+  }
+  return { failures, warnings };
+}
 
 export async function buildPool(employers, { log = () => {}, known = {} } = {}) {
   const { jobs, report } = await scanEmployers(employers, { log });
@@ -104,20 +144,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   forgetFailed(discovered, report);
   const firstSeen = stampFirstSeen(pool, prev.firstSeen || {});
   // Read the descriptions the job lists leave out (Workday, SuccessFactors...), keeping those read on earlier days.
-  const described = await describeMissing(pool, await previousDescriptions(arg('--previous-pool')), prev.descriptionMisses || {}, { log: console.log });
+  const described = await describeMissing(pool, await previousDescriptions(arg('--previous-pool')), prev.descriptionMisses || {}, { log: console.log, perCountry: true });
   counts.descriptions = { read: described.read, carried: described.carried, missed: described.missed, left: described.left, empty: pool.filter(j => !j.description).length };
   const generatedAt = new Date().toISOString();
   const attribution = Object.values(SOURCES).filter(s => s.feed).map(s => ({ source: s.id, name: s.label }));
-  const body = JSON.stringify({ version: 1, generatedAt, country: 'CA', count: pool.length, attribution,
-    note: 'Job pool for B3spoken helpers. Job-site listings are shown under their sites\' terms (see SOURCES.md) and may not be passed on to other job boards or aggregators.',
-    jobs: pool });
-  const gz = gzipSync(body, { level: 9 });
-  writeFileSync(join(out, 'pool.json.gz'), gz);
-  const meta = { version: 1, generatedAt, country: 'CA', count: pool.length, bytes: gz.length, sha256: createHash('sha256').update(gz).digest('hex'), ...counts };
-  writeFileSync(join(out, 'pool-meta.json'), JSON.stringify(meta, null, 2));
-  writeFileSync(join(out, 'report.json'), JSON.stringify({ generatedAt, employers: report, dropped, newBoards, knownBoards, discovered, firstSeen, descriptionMisses: described.misses }, null, 2));
+  const { countsByCountry, files } = writePools(pool, { out, generatedAt, attribution, counts });
+  writeFileSync(join(out, 'report.json'), JSON.stringify({ generatedAt, countsByCountry, employers: report, dropped, newBoards, knownBoards, discovered, firstSeen, descriptionMisses: described.misses }, null, 2));
   const failed = report.filter(r => !r.ok);
-  const md = [`## Daily job pool: ${pool.length} unique jobs in Canada`, '',
+  const md = [`## Daily job pool: ${pool.length} unique jobs, ${Object.entries(countsByCountry).map(([k, v]) => k + ' ' + v).join(', ')}`, '',
     `- Unique jobs: ${counts.uniqueJobs} (from ${counts.listingsSeen} listings; ${counts.duplicatesMerged} duplicates merged, so each job is shown and counted once)`,
     `- Job-site jobs: ${counts.siteJobs}; confirmed on the employer's own board: ${counts.siteVerified}; dropped: ${counts.siteDropped} (not checked because of the daily limit: ${dropped.filter(d => /daily lookup limit/.test(d.why)).length})`,
     `- Unique jobs by source: ${Object.entries(counts.bySource).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(', ')}`,
@@ -125,9 +159,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     `- New employer boards found through job sites: ${newBoards.length}`,
     `- Listed employers found by discovery (scanned today): ${extra.length}; still not found: ${Object.values(discovered).filter(d => d.none).length}`,
     `- Descriptions read from job pages today: ${described.read}; kept from earlier days: ${described.carried}; pages with none: ${described.missed}; left for tomorrow: ${described.left}; jobs still without one: ${counts.descriptions.empty}`,
-    `- pool.json.gz: ${(gz.length / 1e6).toFixed(1)} MB, sha256 ${meta.sha256.slice(0, 16)}…`, ''].join('\n');
+    ...Object.entries(files).map(([cc, f]) => `- ${f.pool} (${cc}): ${countsByCountry[cc]} jobs, ${(f.bytes / 1e6).toFixed(1)} MB, sha256 ${f.sha256.slice(0, 16)}…`), ''].join('\n');
   console.log('\n' + md);
   console.log('NEWBOARDS ' + JSON.stringify(newBoards));
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
-  if (pool.length < 100) { console.error('Pool is suspiciously small; not publishing.'); process.exit(1); }
+  const guard = checkCountries(countsByCountry, prev.countsByCountry);
+  for (const w of guard.warnings) console.warn('Warning: ' + w);
+  if (guard.failures.length) { for (const f of guard.failures) console.error('Pool is suspiciously small, not publishing: ' + f); process.exit(1); }
 }

@@ -8,6 +8,7 @@
 // to AI or a "don't use AI" rule before documents are made.
 import { request } from './http.mjs';
 import { robotsAllows } from './robots.mjs';
+import { COUNTRIES, poolFiles } from './country.mjs';
 import { htmlToText, decodeEntities, salaryFromText } from './job.mjs';
 
 export const DESCRIBE_PER_DAY = 3000, DESCRIBE_WINDOW_DAYS = 14, MISS_RETRY_DAYS = 7, DESCRIBE_MINUTES = 35;
@@ -142,6 +143,35 @@ export async function describeJob(j) {
   return how ? READERS[how](j) : null;
 }
 
+// ---- The daily budget, shared between countries ----
+
+export const DESCRIBE_COUNTRY_FLOOR = 200;
+// Splits the day's budget between countries in proportion to each one's share of the to-do list, with a floor per
+// country, then takes the newest jobs within each (todo arrives newest first). Without it the newest jobs win
+// outright, and a fresh batch from one country would take the whole budget and leave another country's backlog
+// unread. A job in two countries counts toward its first one. A country that needs less than its share gives the
+// rest back to the others.
+export function shareBudget(todo, perDay, floor = DESCRIBE_COUNTRY_FLOOR) {
+  if (todo.length <= perDay) return todo;
+  const groups = new Map();
+  todo.forEach((j, i) => { const k = j.countries?.[0] || ''; if (!groups.has(k)) groups.set(k, []); groups.get(k).push([j, i]); });
+  const give = new Map([...groups.keys()].map(k => [k, 0]));
+  let left = perDay;
+  const room = () => [...groups].map(([k, g]) => [k, g.length - give.get(k)]).filter(([, r]) => r > 0);
+  const base = Math.min(floor, Math.floor(perDay / groups.size)); // the floor, scaled down only if the floors alone exceed the budget
+  for (const [k, g] of groups) { const n = Math.min(base, g.length); give.set(k, n); left -= n; }
+  while (left > 0) {
+    const open = room();
+    if (!open.length) break;
+    const total = open.reduce((a, [, r]) => a + r, 0);
+    let spent = 0;
+    for (const [k, r] of open) { const n = Math.min(r, Math.floor(left * r / total)); give.set(k, give.get(k) + n); spent += n; }
+    if (!spent) for (const [k] of open) { if (spent >= left) break; give.set(k, give.get(k) + 1); spent++; } // the odd few left over
+    left -= spent;
+  }
+  return [...groups].flatMap(([k, g]) => g.slice(0, give.get(k))).sort((a, b) => a[1] - b[1]).map(([j]) => j);
+}
+
 // ---- The daily pass ----
 
 /**
@@ -150,7 +180,7 @@ export async function describeJob(j) {
  *   misses:   { jobId: 'YYYY-MM-DD' } pages that gave nothing, tried again after MISS_RETRY_DAYS
  * Returns { carried, read, missed, skipped, left, misses } (misses is kept for tomorrow, only for open jobs).
  */
-export async function describeMissing(pool, previous = new Map(), misses = {}, { today = new Date().toISOString().slice(0, 10), perDay = DESCRIBE_PER_DAY, minutes = DESCRIBE_MINUTES, concurrency = 8, read = describeJob, log = () => {}, now = Date.now() } = {}) {
+export async function describeMissing(pool, previous = new Map(), misses = {}, { today = new Date().toISOString().slice(0, 10), perDay = DESCRIBE_PER_DAY, perCountry = false, minutes = DESCRIBE_MINUTES, concurrency = 8, read = describeJob, log = () => {}, now = Date.now() } = {}) {
   const out = { carried: 0, read: 0, missed: 0, skipped: 0, left: 0, misses: {} };
   const open = new Set(pool.map(j => j.id));
   for (const [id, d] of Object.entries(misses)) if (open.has(id) && (Date.parse(today) - Date.parse(d)) / 864e5 < MISS_RETRY_DAYS) out.misses[id] = d;
@@ -171,7 +201,7 @@ export async function describeMissing(pool, previous = new Map(), misses = {}, {
   }
   // Newest first, so the jobs people see first get their descriptions first.
   todo.sort((a, b) => String(b.postedAt || b.firstSeen || '').localeCompare(String(a.postedAt || a.firstSeen || '')));
-  const queue = todo.slice(0, perDay);
+  const queue = perCountry ? shareBudget(todo, perDay) : todo.slice(0, perDay);
   out.left = todo.length - queue.length;
   const stopAt = Date.now() + minutes * 60e3;
   // Different hosts in parallel; one host's pages one at a time (the http client also spaces requests per host).
@@ -196,18 +226,22 @@ export async function describeMissing(pool, previous = new Map(), misses = {}, {
   return out;
 }
 
-// Descriptions from the last published pool (job-pool release), by job id. A local file can be given instead.
-export async function previousDescriptions(file, repo = process.env.GITHUB_REPOSITORY || 'Dapper-D/job-board') {
+// Descriptions from the last published pools (job-pool release), by job id. Canada's is still pool.json.gz, which is
+// the whole time budget: without it every description would be read again. Every other country's pool is fetched too
+// (a failed one is skipped, not fatal). A local file can be given instead of Canada's; then the others are not fetched.
+export async function previousDescriptions(file, repo = process.env.GITHUB_REPOSITORY || 'Dapper-D/job-board', get = fetch) {
   const { gunzipSync } = await import('node:zlib');
+  const from = gz => JSON.parse(gunzipSync(gz)).jobs || [];
+  const map = new Map();
+  const add = jobs => { for (const j of jobs) if (j.description && DESCRIBE_SOURCES[j.source] && !map.has(j.id)) map.set(j.id, j.description); };
   try {
-    let gz;
-    if (file) gz = (await import('node:fs')).readFileSync(file);
-    else {
-      const r = await fetch(`https://github.com/${repo}/releases/download/job-pool/pool.json.gz`, { signal: AbortSignal.timeout(120000) });
-      if (!r.ok) return new Map();
-      gz = Buffer.from(await r.arrayBuffer());
+    if (file) add(from((await import('node:fs')).readFileSync(file)));
+    else for (const cc of COUNTRIES) {
+      try {
+        const r = await get(`https://github.com/${repo}/releases/download/job-pool/${poolFiles(cc).pool}`, { signal: AbortSignal.timeout(120000) });
+        if (r.ok) add(from(Buffer.from(await r.arrayBuffer())));
+      } catch { /* this country's pool is not there yet; the others still count */ }
     }
-    const jobs = JSON.parse(gunzipSync(gz)).jobs || [];
-    return new Map(jobs.filter(j => j.description && DESCRIBE_SOURCES[j.source]).map(j => [j.id, j.description]));
-  } catch { return new Map(); }
+  } catch { /* an unreadable local file carries nothing forward */ }
+  return map;
 }
