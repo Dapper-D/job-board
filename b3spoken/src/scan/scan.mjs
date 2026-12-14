@@ -64,8 +64,11 @@ export async function scanEmployers(employers, { concurrency = 6, log = () => {}
           return { ...j, countries: list, canada: cs.has('CA') };
         }).filter(j => j.countries.some(c => want.has(c)));
         for (const j of kept) if (!jobs.has(j.id)) jobs.set(j.id, j);
-        report.push({ name: e.name, source: e.source, ok: true, found: got.length, kept: kept.length, byCountry: countByCountry(kept, want), ms: Date.now() - started });
-        log(`ok   ${e.source.padEnd(15)} ${e.name}: ${kept.length} kept (${Object.entries(countByCountry(kept, want)).map(([k, v]) => k + ' ' + v).join(', ') || 'none'}) of ${got.length}`);
+        // `partial`: the source got some of the board but not all of it (a Workday country pass that failed while the
+        // others answered). The jobs it did get are kept, and the report says the count is short, so a board that
+        // quietly halved is not read as a healthy board.
+        report.push({ name: e.name, source: e.source, ok: true, found: got.length, kept: kept.length, byCountry: countByCountry(kept, want), ...(got.partial?.length ? { partial: got.partial } : {}), ms: Date.now() - started });
+        log(`ok   ${e.source.padEnd(15)} ${e.name}: ${kept.length} kept (${Object.entries(countByCountry(kept, want)).map(([k, v]) => k + ' ' + v).join(', ') || 'none'}) of ${got.length}${got.partial?.length ? ` — PARTIAL, failed: ${got.partial.map(f => f.country || 'unfiltered').join(', ')}` : ''}`);
       } catch (err) {
         report.push({ name: e.name, source: e.source, ok: false, error: String(err.message || err).slice(0, 300), ms: Date.now() - started });
         log(`FAIL ${e.source.padEnd(15)} ${e.name}: ${err.message}`);

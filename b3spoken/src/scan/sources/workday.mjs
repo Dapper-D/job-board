@@ -121,11 +121,24 @@ export default {
       }
       return out;
     };
-    const out = [];
-    for (const f of offered) out.push(...await pass(f, f.country));
+    // One pass failing must not take the other passes' jobs with it: a board that answers for Canada and times out
+    // on the UK keeps its Canadian jobs. It does not go quiet about it either — the countries that failed come back
+    // on the job list as `partial`, so the scan's report says the board's count is short and why. A board where
+    // every pass failed throws, exactly as it does today, so the scan records the whole board as failed.
+    const out = [], failed = [];
+    let firstError = null, passes = 0;
+    const collect = async (facet, country) => {
+      passes++;
+      try { return await pass(facet, country); } catch (e) {
+        failed.push({ country: country || null, error: String(e.message || e).slice(0, 300) });
+        firstError ||= e;
+        return [];
+      }
+    };
+    for (const f of offered) out.push(...await collect(f, f.country));
     // A country this site has no filter for: a job listed as "3 Locations" may be in it, so open the job to see where.
     if (offered.length < countries.length) {
-      const plain = await pass(null, null);
+      const plain = await collect(null, null);
       const many = plain.filter(j => !j.canada && MULTI.test(j.location)).slice(0, MAX_DETAILS);
       for (const j of many) {
         try {
@@ -137,6 +150,9 @@ export default {
       }
       out.push(...plain);
     }
-    return mergePasses(out);
+    if (firstError && failed.length === passes) throw firstError;
+    const jobs = mergePasses(out);
+    if (failed.length) jobs.partial = failed;
+    return jobs;
   },
 };
