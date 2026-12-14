@@ -22,8 +22,8 @@ From [`work/2026-12-14-workday-uk.md`](work/2026-12-14-workday-uk.md).
   one request a second) and strands no job; A' costs about 182 seconds of lookups, leaves 36 jobs with no country,
   and spends its 150-lookup cap on the wrong board. Those are probe numbers; the measurement workflow in the work
   page re-checks them on the built code. *If wrong:* the source goes back to one pass per board and a
-  multi-location job's country is recovered by opening it, at four times the time and with jobs silently
-  unplaced.
+  multi-location job's country is recovered by opening it, at about four and a half times the time (182 seconds
+  against 40) and with jobs silently unplaced.
 - **One requisition returned under two countries' filters is one job carrying both countries.** Passes are merged
   by job id and the countries unioned; the first copy keeps every other field. The scan keeps only the first
   record per id, so without the merge the second country would be lost without a sign. *If wrong:* a job posted in
@@ -35,6 +35,29 @@ From [`work/2026-12-14-workday-uk.md`](work/2026-12-14-workday-uk.md).
   requested country has no filter, and it keeps today's capped per-job lookups. *If wrong:* a board with no filter
   for a country contributes nothing for it, or the unfiltered pass costs more wall time than the measurement
   allows and is dropped.
+- **A filtered answer is the board's own word on where a job is _not_.** `fetchJobs` reports the countries it got a
+  filtered answer for, and the scan then refuses to give a job with no country of its own the employer's home
+  country for one of those. The filtered pass returned every job in that country, so a job it did not return is not
+  there, whatever its "7 Locations" says. Without this, the unfiltered pass on a board with a Canadian filter and no
+  UK one put every uncategorised job on a Canadian employer's global board onto the Canadian board. *If wrong:* a
+  multi-location job at a Canadian employer whose own filtered pass somehow missed it reaches no board instead of
+  the Canadian one - the recoverable error, not the unrecoverable one. A country whose pass **failed** is treated the
+  same way: nothing is known about it that run, which is not a licence to guess.
+- **The capped per-job lookups are spent only where they can gain a job.** They resolve a location and ask whether
+  it is Canadian, so Canada is the only country they can ever add: they are skipped altogether on a board whose
+  Canadian pass answered, and skipped per job for a job a filtered pass already returned (that copy wins the merge).
+  Up to 150 lookups at half a second each, on roughly 37 boards, for no job at all. *If wrong:* a board loses the
+  recovery path it needs, which the measurement's per-board detail counts would show as zero where it expected
+  some.
+- **A country with no entry in the facet vocabulary is skipped and said once, not scanned for.** Adding a code to
+  `COUNTRIES` without labels in `FACET_LABELS` would otherwise match no filter anywhere and so put all 55 Workday
+  boards on the unfiltered path - hours of added work out of a one-line edit in another file. *If wrong:* a new
+  country is silently absent from Workday until someone reads the warning, which is the recoverable half.
+- **A pasted link is checked against the filtered passes first, and the whole board only if it misses.** The check
+  has one URL to match. Asking for the filtered passes alone costs seconds; the whole-board pass behind them costs
+  up to three minutes on a board with no filter for a country he picked. Dropping that pass outright was refused:
+  a real UK posting on one of the ~37 boards with no UK filter would be reported as not on the employer's live job
+  list. *If wrong:* a missed posting costs one extra filtered pass before the whole-board pass runs anyway.
 - **A failed pass is reported, not fatal.** The passes that answered are kept, and the board's list carries
   `partial = [{ country, error }]`, which reaches `report.json`. Only every pass failing throws, as before. *If
   wrong:* a short board count is mistaken for a quiet board.

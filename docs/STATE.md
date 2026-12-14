@@ -46,25 +46,25 @@ line was last verified 2026-12-08.
 
 ## Waiting on him
 
-0. **The Workday branch.** Push `workday-uk`, run the `Measure Workday per-country pass` workflow from the Actions
+1. **The Workday branch.** Push `workday-uk`, run the `Measure Workday per-country pass` workflow from the Actions
    tab, and read its summary against the work page's expectations before merging anything. See
    [the work page](work/2026-12-14-workday-uk.md).
 
-1. **The countries branch.** Run the release workflow once by hand with `workflow_dispatch` and read the upload
+2. **The countries branch.** Run the release workflow once by hand with `workflow_dispatch` and read the upload
    step's output before any release: the two new `gh release upload --clobber` calls
    (`pool/pool*.json.gz`, then `pool/pool-meta*.json pool/report.json`) have never run, and no reviewer could
    test how `gh` expands those globs. Then push, open any pull request, cherry-pick onto
    `private-job-city-address` and cut the release. See [the work page](work/2026-12-11-countries-uk.md).
 
-2. **Add two checks to the "Protect main" ruleset.** `main` is already protected and already requires the test
+3. **Add two checks to the "Protect main" ruleset.** `main` is already protected and already requires the test
    suite on all three platforms. It does not require `public-build-check` or `docs-privacy-check`, so those two
    report but cannot block a merge — and the PR that turned the public app into the private one was a merge.
    Adding those two contexts to the existing ruleset closes it.
-3. **Delete twelve merged remote branches** at github.com/Dapper-D/job-board/branches. All verified to hold
+4. **Delete twelve merged remote branches** at github.com/Dapper-D/job-board/branches. All verified to hold
    nothing `main` or the private branch lack. Deleting a remote branch is blocked from this session by policy,
    so it is his to do. Keep `main`, `private-job-city-address` and `b3spoken-board-redesign`, which holds one
    unmerged commit — a board redesign worth looking at before it is thrown away.
-4. **`apply-assistant-slice-1` can go now,** along with its test fixtures that carry a collaborator's real first
+5. **`apply-assistant-slice-1` can go now,** along with its test fixtures that carry a collaborator's real first
    name in sentences about who built what. The branch's code was removed from both builds on 2026-12-09.
 
 ## Branches
