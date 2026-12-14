@@ -66,7 +66,7 @@ export function salaryFromText(text) {
 }
 
 /** Build a normalized job. Returns null when the essentials (title, a real https link) are missing. */
-export function makeJob({ source, company, nativeId, title, url, applyUrl, location, remote, postedAt, description, salary, department, employment, via, canada, countries }) {
+export function makeJob({ source, company, nativeId, title, url, applyUrl, location, remote, postedAt, description, salary, department, employment, via, canada, country, countries }) {
   // "Copy of …" is left over from an employer copying an old posting in their hiring system; the job is the same.
   title = decodeEntities(String(title ?? '')).replace(/\s+/g, ' ').trim().replace(/^copy of\s+/i, '');
   if (!title) return null;
@@ -75,10 +75,12 @@ export function makeJob({ source, company, nativeId, title, url, applyUrl, locat
   if (link.protocol !== 'https:') return null;
   const loc = decodeEntities(String(location ?? '')).replace(/\s+/g, ' ').trim();
   const isRemote = remote === true || /\bremote\b/i.test(loc);
-  // A source that says the job is Canadian (its list was already filtered to Canada) is the hiring system's own country
-  // field, which is evidence too: "3 Locations" names no place. Only the explicit flag counts, not the isCanada fallback,
-  // so a remote-anywhere job still gets no country.
-  const countryList = countries ?? (canada === true ? [...new Set([...countriesOf(loc, isRemote), 'CA'])].sort() : countriesOf(loc, isRemote));
+  // A source that says which country the job is in (its list was already filtered to that country) is the hiring system's
+  // own country field, which is evidence too: "3 Locations" names no place. The reported country is added to what the
+  // location says, never substituted for it. `canada: true` is the same thing for 'CA'. Only the explicit flag counts, not
+  // the isCanada fallback, so a remote-anywhere job still gets no country. An explicit `countries` array replaces both.
+  const reported = [country, canada === true ? 'CA' : null].filter(Boolean);
+  const countryList = countries ?? (reported.length ? [...new Set([...countriesOf(loc, isRemote), ...reported])].sort() : countriesOf(loc, isRemote));
   return {
     id: `${source}:${String(company || '').toLowerCase()}:${nativeId ?? link.pathname}`,
     source,

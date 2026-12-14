@@ -72,3 +72,21 @@ test('Canadian places with UK-shared names still are Canada', () => {
   for (const loc of ['Halifax, NS', 'Halifax, Nova Scotia', 'London, ON', 'Toronto, Canada', 'Toronto, Canada — 16GB RAM role'])
     assert.equal(isCanada(loc, false), true, loc);
 });
+
+test('a country reported by the hiring system is added to what the location says', () => {
+  const j = makeJob({ source: 'workday', company: 'Acme', nativeId: 'R1', title: 'Engineer',
+    url: 'https://x.wd3.myworkdayjobs.com/s/job/R1', location: 'Toronto, ON', country: 'GB' });
+  assert.deepEqual(j.countries, ['CA', 'GB']);
+});
+test('country and canada:true agree', () => {
+  const base = { source: 'workday', company: 'Acme', nativeId: 'R2', title: 'Engineer',
+    url: 'https://x.wd3.myworkdayjobs.com/s/job/R2', location: '3 Locations' };
+  assert.deepEqual(makeJob({ ...base, country: 'CA' }).countries, makeJob({ ...base, canada: true }).countries);
+  assert.equal(makeJob({ ...base, country: 'CA' }).canada, true);
+});
+test('a reported country survives a location that names nowhere', () => {
+  const j = makeJob({ source: 'workday', company: 'Acme', nativeId: 'R3', title: 'Engineer',
+    url: 'https://x.wd3.myworkdayjobs.com/s/job/R3', location: '3 Locations', country: 'GB' });
+  assert.deepEqual(j.countries, ['GB']);
+  assert.equal(j.canada, false);
+});
