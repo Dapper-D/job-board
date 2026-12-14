@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SOURCES, detect } from '../src/scan/sources/index.mjs';
-import { workdayPosted, findCanadaFacet } from '../src/scan/sources/workday.mjs';
+import { workdayPosted, findCanadaFacet, facetFor } from '../src/scan/sources/workday.mjs';
 import { dedupe } from '../src/scan/scan.mjs';
 
 const fx = n => readFileSync(new URL(`./fixtures/${n}`, import.meta.url), 'utf8');
@@ -144,4 +144,24 @@ test('job bank runs on each computer, newest-first, keeping only the last 3 days
   const jobs = SOURCES.jobbank.parse(fx('jobbank.xml'));
   const cutoff = now - 3 * 864e5;
   assert.ok(jobs.every(j => Date.parse(j.postedAt) >= cutoff));
+});
+
+test('facetFor finds each country by its own labels', () => {
+  const f = json('workday.json').facets;
+  assert.deepEqual(facetFor(f, 'CA'), { param: 'locationHierarchy1', id: 'ca9' });
+  assert.ok(facetFor(f, 'GB'));
+});
+test('facetFor accepts the short label a real board uses', () => {
+  // the one board labelling it "UK" rather than "United Kingdom"
+  assert.ok(facetFor(json('workday-uk-short.json').facets, 'GB'));
+});
+test('facetFor prefers the parameter that already carries a country', () => {
+  // a fixture with "UK" on both locationHierarchy1 and an unrelated parameter
+  const f = json('workday-uk-twoparams.json').facets;
+  assert.equal(facetFor(f, 'GB', { preferParam: 'locationHierarchy1' }).param, 'locationHierarchy1');
+  assert.equal(facetFor(f, 'GB').param, 'jobFamilyGroup');
+});
+test('facetFor matches a whole label, never a fragment', () => {
+  // a facet value labelled "UK Operations" must not match GB
+  assert.equal(facetFor(json('workday-uk-decoy.json').facets, 'GB'), null);
 });

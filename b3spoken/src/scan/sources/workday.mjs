@@ -18,17 +18,33 @@ export function workdayPosted(text, now = Date.now()) {
   return m ? new Date(now - Number(m[1]) * 864e5).toISOString() : null;
 }
 
-// Find a facet value called "Canada" anywhere in Workday's nested facet list.
-export function findCanadaFacet(facets, parent = null) {
+// The labels Workday boards put on a country's location facet, matched against the whole label (never a fragment).
+export const FACET_LABELS = {
+  CA: /^(canada|can)( \(ca(n)?\))?$/i,
+  GB: /^(united kingdom|uk|u\.k\.|great britain|gb|england)( \((gb|gbr)\))?$/i,
+};
+
+// Every facet value whose whole label names the country, anywhere in Workday's nested facet list.
+function facetMatches(facets, label, parent = null, out = []) {
   for (const f of facets || []) {
     const param = f.facetParameter || parent;
     for (const v of f.values || []) {
-      if (/^(canada|can)( \(ca(n)?\))?$/i.test(String(v.descriptor || '').trim()) && v.id && param) return { param, id: v.id };
-      if (v.values) { const hit = findCanadaFacet([v], v.facetParameter || param); if (hit) return hit; }
+      if (label.test(String(v.descriptor || '').trim()) && v.id && param) out.push({ param, id: v.id });
+      if (v.values) facetMatches([v], label, v.facetParameter || param, out);
     }
   }
-  return null;
+  return out;
 }
+
+// Find the facet value for a country (ISO alpha-2). A match on preferParam wins over a match on another parameter.
+export function facetFor(facets, country, { preferParam = null } = {}) {
+  const label = FACET_LABELS[country];
+  if (!label) return null;
+  const hits = facetMatches(facets, label);
+  return (preferParam && hits.find(h => h.param === preferParam)) || hits[0] || null;
+}
+
+export const findCanadaFacet = facets => facetFor(facets, 'CA');
 
 export default {
   id: 'workday',

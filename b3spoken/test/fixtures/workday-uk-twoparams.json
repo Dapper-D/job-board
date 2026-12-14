@@ -1,0 +1,32 @@
+{
+  "facets": [
+    {
+      "facetParameter": "jobFamilyGroup",
+      "descriptor": "Region",
+      "values": [
+        {
+          "descriptor": "UK",
+          "id": "reg5",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "facetParameter": "locationMainGroup",
+      "descriptor": "Locations",
+      "values": [
+        {
+          "facetParameter": "locationHierarchy1",
+          "descriptor": "Country",
+          "values": [
+            {
+              "descriptor": "UK",
+              "id": "gb3",
+              "count": 4
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

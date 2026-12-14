@@ -1,0 +1,26 @@
+{
+  "facets": [
+    {
+      "facetParameter": "locationMainGroup",
+      "descriptor": "Locations",
+      "values": [
+        {
+          "facetParameter": "locationHierarchy1",
+          "descriptor": "Country",
+          "values": [
+            {
+              "descriptor": "United States of America",
+              "id": "us1",
+              "count": 9
+            },
+            {
+              "descriptor": "UK Operations",
+              "id": "ops2",
+              "count": 3
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
