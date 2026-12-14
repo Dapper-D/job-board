@@ -764,11 +764,11 @@ export function createApp(
   }
   // Paste a link
   async function paste(url) {
-    // Only the countries he picked are checked on the employer's board; before setup, the source's own default.
-    const picked = (ob.profile()?.countries || []).map((c) => c.code);
+    // Only the countries he picked are checked on the employer's board; before setup, Canada, as everywhere else here.
+    const picked = pickedCountries();
     const { job, how } = await (deps.checkLink || checkLink)(url, {
       jobs: merged,
-      ...(picked.length ? { countries: picked } : {}),
+      countries: picked,
     });
     if (!byId.has(job.id)) {
       const list = readJson(pastedFile, []).filter((j) => j.id !== job.id);

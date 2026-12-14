@@ -43,11 +43,20 @@ export async function checkLink(raw, { jobs = [], catalogFile, now = Date.now(),
     ({ source, target, name } = e);
   }
   const src = sources[source];
-  // With countries, a source that runs one pass per country (Workday) only runs those; without, it uses its own default.
-  const list = await (countries ? src.fetchJobs({ name, ...target }, { countries }) : src.fetchJobs({ name, ...target }));
+  // With countries, a source that runs one pass per country (Workday) only runs those; with none, it uses its own
+  // default. An empty list is not a list of countries, and forwarding it would fetch nothing and report the posting
+  // missing.
+  const picked = countries?.length ? { countries } : {};
   const idInUrl = (u.pathname.match(/\d{4,}/g) || []);
-  const job = list.find(j => urlKey(j.url) === key || urlKey(j.applyUrl) === key)
+  const findIn = list => list.find(j => urlKey(j.url) === key || urlKey(j.applyUrl) === key)
     || list.find(j => idInUrl.some(id => String(j.url).includes(id)));
+  // This check only has to match one URL. A source that pages a whole unfiltered board when the board has no filter
+  // for one of the countries asked for (Workday, on about 37 of its 55 boards) is asked for the filtered passes
+  // alone first - seconds instead of minutes - and the whole-board pass runs only if the posting was not in them.
+  // A failure of that narrower ask is not an answer either, so the whole-board pass still runs and its own error is
+  // the one the person sees.
+  let job = findIn(await src.fetchJobs({ name, ...target }, { ...picked, unfiltered: false }).catch(() => []));
+  if (!job) job = findIn(await src.fetchJobs({ name, ...target }, picked));
   if (!job) throw err(404, 'That posting isn’t on the employer’s live job list, so it may be closed or the link may be wrong.');
   const posted = Date.parse(job.postedAt);
   if (Number.isFinite(posted) && now - posted > MAX_AGE_MS) throw err(422, `That posting is from ${new Date(posted).toDateString()}, more than 72 hours ago. B3spoken only tailors for fresh postings.`);

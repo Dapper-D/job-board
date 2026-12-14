@@ -103,14 +103,27 @@ test('every tab holds exactly as many jobs as its count says, whatever the filte
   }
 });
 
-test('paste a link: the countries asked for reach the source; with none, the source gets one argument', async () => {
+test('paste a link: the countries asked for reach the source, and a whole-board pass is only paid for on a miss', async () => {
   const now = Date.parse('2026-11-05T12:00:00Z');
-  const fresh = makeJob({ source: 'greenhouse', company: 'Acme', nativeId: 4012345, title: 'Developer', url: 'https://boards.greenhouse.io/acme/jobs/4012345', location: 'Vancouver, BC', postedAt: '2026-11-04T12:00:00Z' });
+  const fresh = makeJob({ source: 'greenhouse', company: 'Acme', nativeId: 4012345, title: 'Developer', url: 'https://boards.greenhouse.io/acme/jobs/4012345', location: 'Toronto, ON', postedAt: '2026-11-04T12:00:00Z' });
   const calls = [];
   const sources = { greenhouse: { label: 'Greenhouse', fetchJobs: async (...a) => { calls.push(a); return [fresh]; } } };
   const url = 'https://boards.greenhouse.io/acme/jobs/4012345';
   await checkLink(url, { sources, now, countries: ['CA'] });
-  assert.deepEqual(calls[0][1], { countries: ['CA'] });
-  await checkLink(url, { sources, now });
-  assert.equal(calls[1].length, 1);
+  // A link check only has to match one URL, so the filtered passes are asked for first and the whole-board pass a
+  // source would otherwise run behind them (up to a hundred pages a second apart) is left until it is needed.
+  assert.deepEqual(calls[0][1], { countries: ['CA'], unfiltered: false });
+  assert.equal(calls.length, 1); // found there: nothing more is fetched
+  // An empty list is not a list of countries: the source keeps its own default.
+  await checkLink(url, { sources, now, countries: [] });
+  assert.deepEqual(calls[1][1], { unfiltered: false });
+  // Not in the filtered passes: the whole-board pass is worth its minutes after all, and the posting is found.
+  const slow = [];
+  const partFiltered = { greenhouse: { label: 'Greenhouse', fetchJobs: async (_t, o = {}) => { slow.push(o); return o.unfiltered === false ? [] : [fresh]; } } };
+  const found = await checkLink(url, { sources: partFiltered, now, countries: ['CA'] });
+  assert.equal(found.job.id, fresh.id);
+  assert.deepEqual(slow.map(o => o.unfiltered), [false, undefined]);
+  // And a source that fails the narrower ask has not answered: the whole-board pass still runs.
+  const flaky = { greenhouse: { label: 'Greenhouse', fetchJobs: async (_t, o = {}) => { if (o.unfiltered === false) throw new Error('HTTP 500'); return [fresh]; } } };
+  assert.equal((await checkLink(url, { sources: flaky, now, countries: ['CA'] })).job.id, fresh.id);
 });
