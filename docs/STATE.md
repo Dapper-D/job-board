@@ -20,6 +20,12 @@ line was last verified 2026-12-08.
 
 ## In flight
 
+- **Workday per-country pass** — [`work/2026-12-14-workday-uk.md`](work/2026-12-14-workday-uk.md). Built on
+  the branch `workday-uk` (on top of `countries-uk`; the suite and all three checks pass). **Not
+  pushed, no pull request, nothing released, nothing from it live. The live measurement has not been run** and the
+  branch is waiting on it: the manual workflow `measure-workday-uk` exists but cannot run until the branch is on
+  GitHub.
+
 - **Countries, the UK first** — [`work/2026-12-11-countries-uk.md`](work/2026-12-11-countries-uk.md). Built and
   reviewed on the branch `countries-uk` (off `main` at `bffffd6`; the suite and all three checks pass).
   **Not pushed, no pull request, nothing released, nothing from it live.** The scan still publishes only
@@ -39,6 +45,10 @@ line was last verified 2026-12-08.
 - **Folder-based working record** — [`work/2026-12-08-folder-based-workflow.md`](work/2026-12-08-folder-based-workflow.md). Done.
 
 ## Waiting on him
+
+0. **The Workday branch.** Push `workday-uk`, run the `Measure Workday per-country pass` workflow from the Actions
+   tab, and read its summary against the work page's expectations before merging anything. See
+   [the work page](work/2026-12-14-workday-uk.md).
 
 1. **The countries branch.** Run the release workflow once by hand with `workflow_dispatch` and read the upload
    step's output before any release: the two new `gh release upload --clobber` calls

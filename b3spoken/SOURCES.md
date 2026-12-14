@@ -11,7 +11,7 @@ These are the public job feeds employers publish through their hiring software, 
 | Greenhouse | `boards-api.greenhouse.io/v1/boards/<board>/jobs` | Public Job Board API, no key |
 | Lever | `api.lever.co/v0/postings/<site>` | Public Postings API, no key |
 | Ashby | `api.ashbyhq.com/posting-api/job-board/<board>` | Public Job Posting API, no key |
-| Workday | `<tenant>.wd<N>.myworkdayjobs.com/wday/cxs/<tenant>/<site>/jobs` | The public career site's own job list; we use its Canada filter when it has one; 1 second between requests |
+| Workday | `<tenant>.wd<N>.myworkdayjobs.com/wday/cxs/<tenant>/<site>/jobs` | The public career site's own job list; one paged pass under each requested country's location filter where the board offers one, and the unfiltered list (with capped per-job location lookups) only for a requested country it has no filter for; 1 second between requests |
 | SmartRecruiters | `api.smartrecruiters.com/v1/companies/<company>/postings?country=ca` | Public Posting API, no key |
 | Workable | `apply.workable.com/api/v1/widget/accounts/<account>` | Public job widget API, no key |
 | BambooHR | `<tenant>.bamboohr.com/careers/list` | Public careers list. Adapted from career-ops (MIT) |

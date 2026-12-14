@@ -12,6 +12,40 @@ ledger of the run that declined them.
 
 ---
 
+## 2026-12-14 — Workday per-country pass
+
+From [`work/2026-12-14-workday-uk.md`](work/2026-12-14-workday-uk.md).
+
+- **One paged pass per country the board offers a filter for (approach B), not one unfiltered pass plus a detail
+  lookup on every multi-location job (A').** Page 0 carries the whole facet list, so finding out which countries a
+  board offers costs nothing. Measured on a probe before the design: B costs about 40 extra pages (40 seconds at
+  one request a second) and strands no job; A' costs about 182 seconds of lookups, leaves 36 jobs with no country,
+  and spends its 150-lookup cap on the wrong board. Those are probe numbers; the measurement workflow in the work
+  page re-checks them on the built code. *If wrong:* the source goes back to one pass per board and a
+  multi-location job's country is recovered by opening it, at four times the time and with jobs silently
+  unplaced.
+- **One requisition returned under two countries' filters is one job carrying both countries.** Passes are merged
+  by job id and the countries unioned; the first copy keeps every other field. The scan keeps only the first
+  record per id, so without the merge the second country would be lost without a sign. *If wrong:* a job posted in
+  two countries appears on one country's board only.
+- **A pass's country is added to what the location text says, never substituted for it.** The filter is the hiring
+  system's own statement, so a job under it is in that country even when it reads "3 Locations"; but a job under
+  the filter whose text also names another country keeps both. *If wrong:* a multi-country job loses a country.
+- **A country with no filter on a board gets no pass of its own and no guess.** The unfiltered pass runs only when a
+  requested country has no filter, and it keeps today's capped per-job lookups. *If wrong:* a board with no filter
+  for a country contributes nothing for it, or the unfiltered pass costs more wall time than the measurement
+  allows and is dropped.
+- **A failed pass is reported, not fatal.** The passes that answered are kept, and the board's list carries
+  `partial = [{ country, error }]`, which reaches `report.json`. Only every pass failing throws, as before. *If
+  wrong:* a short board count is mistaken for a quiet board.
+- **The paging ceiling stays at 2,000 jobs per pass for now.** Three boards (Accenture, Nvidia, Walmart Canada) are
+  already truncated by it. A faceted pass pages on its own total, so a country's pass is unaffected by an
+  unfiltered board sitting at the ceiling. The ceiling moves only after the measurement. *If wrong:* a faceted
+  pass over 2,000 jobs is truncated and the board's count is short.
+- **The measurement is built but has not been run.** The sandbox cannot reach `*.myworkdayjobs.com`, and running it
+  needs the branch on GitHub. It is a manual-only workflow. *If wrong:* the expectations above (636 UK jobs, about
+  40 extra pages) are probe figures taken as fact until it runs.
+
 ## 2026-12-11 — Countries (the UK first)
 
 From [`work/records/2026-12-11-countries-uk/ledger.md`](work/records/2026-12-11-countries-uk/ledger.md).
