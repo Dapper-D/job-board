@@ -475,3 +475,15 @@ test('the incomplete-country warning is said once per process, not on every /api
   assert.equal(warned.length, 1);
   assert.match(warned[0], /country YY/);
 });
+
+test('paste passes the countries he picked to the link check, and none when he has picked none', async () => {
+  const seen = [];
+  const deps = { detect: async () => ({}), checkLink: async (_url, opts) => { seen.push(opts); return { job: job({ id: 77, title: 'Dev', location: 'Vancouver, BC' }), how: 'x' }; } };
+  const app = createApp(tmp(), { offline: true, log: () => {}, deps });
+  app.saveProfile({ countries: [] });
+  await app.paste('https://boards.greenhouse.io/acme/jobs/77');
+  assert.equal('countries' in seen[0], false);
+  app.saveProfile({ countries: [{ code: 'CA' }, { code: 'GB' }] });
+  await app.paste('https://boards.greenhouse.io/acme/jobs/77');
+  assert.deepEqual(seen[1].countries, ['CA', 'GB']);
+});

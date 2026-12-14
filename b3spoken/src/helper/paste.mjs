@@ -27,7 +27,7 @@ function catalogFor(host, file) {
 
 const err = (status, message) => Object.assign(new Error(message), { status });
 
-export async function checkLink(raw, { jobs = [], catalogFile, now = Date.now(), sources = SOURCES } = {}) {
+export async function checkLink(raw, { jobs = [], catalogFile, now = Date.now(), sources = SOURCES, countries } = {}) {
   let u;
   try { u = new URL(String(raw).trim()); } catch { throw err(400, 'That isn’t a web link.'); }
   if (u.protocol !== 'https:') throw err(400, 'Only https links can be checked.');
@@ -43,7 +43,8 @@ export async function checkLink(raw, { jobs = [], catalogFile, now = Date.now(),
     ({ source, target, name } = e);
   }
   const src = sources[source];
-  const list = await src.fetchJobs({ name, ...target });
+  // With countries, a source that runs one pass per country (Workday) only runs those; without, it uses its own default.
+  const list = await (countries ? src.fetchJobs({ name, ...target }, { countries }) : src.fetchJobs({ name, ...target }));
   const idInUrl = (u.pathname.match(/\d{4,}/g) || []);
   const job = list.find(j => urlKey(j.url) === key || urlKey(j.applyUrl) === key)
     || list.find(j => idInUrl.some(id => String(j.url).includes(id)));
