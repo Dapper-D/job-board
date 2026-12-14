@@ -39,8 +39,10 @@ function countByCountry(jobs, want) {
 }
 
 export async function scanEmployers(employers, { concurrency = 6, log = () => {}, countries = COUNTRIES } = {}) {
-  // fetchJobs(target, { countries: [] }) quietly returns nothing, so an empty list would publish an empty pool.
-  if (!countries.length) throw new Error('scanEmployers needs at least one country to scan for');
+  // fetchJobs(target, { countries: [] }) quietly returns nothing, and `countries: 'GB'` is a string whose Set is 'G'
+  // and 'B'. A scan with nothing to scan for is a mistake, not a run: `daily.mjs` would stop the release a step later
+  // on its Canadian floor, with nothing saying why. This fails at the top with a sentence that says why.
+  if (!Array.isArray(countries) || !countries.length) throw new Error('scanEmployers needs at least one country to scan for');
   const jobs = new Map();
   const report = [];
   const queue = [...employers];
@@ -58,10 +60,18 @@ export async function scanEmployers(employers, { concurrency = 6, log = () => {}
         // names nothing elsewhere. A bare place nobody here knows ("Tampa", "Dubai") is not guessed at.
         // A job is kept when it has positive evidence for a country this scan is building; none means no board shows it.
         // `canada` still counts as Canada's evidence, for a source that sets it without a country list.
+        // `faceted`: the countries the source got the hiring system's own filtered answer for (a Workday board's
+        // country filter). That answer is complete for its country, so a job it did not return under country X is
+        // known not to be in X, whatever its "7 Locations" says, and the fallback below must not claim it. A country
+        // whose pass failed (`partial`) is no answer either - nothing is known about it this run - and that is not a
+        // licence to guess: a job on the wrong country's board cannot be taken back, while a job on none is picked up
+        // the next run, and the report already says that board's count is short. A source that reports neither -
+        // every source but Workday today - keeps the fallback exactly as it is.
+        const answered = new Set([...(got.faceted ?? []), ...(got.partial ?? []).map(p => p.country).filter(Boolean)]);
         const want = new Set(countries);
         const kept = got.map(j => {
           const cs = new Set([...(j.countries ?? []), ...(j.canada ? ['CA'] : [])]);
-          if (!cs.size && e.homeCountry && homeFallbackApplies(j.location, e.homeCountry)) cs.add(e.homeCountry);
+          if (!cs.size && e.homeCountry && !answered.has(e.homeCountry) && homeFallbackApplies(j.location, e.homeCountry)) cs.add(e.homeCountry);
           const list = [...cs].sort();
           return { ...j, countries: list, canada: cs.has('CA') };
         }).filter(j => j.countries.some(c => want.has(c)));

@@ -171,7 +171,27 @@ test('scanEmployers refuses an empty country list, loudly and before any fetch',
   let called = false;
   SOURCES.__fake = { fetchJobs: async () => { called = true; return []; } };
   try {
-    await assert.rejects(scanEmployers([{ name: 'X', source: '__fake', target: {} }], { countries: [] }), /countr/i);
+    const refuses = list => assert.rejects(scanEmployers([{ name: 'X', source: '__fake', target: {} }], { countries: list }), /scanEmployers needs at least one country to scan for/);
+    await refuses([]);
+    // Not a list at all: `countries: 'GB'` passes a bare length check and `new Set('GB')` then asks for 'G' and 'B',
+    // and `countries: null` would throw something with no answer in it.
+    await refuses('GB');
+    await refuses(null);
   } finally { delete SOURCES.__fake; }
   assert.equal(called, false);
+});
+
+test('a job with no country is not given the employer home country when the source answered for that country', async () => {
+  // A board with a Canada filter answers for Canada completely, so a job that did not come back under it is not in
+  // Canada - however little its own location text says. Stamping it would put a job on the wrong country's board.
+  const vague = () => ({ id: 'w1', title: 'Analyst', location: '7 Locations', canada: false, countries: [] });
+  assert.deepEqual((await scanFake(Object.assign([vague()], { faceted: ['CA'] }), { homeCountry: 'CA' })).jobs, []);
+  // A board that answered for no country at all keeps the fallback exactly as it is today.
+  assert.deepEqual((await scanFake([vague()], { homeCountry: 'CA' })).jobs.map(j => j.countries), [['CA']]);
+  // So does a board that answered only for another country.
+  assert.deepEqual((await scanFake(Object.assign([vague()], { faceted: ['GB'] }), { homeCountry: 'CA' })).jobs.map(j => j.countries), [['CA']]);
+  // A pass that failed is not an answer, but it is not a licence to guess either: nothing is known about Canada on
+  // that board this run, and a wrong country cannot be taken back. The report already says the count is short.
+  const broke = Object.assign([vague()], { faceted: [], partial: [{ country: 'CA', error: 'HTTP 429' }] });
+  assert.deepEqual((await scanFake(broke, { homeCountry: 'CA' })).jobs, []);
 });
