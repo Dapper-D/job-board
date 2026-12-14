@@ -96,7 +96,8 @@ git commit -m "makeJob takes the country a hiring system reports, not only Canad
 **Files:**
 - Modify: `b3spoken/src/scan/sources/workday.mjs`
 - Modify: `b3spoken/test/sources.test.mjs` (the existing `findCanadaFacet` assertion)
-- Modify/Create: `b3spoken/test/fixtures/workday.json` — add a United Kingdom value to its facet list, and a second fixture for the irregular shape
+- Modify: `b3spoken/test/fixtures/workday.json` — add a United Kingdom value to its facet list
+- Create: `b3spoken/test/fixtures/workday-uk-short.json` (the facet labelled `"UK"`), `workday-uk-twoparams.json` (that label on two parameters), `workday-uk-decoy.json` (a value labelled `"UK Operations"`, which must not match)
 - Test: `b3spoken/test/sources.test.mjs`
 
 **Interfaces:**
