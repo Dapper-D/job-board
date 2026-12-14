@@ -14,12 +14,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
-      - name: Probe every Workday employer for a United Kingdom facet
+      - name: Price approach A-prime against approach B
         working-directory: b3spoken
-        run: node scripts/spike-workday-gb.mjs
+        run: node scripts/spike-workday-ap.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: spike-workday-gb
-          path: b3spoken/spike-workday-gb.json
+          path: b3spoken/spike-workday-*.json
           if-no-files-found: warn
