@@ -1,0 +1,25 @@
+# THROWAWAY. Runs the Workday UK-facet probe once, where the hosts are reachable. Delete with its script.
+name: Spike - Workday UK facet
+on:
+  push:
+    branches: [spike-workday-gb]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Probe every Workday employer for a United Kingdom facet
+        working-directory: b3spoken
+        run: node scripts/spike-workday-gb.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spike-workday-gb
+          path: b3spoken/spike-workday-gb.json
+          if-no-files-found: warn
