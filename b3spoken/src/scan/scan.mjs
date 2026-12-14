@@ -39,6 +39,8 @@ function countByCountry(jobs, want) {
 }
 
 export async function scanEmployers(employers, { concurrency = 6, log = () => {}, countries = COUNTRIES } = {}) {
+  // fetchJobs(target, { countries: [] }) quietly returns nothing, so an empty list would publish an empty pool.
+  if (!countries.length) throw new Error('scanEmployers needs at least one country to scan for');
   const jobs = new Map();
   const report = [];
   const queue = [...employers];
@@ -48,7 +50,7 @@ export async function scanEmployers(employers, { concurrency = 6, log = () => {}
       const started = Date.now();
       if (!src) { report.push({ name: e.name, source: e.source, ok: false, error: 'unknown source' }); continue; }
       try {
-        const got = await src.fetchJobs({ name: e.name, ...e.target });
+        const got = await src.fetchJobs({ name: e.name, ...e.target }, { countries });
         // homeCountry: the employer's own country ('CA' for a city, a Crown corporation, a provincial utility, or a
         // Canadian arm of a global firm). A job that came back with no country takes it only when its location names no
         // place at all (blank, "Remote", "3 Locations", a store code) or names a place that country itself knows (a

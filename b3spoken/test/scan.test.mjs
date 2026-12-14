@@ -154,3 +154,24 @@ test('homeCountry does not claim a bare place it has never heard of, or a Remote
   for (const loc of ['Tampa', 'Phoenix', 'Seattle', 'Chicago', 'Boston', 'Denver', 'Dubai', 'Bengaluru', 'Paris', 'Amsterdam', 'Berlin', 'Sydney', 'Tokyo', 'Remote, US', 'Remote - US', 'US - Remote', 'Greenwood'])
     for (const home of ['CA', 'GB']) assert.deepEqual(await at(home, loc), [], `${home}: ${loc}`);
 });
+
+// ---- the countries a scan was asked for reach the source ----
+test('scanEmployers tells each source which countries to scan', async () => {
+  const seen = [];
+  SOURCES.__fake = { fetchJobs: async (...args) => { seen.push(args); return []; } };
+  try {
+    await scanEmployers([{ name: 'X', source: '__fake', target: { board: 'b' } }], { countries: ['GB'] });
+    await scanEmployers([{ name: 'X', source: '__fake', target: { board: 'b' } }]);
+  } finally { delete SOURCES.__fake; }
+  assert.deepEqual(seen[0], [{ name: 'X', board: 'b' }, { countries: ['GB'] }]);
+  assert.deepEqual(seen[1][1], { countries: ['CA', 'GB'] }); // the default is every country the scan builds for
+});
+
+test('scanEmployers refuses an empty country list, loudly and before any fetch', async () => {
+  let called = false;
+  SOURCES.__fake = { fetchJobs: async () => { called = true; return []; } };
+  try {
+    await assert.rejects(scanEmployers([{ name: 'X', source: '__fake', target: {} }], { countries: [] }), /countr/i);
+  } finally { delete SOURCES.__fake; }
+  assert.equal(called, false);
+});
