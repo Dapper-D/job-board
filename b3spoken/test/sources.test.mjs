@@ -165,3 +165,118 @@ test('facetFor matches a whole label, never a fragment', () => {
   // a facet value labelled "UK Operations" must not match GB
   assert.equal(facetFor(json('workday-uk-decoy.json').facets, 'GB'), null);
 });
+
+// ---- Workday: one paged pass per country the board offers ----
+const WD = { host: 'acme.wd3.myworkdayjobs.com', tenant: 'acme', site: 'careers', name: 'Acme' };
+const CA_VALUE = { descriptor: 'Canada', id: 'ca9', count: 2 }, GB_VALUE = { descriptor: 'United Kingdom', id: 'gb7', count: 5 };
+const CA_KEY = 'locationHierarchy1=ca9', GB_KEY = 'locationHierarchy1=gb7';
+const wdFacets = (...values) => [{ facetParameter: 'locationMainGroup', descriptor: 'Locations', values: [{ facetParameter: 'locationHierarchy1', descriptor: 'Country', values: [{ descriptor: 'United States of America', id: 'us1', count: 12 }, ...values] }] }];
+// No "Posted" line on these postings, so every expected postedAt is null whatever day the suite runs.
+const wdJob = (id, title, path, location, extra = {}) => ({ title, externalPath: path, locationsText: location, bulletFields: [id], ...extra });
+
+// A stand-in Workday board. `boards` maps an applied-facet key ('' is the unfiltered board) to that list's whole job
+// set, which the stub pages through; `totals` overrides a key's reported total, for a board at the paging ceiling.
+// Every request is recorded: `{ key, offset }` for a job list, `{ detail }` for one job's own page.
+function workdayBoard({ facets = [], boards = {}, totals = {} } = {}) {
+  const asked = [];
+  const get = async (url, opts = {}) => {
+    if (opts.method !== 'POST') { asked.push({ detail: new URL(url).pathname }); return { json: {} }; }
+    const { appliedFacets, offset, limit } = opts.json;
+    const key = Object.entries(appliedFacets).map(([p, ids]) => `${p}=${ids.join(',')}`).join('&');
+    asked.push({ key, offset });
+    const list = boards[key] || [];
+    return { json: { total: totals[key] ?? list.length, facets, jobPostings: list.slice(offset, offset + limit) } };
+  };
+  return { get, asked };
+}
+
+test('workday: parse tags the pass country, and the old canada option still means CA', () => {
+  const now = Date.parse('2026-11-05T12:00:00Z');
+  const t = { host: 'ubc.wd10.myworkdayjobs.com', tenant: 'ubc', site: 'ubcstaffjobs', name: 'UBC' };
+  const data = json('workday.json');
+  // A pass's country is added to what the location says: "2 Locations" names no place, so the facet is all there is.
+  const gb = SOURCES.workday.parse(data, t, now, { country: 'GB' })[1];
+  assert.deepEqual(gb.countries, ['GB']);
+  assert.equal(gb.canada, false);
+  // The one-release shim: a caller still passing { canada: true } gets exactly what { country: 'CA' } gives.
+  const shim = SOURCES.workday.parse(data, t, now, { canada: true })[1];
+  assert.deepEqual(shim.countries, ['CA']);
+  assert.equal(shim.canada, true);
+  assert.deepEqual(SOURCES.workday.parse(data, t, now, { country: 'CA' })[1], shim);
+});
+
+test('a requisition in two country passes comes out once, carrying both', async () => {
+  const r1 = wdJob('R1', 'Security Engineer', '/job/Multiple/Security-Engineer_R1', '2 Locations');
+  const { get } = workdayBoard({
+    facets: wdFacets(CA_VALUE, GB_VALUE),
+    boards: { '': [r1], [CA_KEY]: [r1], [GB_KEY]: [r1, wdJob('G2', 'Data Engineer', '/job/London/Data-Engineer_G2', 'London, United Kingdom')] },
+  });
+  const jobs = await SOURCES.workday.fetchJobs(WD, { countries: ['CA', 'GB'], get });
+  assert.equal(jobs.filter(j => j.nativeId === 'R1' || j.id.endsWith(':R1')).length, 1);
+  assert.deepEqual(jobs.find(j => j.id.endsWith(':R1')).countries, ['CA', 'GB']);
+  assert.equal(jobs.find(j => j.id.endsWith(':R1')).canada, true);
+  assert.deepEqual(jobs.find(j => j.id.endsWith(':G2')).countries, ['GB']);
+});
+
+test('a Canada-only board produces exactly what it produces today', async () => {
+  // The pre-change output, taken from the code before this change and asserted against ever since.
+  const today = [
+    { id: 'workday:acme:R1', source: 'workday', company: 'Acme', title: 'Support Analyst',
+      url: 'https://acme.wd3.myworkdayjobs.com/careers/job/Toronto-ON-Canada/Support-Analyst_R1',
+      applyUrl: 'https://acme.wd3.myworkdayjobs.com/careers/job/Toronto-ON-Canada/Support-Analyst_R1',
+      location: 'Toronto, ON, Canada', remote: false, countries: ['CA'], canada: true, postedAt: null,
+      department: '', employment: '', salary: '', description: '', employerVerified: true },
+    { id: 'workday:acme:R2', source: 'workday', company: 'Acme', title: 'Platform Engineer',
+      url: 'https://acme.wd3.myworkdayjobs.com/careers/job/Multiple/Platform-Engineer_R2',
+      applyUrl: 'https://acme.wd3.myworkdayjobs.com/careers/job/Multiple/Platform-Engineer_R2',
+      location: '2 Locations', remote: false, countries: ['CA'], canada: true, postedAt: null,
+      department: '', employment: '', salary: '', description: '', employerVerified: true },
+  ];
+  const ca = [wdJob('R1', 'Support Analyst', '/job/Toronto-ON-Canada/Support-Analyst_R1', 'Toronto, ON, Canada'),
+    wdJob('R2', 'Platform Engineer', '/job/Multiple/Platform-Engineer_R2', '2 Locations')];
+  const us = wdJob('U9', 'Site Reliability Engineer', '/job/Austin/Site-Reliability-Engineer_U9', 'Austin, TX, United States of America');
+  const board = () => workdayBoard({ facets: wdFacets(CA_VALUE), boards: { '': [...ca, us], [CA_KEY]: ca } });
+  assert.deepEqual(await SOURCES.workday.fetchJobs(WD, { countries: ['CA'], get: board().get }), today);
+  // And with Britain asked for as well, where this board has no facet: the unfiltered pass adds its own jobs,
+  // and the Canadian ones are still byte-identical, flags included.
+  const both = await SOURCES.workday.fetchJobs(WD, { countries: ['CA', 'GB'], get: board().get });
+  assert.deepEqual(both.filter(j => j.id.endsWith(':R1') || j.id.endsWith(':R2')), today);
+  assert.deepEqual(both.map(j => j.id), ['workday:acme:R1', 'workday:acme:R2', 'workday:acme:U9']);
+});
+
+test('a board with a UK facet and no Canada facet still runs the unfiltered pass', async () => {
+  const gb = wdJob('G1', 'Platform Engineer', '/job/London/Platform-Engineer_G1', 'London, United Kingdom');
+  const caOnBoard = wdJob('C5', 'Support Analyst', '/job/Toronto/Support-Analyst_C5', 'Toronto, ON, Canada');
+  const many = wdJob('M7', 'Network Analyst', '/job/Multiple/Network-Analyst_M7', '3 Locations');
+  const anywhere = wdJob('A8', 'Support Engineer', '/job/Remote/Support-Engineer_A8', 'Remote - Anywhere', { remoteType: 'Fully Remote' });
+  const { get, asked } = workdayBoard({ facets: wdFacets(GB_VALUE), boards: { '': [gb, caOnBoard, many, anywhere], [GB_KEY]: [gb, anywhere] } });
+  const jobs = await SOURCES.workday.fetchJobs(WD, { countries: ['CA', 'GB'], get });
+  assert.deepEqual(jobs.find(j => j.id.endsWith(':G1')).countries, ['GB']);
+  // The unfiltered pass ran: its Canadian job is here, and the "3 Locations" job was opened to see where it is.
+  assert.equal(jobs.find(j => j.id.endsWith(':C5')).canada, true);
+  assert.ok(asked.some(a => a.detail === '/wday/cxs/acme/careers/job/Multiple/Network-Analyst_M7'));
+  // A remote-anywhere requisition came back from both passes: merging the countries must not take away a flag
+  // either pass set. Its union holds no 'CA', and its canada flag is still the one makeJob gave it.
+  const a8 = jobs.find(j => j.id.endsWith(':A8'));
+  assert.deepEqual(a8.countries, ['GB']);
+  assert.equal(a8.canada, true);
+});
+
+test('each faceted pass pages independently of the unfiltered board size', async () => {
+  const uk = Array.from({ length: 40 }, (_, i) => wdJob(`G${i}`, `Engineer ${i}`, `/job/London/Engineer-${i}_G${i}`, 'London, United Kingdom'));
+  const { get, asked } = workdayBoard({
+    facets: wdFacets(CA_VALUE, GB_VALUE),
+    boards: { '': uk, [CA_KEY]: [], [GB_KEY]: uk },
+    totals: { '': 2000 }, // the board itself is truncated at the paging ceiling
+  });
+  const jobs = await SOURCES.workday.fetchJobs(WD, { countries: ['CA', 'GB'], get });
+  assert.equal(jobs.length, 40);
+  assert.deepEqual(asked.filter(a => a.key === GB_KEY).map(a => a.offset), [0, 20]);
+});
+
+test('a country the board has no facet for starts no pass', async () => {
+  const ca = [wdJob('R1', 'Support Analyst', '/job/Toronto/Support-Analyst_R1', 'Toronto, ON, Canada')];
+  const { get, asked } = workdayBoard({ facets: wdFacets(CA_VALUE), boards: { '': ca, [CA_KEY]: ca } });
+  await SOURCES.workday.fetchJobs(WD, { countries: ['CA', 'GB'], get });
+  assert.deepEqual([...new Set(asked.filter(a => a.key !== undefined).map(a => a.key))], ['', CA_KEY]);
+});

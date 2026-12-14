@@ -1,7 +1,8 @@
 // Workday public career sites (no key needed). Each employer has its own host and site name:
 //   https://<tenant>.wd<N>.myworkdayjobs.com/<site>  ->  POST /wday/cxs/<tenant>/<site>/jobs
-// When the site offers a "Canada" location filter we use it, so we only page through Canadian jobs.
-import { request } from '../http.mjs';
+// When the site offers a location filter for a country, we page through that country's jobs under it: one pass per
+// country the board offers, each pass's results flagged with its country.
+import { request as realRequest } from '../http.mjs';
 import { makeJob, isCanada } from '../job.mjs';
 
 const HOSTS = ['*.myworkdayjobs.com'];
@@ -46,6 +47,19 @@ export function facetFor(facets, country, { preferParam = null } = {}) {
 
 export const findCanadaFacet = facets => facetFor(facets, 'CA');
 
+// One requisition can come back from two passes (same id), and that is one job in both countries, not two jobs.
+// The first copy keeps every other field; `canada` can only be gained from the union, never lost to it.
+function mergePasses(jobs) {
+  const byId = new Map();
+  for (const j of jobs) {
+    const first = byId.get(j.id);
+    if (!first) { byId.set(j.id, j); continue; }
+    first.countries = [...new Set([...first.countries, ...j.countries])].sort();
+    first.canada = first.countries.includes('CA') || first.canada;
+  }
+  return [...byId.values()];
+}
+
 export default {
   id: 'workday',
   label: 'Workday',
@@ -59,13 +73,15 @@ export default {
     const site = parts.find(p => !LANG.test(p));
     return site ? { host: u.hostname.toLowerCase(), tenant: h[1], site } : null;
   },
-  // canada: true when the list was already filtered to Canada by Workday itself (then "3 Locations" jobs are Canadian too).
-  parse(data, target, now = Date.now(), { canada } = {}) {
+  // country: the list was already filtered to that country by Workday itself, so even its "3 Locations" jobs are in it.
+  // `canada: true` is the old name for `country: 'CA'`, kept working for one release for callers not yet updated.
+  parse(data, target, now = Date.now(), { canada, country } = {}) {
+    const reported = country || (canada ? 'CA' : null);
     return (data?.jobPostings || []).filter(j => j.externalPath).map(j => makeJob({
       source: 'workday', company: target.name || target.tenant, nativeId: (j.bulletFields || [])[0] || j.externalPath,
       title: j.title, url: `https://${target.host}/${target.site}${j.externalPath}`,
       location: j.locationsText, remote: /remote/i.test(j.remoteType || ''),
-      postedAt: workdayPosted(j.postedOn, now), ...(canada ? { canada: true } : {}),
+      postedAt: workdayPosted(j.postedOn, now), ...(reported ? { country: reported } : {}),
     })).filter(Boolean);
   },
   // One job's own page: every location it is posted in.
@@ -73,34 +89,54 @@ export default {
     const i = info?.jobPostingInfo || {};
     return [i.location, ...(i.additionalLocations || []), i.country?.descriptor].filter(Boolean);
   },
-  async fetchJobs(target) {
+  // One paged pass per country this board offers a facet for, plus today's unfiltered pass whenever a country it was
+  // asked for has none. `get` replaces the HTTP request, for tests.
+  async fetchJobs(target, { countries = Object.keys(FACET_LABELS), get = realRequest } = {}) {
     const api = `https://${target.host}/wday/cxs/${encodeURIComponent(target.tenant)}/${encodeURIComponent(target.site)}/jobs`;
-    const page = (offset, appliedFacets) => request(api, { method: 'POST', allow: HOSTS, parse: 'json', gapMs: 1000, json: { appliedFacets, limit: PAGE, offset, searchText: '' } });
-    let first = await page(0, {});
-    let facets = {};
-    const ca = findCanadaFacet(first.json?.facets);
-    if (ca) { facets = { [ca.param]: [ca.id] }; first = await page(0, facets); }
-    const opts = { canada: !!ca };
-    const total = Number(first.json?.total) || 0;
-    const out = this.parse(first.json, target, Date.now(), opts);
-    for (let p = 1; p < MAX_PAGES && p * PAGE < total; p++) {
-      const r = await page(p * PAGE, facets);
-      const got = this.parse(r.json, target, Date.now(), opts);
-      if (!got.length) break;
-      out.push(...got);
+    const page = (offset, appliedFacets) => get(api, { method: 'POST', allow: HOSTS, parse: 'json', gapMs: 1000, json: { appliedFacets, limit: PAGE, offset, searchText: '' } });
+    const first = await page(0, {}); // page 0 carries the whole facet list, so reading what the board offers is free
+    // In order: the first country found fixes the facet parameter, and the rest look there first (17 of the 18 boards
+    // with a UK facet carry it on the same parameter as Canada's).
+    const offered = [];
+    let preferParam = null;
+    for (const country of countries) {
+      const facet = facetFor(first.json?.facets, country, { preferParam });
+      if (!facet) continue;
+      offered.push({ country, ...facet });
+      preferParam ??= facet.param;
     }
-    // No Canada filter on this site: a job listed as "3 Locations" may include Canada, so open it to see where.
-    if (!ca) {
-      const many = out.filter(j => !j.canada && MULTI.test(j.location)).slice(0, MAX_DETAILS);
+    // Every page of one pass. A faceted pass pages on its own total, so it is unaffected by an unfiltered board
+    // sitting at the 2,000-job ceiling.
+    const pass = async (facet, country) => {
+      const applied = facet ? { [facet.param]: [facet.id] } : {};
+      const opts = country ? { country } : {};
+      const head = facet ? await page(0, applied) : first;
+      const total = Number(head.json?.total) || 0;
+      const out = this.parse(head.json, target, Date.now(), opts);
+      for (let p = 1; p < MAX_PAGES && p * PAGE < total; p++) {
+        const r = await page(p * PAGE, applied);
+        const got = this.parse(r.json, target, Date.now(), opts);
+        if (!got.length) break;
+        out.push(...got);
+      }
+      return out;
+    };
+    const out = [];
+    for (const f of offered) out.push(...await pass(f, f.country));
+    // A country this site has no filter for: a job listed as "3 Locations" may be in it, so open the job to see where.
+    if (offered.length < countries.length) {
+      const plain = await pass(null, null);
+      const many = plain.filter(j => !j.canada && MULTI.test(j.location)).slice(0, MAX_DETAILS);
       for (const j of many) {
         try {
           const path = new URL(j.url).pathname.replace(`/${target.site}`, '');
-          const r = await request(`https://${target.host}/wday/cxs/${encodeURIComponent(target.tenant)}/${encodeURIComponent(target.site)}${path}`, { allow: HOSTS, parse: 'json', gapMs: 500 });
+          const r = await get(`https://${target.host}/wday/cxs/${encodeURIComponent(target.tenant)}/${encodeURIComponent(target.site)}${path}`, { allow: HOSTS, parse: 'json', gapMs: 500 });
           const where = this.detailLocations(r.json);
           if (where.length) { j.location = where.join(' / '); j.canada = isCanada(j.location, j.remote); }
         } catch {}
       }
+      out.push(...plain);
     }
-    return out;
+    return mergePasses(out);
   },
 };
