@@ -1,5 +1,47 @@
 # B3spoken changelog
 
+## 0.1.23
+
+### The big change: B3spoken is no longer Canada-only
+- **Setup has a country picker.** Each country you pick carries its own work mode (remote, onsite or hybrid),
+  its own regions, its own pay floor and goal, and its own work-authorisation setting. The board filters by
+  country first, then by work mode, so picking two countries does not mix their rules together.
+- **The United Kingdom is the second country.** Twelve UK regions, UK cities, and pay read in pounds - the pay
+  line always says which currency it is in, so a figure is never silently treated as dollars.
+- **Documents use the rules of the job's own country.** A posting in one country gets that country's pay floor
+  and that country's work-authorisation answer, not whichever was set first.
+- **The next country is data, not a rewrite.** A country is now a list of place names, a pay currency and a set
+  of work-authorisation choices in one registry.
+
+### Workday employers are searched per country, not Canada-only
+- **About 610 more UK postings reach the board.** Workday boards let you filter by country, and B3spoken was
+  only ever asking for Canada; it now asks each board for every country you have picked. 18 of the 55 Workday
+  employers in the catalogue carry a UK filter, and the 2026-12-15 measurement found about 610 UK postings
+  behind them.
+- **Canadian results are unchanged.** Every board that was already filtered for Canada produces exactly the
+  postings it produced before, with the same flags. That was checked against the old code's output field by
+  field, because your installed copy depends on it.
+- **It adds about a minute to each scan**, which runs twice a day and has two hours to work in.
+
+### What UK coverage still misses
+Written down so it is not a surprise:
+- **A posting whose location is just "London" reaches no board at all.** There is a London in Ontario and a
+  London in England, and guessing wrong would put a job on the wrong country's board - which is the error you
+  cannot undo. About 6% of UK postings in a measured run are in this shape.
+- **Worldwide-remote postings from the four remote feeds still arrive as Canada-only**, because each feed's own
+  "open to Canada" question is what B3spoken asks it. That is the next piece of work, not a defect in this one.
+- **The 54 UK employers seeded into discovery are a floor, not a ceiling.** More arrive as discovery runs.
+- **A posting in two of your countries shows "not given"** for pay floor, goal and work authorisation in the
+  negotiation and review prompts, rather than guessing which country's figure you meant.
+
+### Your installed copy and your saved work
+- **An older copy keeps working.** 0.1.21 and 0.1.22 read `pool.json.gz`, which keeps its name, keeps being
+  Canada and keeps carrying the flag they look for. Other countries are published as separate files those
+  versions never ask for.
+- **Your existing profile migrates by itself** into a one-country list with the same filters it had - the same
+  province, the same work mode, the same pay floor.
+- **Your resume, saved answers and tracker are untouched by this update.**
+
 ## 0.1.22
 
 ### Fixed
