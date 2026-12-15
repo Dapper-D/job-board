@@ -12,6 +12,26 @@ ledger of the run that declined them.
 
 ---
 
+## 2026-12-15 — The unfiltered pass stays, priced
+
+From [`work/2026-12-14-workday-uk.md`](work/2026-12-14-workday-uk.md), measured by the 2026-12-15 run of `Measure Workday per-country pass`.
+
+- **A board that offers no filter for a requested country still gets the whole-board pass.** The alternative
+  considered was to run it only where the board offers no Canadian filter either, which is what the source did
+  before the per-country work. Measured: keeping it costs 172 extra pages, which is 59 seconds of wall time
+  because pages go out four-wide across different hosts, and it finds 26 UK jobs on six boards that advertise no
+  UK filter at all (Mastercard 11, Arctic Wolf 10, Nike 2, and one each at Walmart Canada, Plusgrade and Clio).
+  A minute a scan for 26 real postings. The expensive half of that pass - a per-job lookup for every
+  multi-location job - is already skipped on any board whose Canadian filter answered, and the measurement
+  confirms it at zero. *If wrong:* a minute of the scan's two-hour budget is spent on 26 jobs that a UK job site
+  would have carried anyway, and the narrowing above recovers it in one line.
+- **The 2,000-page ceiling is not binding and does not move.** No board's job total exceeds 2,000, including the
+  three previously recorded as truncated; that record came from a detector that flagged a board at the last page
+  it could request rather than one actually cut off. *If wrong:* a board grows past 2,000 and loses its tail
+  silently, which the measurement's ceiling line catches on the next run.
+
+---
+
 ## 2026-12-14 — Workday per-country pass
 
 From [`work/2026-12-14-workday-uk.md`](work/2026-12-14-workday-uk.md).

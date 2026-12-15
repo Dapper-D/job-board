@@ -1,8 +1,8 @@
 # Workday: one pass per country
 
 **Status:** built on the branch `workday-uk` (on top of `countries-uk`; the suite passes with no
-failures). **Not pushed, no pull request, not released.** **The live measurement has not been run, and the branch
-is waiting on it.** The repository owner pushes, runs the measurement, opens any pull request and cuts the release.
+failures). **Pushed, no pull request, not merged, not released.** **The live measurement has been run (2026-12-15) and
+its numbers are below.** The repository owner opens any pull request, merges and cuts the release.
 
 The Workday source used to page one country only: a board's Canada location filter, or its whole list where it had
 none. Boards whose filter offers the United Kingdom had those jobs left out of the pool. Now the source reads the
@@ -32,31 +32,46 @@ capped per-job location lookups.
 - Unchanged on purpose: `MAX_PAGES = 100`, `PAGE = 20`, `MAX_DETAILS = 150`, one second between page requests and
   half a second between detail lookups.
 
-## Not yet measured
+## Measured, 2026-12-15
 
-The probe that chose this design priced it at about 40 extra pages and 636 UK jobs across 18 boards. Those are
-expectations, not results. The measurement is a manual-only workflow,
-`.github/workflows/b3spoken-measure-workday-uk.yml`, running `b3spoken/scripts/measure-workday-uk.mjs`. It fetches
-every Workday board in the catalog three times - for Canada alone, for Canada and the UK, and for the country filters
-alone with no whole-board pass behind them - and reports:
+The 2026-12-15 run of `Measure Workday per-country pass`, 14 minutes, 54 of 55 boards
+answered. Intel returned HTTP 429 on both of its runs, so it is absent from every figure below rather than
+counted as zero. Full results in the run's `measure-workday-uk` artifact.
 
-- UK jobs reaching the pool (expectation: 636);
-- extra pages requested against the Canada-only run (expectation: about 40 on boards with a UK filter), and
-  separately the extra pages on boards with no UK filter, which pay for the unfiltered pass;
-- extra per-job lookups (expectation: **none at all on any board with a Canadian filter** - the lookups can only
-  learn Canada, and that board's Canadian pass has already answered. Anything above zero there means the narrowing
-  is not working);
-- wall time added by the extra passes, per board and in total. This is the number that decides whether the
-  unfiltered-pass rule for boards with no filter survives;
-- any board newly reaching the 2,000-job paging ceiling (three already hit it: Accenture, Nvidia, Walmart Canada);
-- any board reporting `partial`;
-- **jobs under both countries' filters, before and after** (expectation: about 400). Each of those now carries
-  `['CA','GB']`, which is a different de-duplication key from the same role arriving from another source as `['CA']`,
-  so this is the number that prices the duplicate risk below;
-- **what a pasted link now costs**, per board and in total: the country filters alone, which is what the link check
-  asks for first, against the whole-board pass it falls back to when the posting is not in them.
+| | Expected | Measured |
+|---|---|---|
+| UK jobs reaching the pool | 636 | **610** |
+| Extra pages, boards with a UK filter | about 40 | **41** |
+| Extra pages, boards with no UK filter | unpriced | **172** |
+| Extra per-job lookups | none on any board with a Canadian filter | **~0** (net -1, inside noise) |
+| Wall time added, whole scan | unpriced | **66 seconds** (8 on filtered boards, 59 on the rest) |
+| Jobs under both countries' filters | about 400 | **5** |
+| Boards at the 2,000 paging ceiling | 3 already | **none** |
+| Boards reporting `partial` | - | **none** |
 
-The script reads public job lists at the source's own pace and writes only a results file.
+What each number settles:
+
+- **The design's page estimate was right.** 41 against 40 on the boards with a UK filter. Approach B cost what the
+  probe said it would.
+- **The unfiltered pass for boards with no UK filter costs about a minute of wall time and buys 26 UK jobs.** The
+  172 extra pages are fetched four-wide across different hosts, so they cost 59 seconds of wall time rather than the
+  172 their one-second pace suggests. The 26 jobs come from six boards: Mastercard 11, Arctic Wolf 10, Nike 2, and
+  one each from Walmart Canada, Plusgrade and Clio. The other 584 UK jobs come from the 18 boards with a filter. So
+  the rule stays - see the ruling in `DECISIONS.md`.
+- **The lookup narrowing works.** Per-job lookups on boards with a Canadian filter are zero, which is what it was
+  written to achieve; this was the expensive half of the unfiltered pass, at half a second each.
+- **The duplicate risk is 5 jobs, not 400.** CAE 2, and one each at CPP Investments, Thomson Reuters and Live
+  Nation. See the risk section below, which is now a much smaller risk than it was written as.
+- **The ceiling is not binding.** No board's job total exceeds 2,000 today, including the three previously recorded
+  as truncated. Nothing about `MAX_PAGES` needs deciding.
+- **A pasted link's cost is unchanged in shape but slow on big boards.** The filtered-only ask the link check makes
+  first costs 107 seconds on Walmart Canada, 49 on TD Bank, 29 on Accenture, and seconds elsewhere. That is the
+  Canadian pass those boards already ran before this change, so it is not a regression - but a pasted link from a
+  large board is a minute-scale wait, and worth knowing.
+
+The script reads public job lists at the source's own pace and writes only a results file. It is manual-only
+(`workflow_dispatch`), so re-running it is a deliberate act; note that GitHub lists a dispatch-only workflow only
+once it is on the default branch, so until this merges it can only be started by a push trigger.
 
 ## The risk this carries
 
@@ -65,17 +80,18 @@ company, title and country list together. A Workday requisition under both filte
 longer matches the same company and title arriving from another source as `['CA']` - only a shared link can still join
 them. The rule is deliberate and belongs to the countries work (the same role posted separately in two countries is
 two jobs), so it is not changed here; the cost is that boards whose jobs also come from a job site may show a visible
-duplicate. The design measured about 400 jobs in the two-country shape. The measurement reports the count before and
-after, and the first real scan's `duplicates merged` line against the previous run's is the other half of the answer.
-Watch for it rather than be surprised by it.
+duplicate. The design estimated about 400 jobs in the two-country shape; the measurement found **5** - CAE 2, and one
+each at CPP Investments, Thomson Reuters and Live Nation. So at most five roles can double up, and only where the
+same role also arrives from a job site. Worth watching on the first real scan's `duplicates merged` line, not worth
+changing anything for.
 
 ## Waiting on him
 
-1. **Push the branch**, then run `Measure Workday per-country pass` from the Actions tab (`workflow_dispatch`
-   only; allow up to a few hours). Read the summary in the run and the `measure-workday-uk` artifact against the
-   expectations above.
-2. **Decide from the numbers:** keep the unfiltered pass for boards with no filter for a requested country, or drop
-   it; leave the ceiling or move it. Nothing in the code changes either until he says.
+1. **Merge it** - but `countries-uk` goes first; this branch sits on top of it. The measurement is done and
+   nothing else gates the merge.
+2. **Known on merge day:** the first scan after this lands is the first time two pools are uploaded in one
+   `gh release upload --clobber` call. The dispatch test of that workflow ran its publish job correctly but with one
+   pool, because its build job checks out `main` by design. Watch the first run's assets.
 3. **One release after this ships, remove the two compatibility leftovers:** `parse`'s `{ canada }` option (the old
    name for `{ country: 'CA' }`, kept working for installed 0.1.21 and 0.1.22 copies) and `findCanadaFacet`, which no
    longer has a caller in the source and is exported only for `test/coverage.test.mjs`. Nothing else records when that

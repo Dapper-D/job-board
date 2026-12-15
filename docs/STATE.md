@@ -21,10 +21,11 @@ line was last verified 2026-12-08.
 ## In flight
 
 - **Workday per-country pass** — [`work/2026-12-14-workday-uk.md`](work/2026-12-14-workday-uk.md). Built on
-  the branch `workday-uk` (on top of `countries-uk`; the suite and all three checks pass). **Not
-  pushed, no pull request, nothing released, nothing from it live. The live measurement has not been run** and the
-  branch is waiting on it: the manual workflow `measure-workday-uk` exists but cannot run until the branch is on
-  GitHub.
+  the branch `workday-uk` (on top of `countries-uk`; the suite and all three checks pass). **Pushed and
+  measured (the 2026-12-15 run of `Measure Workday per-country pass`); no pull request, not merged, nothing released, nothing from it live.**
+  610 UK jobs, 41 extra pages on the boards with a UK filter, 66 seconds added to the scan, no board at the
+  paging ceiling, 5 jobs under both countries' filters. Waiting on him to merge - after `countries-uk`, which it
+  sits on top of.
 
 - **Countries, the UK first** — [`work/2026-12-11-countries-uk.md`](work/2026-12-11-countries-uk.md). Built and
   reviewed on the branch `countries-uk` (off `main` at `bffffd6`; the suite and all three checks pass).

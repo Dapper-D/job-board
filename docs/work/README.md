@@ -7,7 +7,7 @@ For what is live right now, see [`../STATE.md`](../STATE.md). For decisions alre
 
 | Started | What | Status |
 |---|---|---|
-| 2026-12-14 | [Workday per-country pass](2026-12-14-workday-uk.md) | built on `workday-uk`, measurement not run |
+| 2026-12-14 | [Workday per-country pass](2026-12-14-workday-uk.md) | built and measured on `workday-uk`, waiting to merge |
 | 2026-12-11 | [Countries: the UK first](2026-12-11-countries-uk.md) | built on `countries-uk`, not pushed |
 | 2026-12-08 | [The questions box](2026-12-08-questions-box.md) | built on the private branch |
 | 2026-12-08 | [Folder-based working record](2026-12-08-folder-based-workflow.md) | done |
