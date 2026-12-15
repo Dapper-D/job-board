@@ -1,8 +1,13 @@
-# Measures the Workday per-country pass against the live boards. Manual only: it does nothing until someone runs it
-# from the Actions tab, and it needs the branch that holds the script to be on GitHub. Reads public job lists only.
+# Measures the Workday per-country pass against the live boards. Reads public job lists only.
+#
+# TEMPORARY push trigger, to be reverted in the next commit. GitHub only lists a workflow_dispatch workflow that
+# exists on the default branch, so until this merges it cannot be started from the Actions tab at all. Pushing
+# this branch is the only way to run it before the merge it is meant to inform.
 name: Measure Workday per-country pass
 on:
   workflow_dispatch:
+  push:
+    branches: [workday-uk]
 permissions:
   contents: read
 jobs:
