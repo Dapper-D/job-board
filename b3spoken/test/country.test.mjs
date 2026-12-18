@@ -157,15 +157,18 @@ test('country.mjs on its own refuses to answer: the place lists are registered b
 test('every file that reads a job\'s country through country.mjs also imports job.mjs', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   const { join, relative } = await import('node:path');
-  const root = new URL('../src/', import.meta.url).pathname;
+  const { fileURLToPath } = await import('node:url');
+  // fileURLToPath, not .pathname: on Windows .pathname is "/D:/a/..." and readdirSync then looks for "D:\\D:\\a\\...".
+  const root = fileURLToPath(new URL('../src/', import.meta.url));
   const walk = d => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(d, e.name)) : e.name.endsWith('.mjs') ? [join(d, e.name)] : []);
   const offenders = [];
   for (const f of walk(root)) {
     const src = readFileSync(f, 'utf8');
     const m = src.match(/import\s*\{([^}]*)\}\s*from\s*['"][^'"]*country\.mjs['"]/);
     if (!m || !/\b(countriesOf|namesOtherCountry)\b/.test(m[1])) continue;
-    if (f.endsWith('/scan/job.mjs') || /import[^;]*from\s*['"][^'"]*\/job\.mjs['"]/.test(src)) continue;
-    offenders.push(relative(root, f));
+    // join() gives backslashes on Windows, so compare on a slash-normalised copy of the path.
+    if (f.replace(/\\/g, '/').endsWith('/scan/job.mjs') || /import[^;]*from\s*['"][^'"]*\/job\.mjs['"]/.test(src)) continue;
+    offenders.push(relative(root, f).replace(/\\/g, '/'));
   }
   assert.deepEqual(offenders, []);
 });
