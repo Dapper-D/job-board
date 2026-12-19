@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { isCanada } from '../src/scan/job.mjs';
 import { SOURCES } from '../src/scan/sources/index.mjs';
-import { findCanadaFacet } from '../src/scan/sources/workday.mjs';
+import { facetFor } from '../src/scan/sources/workday.mjs';
 import { verifyFeedJobs } from '../src/scan/verify.mjs';
 
 test('several locations: Canadian if any one of them is', () => {
@@ -17,11 +17,11 @@ test('workday: a list Workday already filtered to Canada keeps "3 Locations" job
   const t = { host: 'acme.wd5.myworkdayjobs.com', tenant: 'acme', site: 'Careers', name: 'Acme' };
   const data = { jobPostings: [{ title: 'Detection Engineer (Remote, CAN)', externalPath: '/job/Remote/Detection-Engineer_R1', locationsText: '3 Locations', postedOn: 'Posted Today' }] };
   assert.equal(SOURCES.workday.parse(data, t)[0].canada, false); // unfiltered list: can't tell from "3 Locations"
-  assert.equal(SOURCES.workday.parse(data, t, Date.now(), { canada: true })[0].canada, true);
+  assert.equal(SOURCES.workday.parse(data, t, Date.now(), { country: 'CA' })[0].canada, true);
   assert.deepEqual(SOURCES.workday.detailLocations({ jobPostingInfo: { location: 'Austin, TX', additionalLocations: ['Remote, Canada'], country: { descriptor: 'United States of America' } } }), ['Austin, TX', 'Remote, Canada', 'United States of America']);
   // The Canada filter is only ever the whole country, never one city in it.
-  assert.ok(findCanadaFacet([{ facetParameter: 'loc', values: [{ descriptor: 'Canada - Toronto', id: 'x' }, { descriptor: 'Canada', id: 'ca' }] }]).id === 'ca');
-  assert.equal(findCanadaFacet([{ facetParameter: 'loc', values: [{ descriptor: 'Canada - Toronto', id: 'x' }] }]), null);
+  assert.ok(facetFor([{ facetParameter: 'loc', values: [{ descriptor: 'Canada - Toronto', id: 'x' }, { descriptor: 'Canada', id: 'ca' }] }], 'CA').id === 'ca');
+  assert.equal(facetFor([{ facetParameter: 'loc', values: [{ descriptor: 'Canada - Toronto', id: 'x' }] }], 'CA'), null);
 });
 
 test('greenhouse: every office a job is listed under counts', () => {

@@ -3,35 +3,35 @@
 This is state, not rules. Rules are in [`../CLAUDE.md`](../CLAUDE.md); decisions already made are in
 [`DECISIONS.md`](DECISIONS.md). Rewrite this file whenever one of the lines below moves.
 
-Last checked: 2026-12-11. The two release lines below were confirmed against the releases that day; the scan
-line was last verified 2026-12-08.
+Last checked: 2026-12-19, against the releases and the Actions runs that day.
 
 ## Live
 
-- **The daily job scan.** Runs on a schedule and publishes the pool as the `job-pool` release. Verified working:
-  the most recent run succeeded, and `pool-meta.json` was updated on 2026-12-08.
-- **The public build**, from `main`. Latest release `b3spoken-v0.1.22`, marked Latest. 0.1.21 shipped with the resume and cover-letter
-  download buttons broken, because `download()` was deleted by a line-range removal that took it along with an
-  unrelated panel; 0.1.22 is the fix. Delete by what the code is, not by line range.
+- **The daily job scan.** Runs twice a day and publishes one pool per country as the `job-pool` release:
+  `pool.json.gz` (Canada) and `pool-GB.json.gz`, each with its own meta file, plus `report.json`. Verified
+  2026-12-18: two runs since the countries code merged, both publishing both pools with the gzips uploaded
+  ahead of the metadata, `countsByCountry` at CA 11,573 and GB 2,506.
+- **The public build**, from `main`. Latest release `b3spoken-v0.1.23`, marked Latest: countries (the UK second)
+  and Workday searched per country. 0.1.21 shipped with the resume and cover-letter download buttons broken,
+  because `download()` was deleted by a line-range removal that took it along with an unrelated panel; 0.1.22
+  was the fix. Delete by what the code is, not by line range.
 - **The private build**, from `private-job-city-address`. Latest release `b3spoken-v0.1.22-private`, a
-  pre-release, as that branch's releases always are. It is at the same version as the public build.
+  pre-release, as that branch's releases always are. **It is a release behind the public build and 140 commits
+  behind `main`**: it has none of the countries work and none of the Workday per-country passes, so it is still
+  Canada-only. Shared work reaches it by cherry-pick, never by merge.
 - **CI on main:** the test suite, the Windows and Mac/Linux builds, the public-build identity check, and now the
   docs privacy check.
 
 ## In flight
 
-- **Workday per-country pass** — [`work/2026-12-14-workday-uk.md`](work/2026-12-14-workday-uk.md). Built on
-  the branch `workday-uk` (on top of `countries-uk`; the suite and all three checks pass). **Pushed and
-  measured (the 2026-12-15 run of `Measure Workday per-country pass`); no pull request, not merged, nothing released, nothing from it live.**
-  610 UK jobs, 41 extra pages on the boards with a UK filter, 66 seconds added to the scan, no board at the
-  paging ceiling, 5 jobs under both countries' filters. Waiting on him to merge - after `countries-uk`, which it
-  sits on top of.
+Nothing. Both branches that were in flight here shipped in 0.1.23 on 2026-12-19.
 
-- **Countries, the UK first** — [`work/2026-12-11-countries-uk.md`](work/2026-12-11-countries-uk.md). Built and
-  reviewed on the branch `countries-uk` (off `main` at `bffffd6`; the suite and all three checks pass).
-  **Not pushed, no pull request, nothing released, nothing from it live.** The scan still publishes only
-  `pool.json.gz` until it is merged and the workflow runs.
-
+- **Workday per-country pass** — [`work/2026-12-14-workday-uk.md`](work/2026-12-14-workday-uk.md). Merged and
+  released. Measured before merge: 610 UK jobs, 41 extra pages on the boards with a UK filter against the 40
+  the design predicted, 66 seconds added to the scan, no board at the paging ceiling, 5 jobs under both
+  countries' filters.
+- **Countries, the UK first** — [`work/2026-12-11-countries-uk.md`](work/2026-12-11-countries-uk.md). Merged and
+  released.
 - **The apply assistant is gone.** It drove a real Chrome over the DevTools protocol to fill employers' forms.
   Removed entirely on 2026-12-09 at the owner's request, about 5,000 lines, after it had never once run on
   Windows — the only platform it targeted — and PR #26 had just put it into the public build. Its honesty
@@ -47,15 +47,15 @@ line was last verified 2026-12-08.
 
 ## Waiting on him
 
-1. **The Workday branch.** Push `workday-uk`, run the `Measure Workday per-country pass` workflow from the Actions
-   tab, and read its summary against the work page's expectations before merging anything. See
-   [the work page](work/2026-12-14-workday-uk.md).
+1. **Bring the private build up to 0.1.23.** `private-job-city-address` is 140 commits behind `main` and still
+   Canada-only. The shared work goes across by cherry-pick, never by merge — PR #23 merged it the other way once
+   and turned the public app into the private one for everyone who downloaded it — and then it gets its own
+   `-private` pre-release.
 
-2. **The countries branch.** Run the release workflow once by hand with `workflow_dispatch` and read the upload
-   step's output before any release: the two new `gh release upload --clobber` calls
-   (`pool/pool*.json.gz`, then `pool/pool-meta*.json pool/report.json`) have never run, and no reviewer could
-   test how `gh` expands those globs. Then push, open any pull request, cherry-pick onto
-   `private-job-city-address` and cut the release. See [the work page](work/2026-12-11-countries-uk.md).
+2. **Tell existing users the country picker is there.** After upgrading, a migrated profile holds one country,
+   and the board hides its country filter while only one is picked (`drawCountries` in `public/app.js`), so
+   nothing in the app says the UK is now available. It is in Setup, under the country picker. A one-time note on
+   the board after an upgrade would close the gap.
 
 3. **Add two checks to the "Protect main" ruleset.** `main` is already protected and already requires the test
    suite on all three platforms. It does not require `public-build-check` or `docs-privacy-check`, so those two

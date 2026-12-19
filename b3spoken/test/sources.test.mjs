@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SOURCES, detect } from '../src/scan/sources/index.mjs';
-import { workdayPosted, findCanadaFacet, facetFor } from '../src/scan/sources/workday.mjs';
+import { workdayPosted, facetFor } from '../src/scan/sources/workday.mjs';
 import { dedupe, scanEmployers } from '../src/scan/scan.mjs';
 
 const fx = n => readFileSync(new URL(`./fixtures/${n}`, import.meta.url), 'utf8');
@@ -50,7 +50,7 @@ test('workday: builds public links, reads "Posted N Days Ago", finds the Canada 
   assert.equal(jobs[0].canada, true);
   assert.equal(jobs[0].postedAt, '2026-11-02T12:00:00.000Z');
   assert.equal(jobs[1].remote, true);
-  assert.deepEqual(findCanadaFacet(json('workday.json').facets), { param: 'locationHierarchy1', id: 'ca9' });
+  assert.deepEqual(facetFor(json('workday.json').facets, 'CA'), { param: 'locationHierarchy1', id: 'ca9' });
   assert.equal(workdayPosted('Posted 30+ Days Ago', now), '2026-10-06T12:00:00.000Z');
   assert.equal(workdayPosted('Posted Yesterday', now), '2026-11-04T12:00:00.000Z');
   assert.equal(workdayPosted('', now), null);
@@ -201,11 +201,9 @@ test('workday: parse tags the pass country, and the old canada option still mean
   const gb = SOURCES.workday.parse(data, t, now, { country: 'GB' })[1];
   assert.deepEqual(gb.countries, ['GB']);
   assert.equal(gb.canada, false);
-  // The one-release shim: a caller still passing { canada: true } gets exactly what { country: 'CA' } gives.
-  const shim = SOURCES.workday.parse(data, t, now, { canada: true })[1];
-  assert.deepEqual(shim.countries, ['CA']);
-  assert.equal(shim.canada, true);
-  assert.deepEqual(SOURCES.workday.parse(data, t, now, { country: 'CA' })[1], shim);
+  const ca = SOURCES.workday.parse(data, t, now, { country: 'CA' })[1];
+  assert.deepEqual(ca.countries, ['CA']);
+  assert.equal(ca.canada, true);
 });
 
 test('a requisition in two country passes comes out once, carrying both', async () => {

@@ -53,7 +53,6 @@ export function facetFor(facets, country, { preferParam = null } = {}) {
   return (preferParam && hits.find(h => h.param === preferParam)) || hits[0] || null;
 }
 
-export const findCanadaFacet = facets => facetFor(facets, 'CA');
 
 // One requisition can come back from two passes (same id), and that is one job in both countries, not two jobs.
 // The first copy keeps every other field; `canada` can only be gained from the union, never lost to it.
@@ -82,9 +81,8 @@ export default {
     return site ? { host: u.hostname.toLowerCase(), tenant: h[1], site } : null;
   },
   // country: the list was already filtered to that country by Workday itself, so even its "3 Locations" jobs are in it.
-  // `canada: true` is the old name for `country: 'CA'`, kept working for one release for callers not yet updated.
-  parse(data, target, now = Date.now(), { canada, country } = {}) {
-    const reported = country || (canada ? 'CA' : null);
+  parse(data, target, now = Date.now(), { country } = {}) {
+    const reported = country || null;
     return (data?.jobPostings || []).filter(j => j.externalPath).map(j => makeJob({
       source: 'workday', company: target.name || target.tenant, nativeId: (j.bulletFields || [])[0] || j.externalPath,
       title: j.title, url: `https://${target.host}/${target.site}${j.externalPath}`,

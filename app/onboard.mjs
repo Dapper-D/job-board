@@ -145,7 +145,7 @@ async function interactive(prev) {
   c.region = await qa('Province or state', prev.region, { required: true });
   c.country = await qa('Country', prev.country || 'Canada', { required: true });
   c.timezone = await qa('Time zone (e.g. PT, ET)', prev.timezone);
-  c.workAuth = await qa('Work authorization, in your words (e.g. "Canadian citizen", "PGWP from Jan 2027, no sponsorship needed in Canada")', prev.workAuth, { required: true });
+  c.workAuth = await qa('Work authorization, in your words (e.g. "citizen", "permanent resident", "work permit, no sponsorship needed")', prev.workAuth, { required: true });
   c.authorizedIn = splitList(await qa('Countries you can legally work in (comma separated)', (prev.authorizedIn || [c.country]).join(', ')));
   c.roles = splitList(await qa('Job titles you want (comma separated, e.g. Security Analyst, Junior Software Developer)', (prev.roles || []).join(', '), { required: true }));
   const lvl = (await qa('Level: entry, junior, mid or senior', prev.seniority || 'entry')).toLowerCase();
