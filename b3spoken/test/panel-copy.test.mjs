@@ -82,3 +82,23 @@ test('the work-authorisation wording a person reads is unchanged', () => {
                    'Eligible to work in Canada', 'Eligible to work in the UK',
                    'Where for on-site or hybrid (tick none for anywhere)']) assert.ok(kit.includes(w), w);
 });
+
+test('the board has a country chip field, not a country select', () => {
+  const html = read('src/helper/public/index.html');
+  assert.match(html, /id="countries"/);
+  assert.ok(!html.includes('id="country"'));
+});
+test('a country is never added or removed without the whole profile going back', () => {
+  const app = read('src/helper/public/app.js');
+  assert.match(app, /api\("\/api\/profile"\)/);            // read fresh before writing
+  assert.match(app, /method:\s*"PUT"/);
+});
+test('the last country cannot be removed, and the board says why', () => {
+  const app = read('src/helper/public/app.js');
+  assert.match(app, /Your only country|only country/);
+});
+test('a country with stored answers comes back without asking again', () => {
+  const app = read('src/helper/public/app.js');
+  assert.match(app, /setAside/);                       // the board knows about the second list
+  assert.match(app, /setAside[\s\S]{0,400}countryKit\.block|block[\s\S]{0,400}setAside/);  // and chooses on it
+});

@@ -39,7 +39,7 @@
   <ol id="pasted" class="list"></ol>
   <section class="filters" aria-label="Filters">
     <input id="q" type="search" placeholder="Search titles, companies, places" aria-label="Search">
-    <select id="country" aria-label="Country" hidden></select>
+    <div id="countries" class="chips" role="group" aria-label="Countries I am searching"></div>
     <select id="region" aria-label="Region" hidden></select>
     <select id="remote" aria-label="Remote">
       <option value="yes">Include remote</option>
@@ -63,6 +63,7 @@
       <option value="14">Last 14 days</option>
     </select>
   </section>
+  <div id="countryAdd" class="countryAdd"></div>
   <section class="keywords">
     <label for="kw">Job Bank keywords (comma separated, up to 12):</label>
     <input id="kw" type="text" placeholder="software developer, security analyst">

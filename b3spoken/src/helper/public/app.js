@@ -1430,8 +1430,8 @@ let boardCountries = [],
 let remoteTouched = false;
 const nameOf = (code) => countryMeta.find((c) => c.code === code)?.name || code;
 const MODE_TO_REMOTE = { any: "yes", remote: "only", onsite: "no" };
-// The country the board is looking at: the one chosen in the filter, or the only one picked.
-const boardCountry = () => $("country").value || (boardCountries.length === 1 ? boardCountries[0] : "");
+// The country the board is looking at: the only one searched, or none while there are several.
+const boardCountry = () => (boardCountries.length === 1 ? boardCountries[0] : "");
 // Regions only mean something inside one country, so the region filter offers the chosen country's own.
 function drawRegions() {
   const sel = $("region"),
@@ -1442,12 +1442,107 @@ function drawRegions() {
   sel.value = [...sel.options].some((o) => o.value === keep) ? keep : "";
   sel.hidden = !m; // with several countries and none chosen there is no one list of regions
 }
+// The board's own copy of the profile's two country lists: the ones searched, and the ones switched off with their answers kept.
+let setAside = [];
 function drawCountries(prof) {
   boardCountries = (prof.countries || []).map((c) => c.code);
-  const sel = $("country");
-  sel.replaceChildren(new Option("All my countries", ""));
-  for (const c of boardCountries) sel.append(new Option(nameOf(c).replace(/^the /, ""), c));
-  sel.hidden = boardCountries.length < 2;
+  setAside = prof.setAside || [];
+  const box = $("countries");
+  box.replaceChildren();
+  const only = boardCountries.length < 2;
+  for (const code of boardCountries) {
+    const chip = el("span", "chip");
+    const x = el("button", "chipx", "×");
+    x.type = "button";
+    const name = nameOf(code).replace(/^the /, "");
+    x.setAttribute("aria-label", only ? `Remove ${name} (your only country)` : `Remove ${name}`);
+    if (only) {
+      x.disabled = true;
+      x.title = "Your only country. Add another before removing this one.";
+    }
+    x.addEventListener("click", () => removeCountry(code));
+    chip.append(el("span", null, name), x);
+    box.append(chip);
+  }
+  const rest = countryMeta.filter((m) => !boardCountries.includes(m.code));
+  if (rest.length) {
+    const pick = el("select", "chipadd");
+    pick.id = "countryPickAdd";
+    pick.setAttribute("aria-label", "Add a country");
+    pick.append(new Option("Add a country", ""));
+    for (const m of rest) pick.append(new Option(m.name.replace(/^the /, ""), m.code));
+    pick.addEventListener("change", () => {
+      const code = pick.value;
+      pick.value = "";
+      if (code) addCountry(code);
+    });
+    box.append(pick);
+  }
+}
+// The whole profile goes back, never a piece of it: setup keeps fields the board does not show.
+async function putCountries(mutate) {
+  const prof = await api("/api/profile");
+  mutate(prof);
+  const saved = await api("/api/profile", { method: "PUT", body: JSON.stringify(prof) });
+  drawCountries(saved);
+  drawRegions();
+  await api("/api/refresh", { method: "POST" });
+  poll();
+}
+const closeCountryBlock = () => $("countryAdd").replaceChildren();
+async function addCountry(code) {
+  closeCountryBlock();
+  const kept = setAside.find((c) => c.code === code);
+  if (kept) {
+    // Answers already stored for this country: switching it back on does not ask them again.
+    await putCountries((p) => {
+      p.setAside = (p.setAside || []).filter((c) => c.code !== code);
+      p.countries = [...(p.countries || []).filter((c) => c.code !== code), kept];
+    }).catch((e) => ($("status").textContent = `Couldn't add the country: ${e.message}`));
+    return;
+  }
+  const meta = countryMeta.find((m) => m.code === code);
+  if (!meta) return;
+  const box = $("countryAdd");
+  const block = window.countryKit.block(meta);
+  const msg = el("p", "countryMsg");
+  msg.setAttribute("role", "status");
+  const save = el("button", "primary", `Add ${meta.name.replace(/^the /, "")}`);
+  save.type = "button";
+  const cancel = el("button", null, "Cancel");
+  cancel.type = "button";
+  cancel.addEventListener("click", closeCountryBlock);
+  save.addEventListener("click", async () => {
+    save.disabled = true;
+    msg.textContent = "";
+    try {
+      const entry = window.countryKit.read(code);
+      await putCountries((p) => {
+        p.countries = [...(p.countries || []).filter((c) => c.code !== code), entry];
+        p.setAside = (p.setAside || []).filter((c) => c.code !== code);
+      });
+      closeCountryBlock();
+    } catch (e) {
+      msg.textContent = `Couldn't save: ${e.message}`;
+      save.disabled = false;
+    }
+  });
+  const row = el("div", "countryActions");
+  row.append(save, cancel);
+  box.append(block, msg, row);
+  block.scrollIntoView?.({ block: "nearest" });
+}
+async function removeCountry(code) {
+  try {
+    await putCountries((p) => {
+      const gone = (p.countries || []).find((c) => c.code === code);
+      if (!gone || p.countries.length < 2) throw new Error("Your only country can't be removed");
+      p.countries = p.countries.filter((c) => c.code !== code);
+      p.setAside = [...(p.setAside || []).filter((c) => c.code !== code), gone];
+    });
+  } catch (e) {
+    $("status").textContent = `Couldn't remove the country: ${e.message}`;
+  }
 }
 // What "remote" starts as before the person has saved a view of their own. It is only the board's view of the
 // list, taken from the setup answers each time until they save; it is never written back as a profile answer.
@@ -1466,7 +1561,6 @@ async function init() {
   $("kw").value = s.keywords.join(", ");
   countryMeta = await api("/api/countries");
   drawCountries(prof);
-  $("country").value = boardCountries.includes(s.country) ? s.country : "";
   drawRegions();
   $("region").value = s.region;
   if (![...$("region").options].some((o) => o.value === s.region)) $("region").value = "";
@@ -1477,9 +1571,8 @@ async function init() {
       timer = setTimeout(() => load(), 250);
     });
   $("remote").addEventListener("change", () => (remoteTouched = true));
-  for (const id of ["country", "region", "remote", "age", "minLabel", "sort"])
+  for (const id of ["region", "remote", "age", "minLabel", "sort"])
     $(id).addEventListener("change", () => {
-      if (id === "country") drawRegions(); // a different country has different regions
       load();
     });
   $("updateGo").addEventListener("click", update);
@@ -1560,7 +1653,7 @@ async function init() {
         // falls back to for a single-country user; a chosen region is the exception, since it only means
         // something inside its country. The remote default taken from the profile is saved as a view only
         // once they have changed that select themselves.
-        country: $("region").value ? boardCountry() : $("country").value,
+        country: $("region").value ? boardCountry() : "",
         region: $("region").value,
         remote: remoteTouched ? $("remote").value : cur.remote,
         viewSaved: cur.viewSaved === true || remoteTouched,

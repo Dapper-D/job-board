@@ -22,6 +22,14 @@ main { max-width: 920px; margin: 0 auto; padding: var(--s5) var(--s4) var(--s6);
 .filters, .keywords { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
 .keywords label { font-size: 13px; color: var(--muted); }
 input, select, button { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: var(--r2); padding: 7px 10px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); background: var(--card); border-radius: 99px; padding: 2px 4px 2px 12px; }
+.chipx { border: 0; background: transparent; color: var(--muted); padding: 2px 8px; border-radius: 99px; line-height: 1; font-size: 16px; }
+.chipx:hover:not(:disabled) { color: var(--ink); }
+.chipx:disabled { cursor: not-allowed; opacity: .5; }
+.countryAdd:not(:empty) { border: 1px solid var(--line); background: var(--card); border-radius: var(--r1); padding: var(--s3); margin: 0 0 var(--s3); }
+.countryActions { display: flex; gap: 8px; margin-top: var(--s3); }
+.countryMsg { color: var(--muted); font-size: 13px; margin: var(--s2) 0 0; }
 #q { flex: 1; min-width: 220px; }
 #kw { flex: 1; min-width: 220px; }
 button { cursor: pointer; font-weight: 600; }
