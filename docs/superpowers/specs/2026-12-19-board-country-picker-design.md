@@ -1,6 +1,7 @@
 # Choosing a country from the board
 
-Status: drafted 2026-12-19; the owner's answers from the builder check folded in 2026-12-20. Awaiting his
+Status: drafted 2026-12-19; the owner's answers from the builder check folded in 2026-12-20,
+and the region filter settled the same day after he reviewed the mockups. Awaiting his
 approval.
 
 ## Intent, and why
@@ -20,7 +21,8 @@ His constraint, in his words: do not change the structure or functionality of th
 ## Goals
 
 1. A person who has only ever had Canada can turn the UK on without leaving the board.
-2. The filter row keeps its place and its other controls. The country control itself changes: a native
+2. The filter row keeps its place, its search box and its remote, match, sort and age controls. The
+   country and region controls change: a native
    `<select>` cannot carry a remove button per option, and the owner asked for one (2026-12-20), so the
    country control becomes a field of chips — `Canada ×` `United Kingdom ×` — with the add-a-country
    picker beside it. Everything else in the row stays where it is.
@@ -94,9 +96,28 @@ country in the profile, each with a remove button: `Canada ×` `United Kingdom �
 picker offering the countries `/api/countries` knows that the profile does not hold. The rest of the row
 is untouched.
 
-Filtering the board to one country keeps working as it does today — which chip or control expresses that
-is the builder's, as long as "all my countries" remains reachable and the saved view still round-trips
-(`settings.country`, validated against the profile's list).
+**One region dropdown per active country,** in the chips' order. The single region `<select>` the board has
+today shows one country's regions, chosen by `boardCountry()` — the country filter's value, or the only
+country when there is one — and hides itself entirely when several countries are active and none is
+chosen (`drawRegions`: "with several countries and none chosen there is no one list of regions"). The
+chips remove the control that answered that question, so the model goes with it: each active country gets
+its own region dropdown, defaulting to "Anywhere in <country>", and the board shows the union. Canada set
+to Ontario and the UK left on anywhere means Ontario jobs and all UK jobs, in one list.
+
+A one-country board is unchanged: one country, one dropdown reading "Anywhere in Canada", exactly as now.
+The second dropdown exists only once a second country does.
+
+**This needs no server change.** `queryJobs` in `jobs.mjs` already accepts `country` as one code or
+several and `region` as "one code or a list (for the first country), or `{ CA: [...], GB: [...] }`". The
+countries work built the per-country region map and the board never sent one. `inRegion` already refuses
+to match across countries — its comment says the generosity "must not cross countries, or UK jobs would
+pass an Ontario filter" — so Ontario and Scotland coexist in one query without leaking into each other.
+
+**`boardCountry()` goes away,** and its three readers change with it: the query sends every active country
+with a region map, `drawRegions` becomes one draw per country, and the saved view stores a region per
+country instead of a single country plus a single region. An old saved view carrying a country and a
+region migrates to that country's entry in the map; one carrying a country and no region becomes that
+country's "anywhere".
 
 **Picking one not in the profile** opens that country's block, rendered by the shared script, directly
 under the filter row. The job list below it does not change until the block is saved — the owner's call:
@@ -178,6 +199,9 @@ selection offers the UK's twelve regions, and ticking none means anywhere in tha
 - Whether the shared script exposes one object or three functions, following `roles.js`'s
   `window.rolePicker = { draw }`.
 - The chips' markup, and how the add-a-country picker is presented beside them.
+- Whether the region dropdowns carry a visible country label or rely on their "Anywhere in <country>"
+  default to say which is which. The mockups rely on the default.
+- Whether the chips move to their own line above the filters if the row wraps too hard with two countries.
 - What the second list in the profile is called, and whether re-adding moves the entry or copies it.
 - How many skeleton cards are drawn, and whether their count comes from the country's expected job count
   or is fixed.
