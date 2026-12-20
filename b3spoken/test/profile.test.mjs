@@ -73,3 +73,28 @@ test('the vocabularies', () => {
   assert.deepEqual(AUTH_BY_COUNTRY.CA, ['citizen', 'permanent-resident', 'open-work-permit', 'employer-permit', 'study-permit', 'needs-sponsorship']);
   assert.deepEqual(AUTH_BY_COUNTRY.GB, ['citizen', 'settled', 'pre-settled', 'skilled-worker', 'graduate-visa', 'needs-sponsorship']);
 });
+
+test('a profile with no set-aside list reads as an empty one', () => {
+  assert.deepEqual(cleanProfile({ countries: [{ code: 'CA' }] }).setAside, []);
+});
+test('a set-aside country keeps its answers', () => {
+  const p = cleanProfile({ countries: [{ code: 'CA' }], setAside: [{ code: 'GB', mode: 'remote', payFloor: 30000, payFloorUnit: 'year', workAuth: 'citizen' }] });
+  assert.deepEqual(p.setAside.map(c => c.code), ['GB']);
+  assert.equal(p.setAside[0].mode, 'remote');
+  assert.equal(p.setAside[0].payFloor, 30000);
+  assert.equal(p.setAside[0].workAuth, 'citizen');
+});
+test('a country in both lists is active, once', () => {
+  const p = cleanProfile({ countries: [{ code: 'GB', mode: 'remote' }], setAside: [{ code: 'GB', mode: 'any' }] });
+  assert.deepEqual(p.countries.map(c => c.code), ['GB']);
+  assert.deepEqual(p.setAside, []);
+  assert.equal(p.countries[0].mode, 'remote');
+});
+test('an unknown code is dropped from the set-aside list too', () => {
+  assert.deepEqual(cleanProfile({ countries: [{ code: 'CA' }], setAside: [{ code: 'ZZ' }] }).setAside, []);
+});
+test('an old profile with no countries key still migrates, with an empty set-aside list', () => {
+  const p = cleanProfile({ province: 'BC', remote: 'yes' });
+  assert.deepEqual(p.countries.map(c => c.code), ['CA']);
+  assert.deepEqual(p.setAside, []);
+});

@@ -51,10 +51,17 @@ export function cleanProfile(p = {}) {
   const raw = Array.isArray(p.countries) ? p.countries : [fromOldProfile(p)];
   const countries = [];
   for (const c of raw) { const e = cleanCountry(c); if (e && !countries.some(x => x.code === e.code)) countries.push(e); }
+  // Countries switched off keep their answers here. Built after the active list so an active code always wins.
+  const setAside = [];
+  for (const c of Array.isArray(p.setAside) ? p.setAside : []) {
+    const e = cleanCountry(c);
+    if (e && !countries.some(x => x.code === e.code) && !setAside.some(x => x.code === e.code)) setAside.push(e);
+  }
   return {
     targetRoles: list(p.targetRoles, 8),
     extraRoles: list(p.extraRoles, 100),
     countries,
+    setAside,
     startDate: /^\d{4}-\d{2}-\d{2}$/.test(p.startDate || '') ? p.startDate : '',
     missingSkills: list(p.missingSkills, 30, 60),
     avoidIndustries: list(p.avoidIndustries, 20, 60),
