@@ -154,9 +154,6 @@ no countries has nothing to show, so the × on the only remaining country is dis
    it is fetching instead, which needs one additive field on `/api/status` — a small backend change,
    with its own test.
 
-**The region filter** needs no change: `drawRegions` already picks its list from `boardCountry()`, so a UK
-selection offers the UK's twelve regions, and ticking none means anywhere in that country.
-
 ## Decisions already made, and by whom
 
 - **Blocking until saved** — the owner, 2026-12-19.
@@ -184,8 +181,9 @@ selection offers the UK's twelve regions, and ticking none means anywhere in tha
 - **A failed download after a successful save leaves the country in the profile** — my call. The existing
   problem line explains it and Refresh retries. A refresh already running answers "already refreshing";
   the board shows the busy line rather than queueing a second one.
-- **After saving, the board selects the new country and resets the region filter to anywhere in it** — my
-  call.
+- **After saving, the new country's own region dropdown appears, set to anywhere in it** — my call. (This
+  replaces an earlier line about selecting the new country in a single country filter, which the
+  one-dropdown-per-country decision below it made obsolete.)
 - **A country added from the board is a full country** — follows from the third anti-goal. There is no
   lightweight or provisional country entry; `cleanProfile` would accept one (`cleanCountry` defaults the
   mode to "any" and the regions to none), and that is exactly the silent-answers failure above.
