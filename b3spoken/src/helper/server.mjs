@@ -29,7 +29,7 @@ export function countriesPayload(codes = COUNTRIES, warn = console.warn) {
 }
 
 const page = f => readAsset(`src/helper/public/${f}`);
-const STATIC = { '/app.js': 'text/javascript; charset=utf-8', '/roles.js': 'text/javascript; charset=utf-8', '/app.css': 'text/css; charset=utf-8', '/setup.js': 'text/javascript; charset=utf-8' };
+const STATIC = { '/app.js': 'text/javascript; charset=utf-8', '/roles.js': 'text/javascript; charset=utf-8', '/country.js': 'text/javascript; charset=utf-8', '/app.css': 'text/css; charset=utf-8', '/setup.js': 'text/javascript; charset=utf-8' };
 const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/setup': 'setup.html' };
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 

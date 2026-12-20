@@ -64,3 +64,21 @@ test('every helper the board calls is actually defined in app.js', () => {
   for (const name of ['download', 'showFiles', 'drawQuestionBox', 'drawQuestionAnswers', 'trackerControls'])
     assert.ok(defined.has(name), `${name} is called by the board but not defined in app.js`);
 });
+
+test('the country questions live in one file, loaded by both pages', () => {
+  const kit = read('src/helper/public/country.js');
+  assert.match(kit, /window\.countryKit\s*=\s*\{/);
+  for (const f of ['block', 'fill', 'read']) assert.match(kit, new RegExp(`\\b${f}\\b`), f);
+  for (const page of ['index.html', 'setup.html']) assert.match(read(`src/helper/public/${page}`), /src="\/country\.js"/, page);
+  assert.match(read('src/helper/server.mjs'), /'\/country\.js'/);
+});
+test('setup no longer carries its own copy of the country questions', () => {
+  const s = read('src/helper/public/setup.js');
+  for (const gone of ['function countryBlock', 'const readCountry', 'function fillCountry', 'AUTH_LABEL =', 'AUTH_HINT =']) assert.ok(!s.includes(gone), gone);
+});
+test('the work-authorisation wording a person reads is unchanged', () => {
+  const kit = read('src/helper/public/country.js');
+  for (const w of ['Canadian citizen', 'Permanent resident', 'Settled status', 'Skilled Worker visa', 'Will need sponsorship',
+                   'Eligible to work in Canada', 'Eligible to work in the UK',
+                   'Where for on-site or hybrid (tick none for anywhere)']) assert.ok(kit.includes(w), w);
+});
