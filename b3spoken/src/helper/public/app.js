@@ -1486,19 +1486,34 @@ async function putCountries(mutate) {
   const saved = await api("/api/profile", { method: "PUT", body: JSON.stringify(prof) });
   drawCountries(saved);
   drawRegions();
-  await api("/api/refresh", { method: "POST" });
+  // The profile is saved from here on. A refresh that fails is a different problem and is reported as one.
+  try {
+    await api("/api/refresh", { method: "POST" });
+  } catch {
+    return false;
+  }
   poll();
+  return true;
 }
+const REFRESH_FAILED = "Saved, but the job list couldn't refresh. Press Refresh to try again.";
 const closeCountryBlock = () => $("countryAdd").replaceChildren();
 async function addCountry(code) {
   closeCountryBlock();
   const kept = setAside.find((c) => c.code === code);
   if (kept) {
     // Answers already stored for this country: switching it back on does not ask them again.
-    await putCountries((p) => {
-      p.setAside = (p.setAside || []).filter((c) => c.code !== code);
-      p.countries = [...(p.countries || []).filter((c) => c.code !== code), kept];
-    }).catch((e) => ($("status").textContent = `Couldn't add the country: ${e.message}`));
+    // The answers restored are the ones in the fresh profile, not the board's cached copy.
+    try {
+      const ok = await putCountries((p) => {
+        const fresh = (p.setAside || []).find((c) => c.code === code);
+        if (!fresh) throw new Error("its saved answers are gone; reload the page and add it again");
+        p.setAside = p.setAside.filter((c) => c.code !== code);
+        p.countries = [...(p.countries || []).filter((c) => c.code !== code), fresh];
+      });
+      if (!ok) $("status").textContent = REFRESH_FAILED;
+    } catch (e) {
+      $("status").textContent = `Couldn't add the country: ${e.message}`;
+    }
     return;
   }
   const meta = countryMeta.find((m) => m.code === code);
@@ -1517,11 +1532,12 @@ async function addCountry(code) {
     msg.textContent = "";
     try {
       const entry = window.countryKit.read(code);
-      await putCountries((p) => {
+      const ok = await putCountries((p) => {
         p.countries = [...(p.countries || []).filter((c) => c.code !== code), entry];
         p.setAside = (p.setAside || []).filter((c) => c.code !== code);
       });
       closeCountryBlock();
+      if (!ok) $("status").textContent = REFRESH_FAILED;
     } catch (e) {
       msg.textContent = `Couldn't save: ${e.message}`;
       save.disabled = false;
@@ -1534,12 +1550,13 @@ async function addCountry(code) {
 }
 async function removeCountry(code) {
   try {
-    await putCountries((p) => {
+    const ok = await putCountries((p) => {
       const gone = (p.countries || []).find((c) => c.code === code);
       if (!gone || p.countries.length < 2) throw new Error("Your only country can't be removed");
       p.countries = p.countries.filter((c) => c.code !== code);
       p.setAside = [...(p.setAside || []).filter((c) => c.code !== code), gone];
     });
+    if (!ok) $("status").textContent = REFRESH_FAILED;
   } catch (e) {
     $("status").textContent = `Couldn't remove the country: ${e.message}`;
   }

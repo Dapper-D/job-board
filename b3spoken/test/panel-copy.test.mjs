@@ -90,8 +90,8 @@ test('the board has a country chip field, not a country select', () => {
 });
 test('a country is never added or removed without the whole profile going back', () => {
   const app = read('src/helper/public/app.js');
-  assert.match(app, /api\("\/api\/profile"\)/);            // read fresh before writing
-  assert.match(app, /method:\s*"PUT"/);
+  assert.match(app, /putCountries[\s\S]{0,200}api\("\/api\/profile"\)[\s\S]{0,200}"PUT"/);  // read fresh, then PUT, inside the one function every change goes through
+  assert.match(app, /REFRESH_FAILED/);                 // a refresh that fails after the save is worded as such
 });
 test('the last country cannot be removed, and the board says why', () => {
   const app = read('src/helper/public/app.js');
