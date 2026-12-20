@@ -112,12 +112,14 @@ git commit -m "the profile remembers a country that is switched off"
 ### Task 2: The status line can say which country it is fetching
 
 **Files:**
-- Modify: `b3spoken/src/helper/main.mjs`
-- Test: `b3spoken/test/helper.test.mjs`
+- Modify: `b3spoken/src/helper/pool.mjs`, `b3spoken/src/helper/main.mjs`
+- Test: `b3spoken/test/pool.test.mjs`, `b3spoken/test/helper.test.mjs`
 
 **Interfaces:**
-- Produces: `app.status()` carries `fetching`, the ISO code of the country whose pool is being downloaded, or `null` when nothing is. `status()` already spreads `...state`, so this is a field on `state` and nothing else changes.
+- Produces: `updatePool(dir, { countries, release, get, log, onCountry })` — `onCountry(code)` is called before that country's download begins, and defaults to a no-op so every existing caller is unaffected. `app.status()` carries `fetching`, the ISO code of the country whose pool is being downloaded, or `null` when nothing is; `status()` already spreads `...state`, so it is a field on `state`.
 - Consumes: nothing.
+
+`updatePool` loops the countries internally and reports nothing until it returns, so without `onCountry` there is no per-country signal to show. Adding the callback is smaller than splitting the call per country, which would scatter its error aggregation.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -136,9 +138,9 @@ test('status names the country whose pool is downloading, and nothing afterwards
 Run: `cd b3spoken && node --test test/helper.test.mjs`
 Expected: FAIL — `fetching` is undefined.
 
-- [ ] **Step 3: Set `state.fetching` around the pool download in `refresh()`**
+- [ ] **Step 3: Add `onCountry` to `updatePool`, and set `state.fetching` from it in `refresh()`**
 
-Initialise it beside `refreshing` in `state`, set it per country as `updatePool` works through them, and clear it in the same `finally` that clears `refreshing` so a thrown error cannot leave it set.
+Call `onCountry(country)` at the top of `updatePool`'s loop body. Initialise `fetching` beside `refreshing` in `state`, set it from the callback, and clear it in the same `finally` that clears `refreshing` so a thrown error cannot leave it set.
 
 - [ ] **Step 4: Run the suite**
 
@@ -269,7 +271,7 @@ Expected: FAIL — `index.html` still has `id="country"`.
 
 - [ ] **Step 3: Build the chips, the picker and the inline block in `app.js`, with their styles in `app.css`**
 
-Replace `drawCountries`'s select rendering with the chips field. The chip and skeleton styles are the only additions to `app.css`; put them next to the existing filter rules and use the existing tokens (`--line`, `--card`, `--muted`, `--pill`, `--r3`) so both themes stay in step.
+Replace `drawCountries`'s select rendering with the chips field. **Repoint `boardCountry()` at the chips' active codes** — the only country when there is one, `''` when there are several — keeping its current meaning. It still has three readers until Task 5 deletes it, and removing `#country` from the page without this leaves them reading a null element. The chip styles are this task's only addition to `app.css` (the skeletons are Task 6); put them next to the existing filter rules and use the existing tokens (`--line`, `--card`, `--muted`, `--pill`) so both themes stay in step.
 
 - [ ] **Step 4: Run the suite**
 
@@ -301,9 +303,10 @@ In `jobs.test.mjs`, pin the union the board now asks for (this exercises existin
 
 ```js
 test('each country keeps its own region, and the board shows the union', () => {
-  const jobs = [j('Toronto, ON', ['CA']), j('Vancouver, BC', ['CA']), j('Manchester', ['GB']), j('London, England', ['GB'])];
-  const got = queryJobs(jobs, { country: ['CA', 'GB'], region: { CA: 'ON', GB: '' } });
-  assert.deepEqual(got.jobs.map(x => x.location).sort(), ['London, England', 'Manchester', 'Toronto, ON']);
+  // Build the four jobs with this file's own `j(...)` helper — read its signature there, do not invent one.
+  // Toronto (CA/ON), Vancouver (CA/BC), Manchester (GB), London England (GB):
+  const got = queryJobs(jobs, { country: ['CA', 'GB'], region: { CA: 'ON', GB: '' }, now });
+  assert.deepEqual(got.jobs.map(x => x.id).sort(), ['london', 'manchester', 'toronto']);
 });
 ```
 
