@@ -141,8 +141,10 @@ try {
   app.saveProfile({ ...app.profile(), countries: [app.profile().countries[0]], setAside: [] });
   await page.goto(`${base}/`);
   await page.waitForSelector('#countryPickAdd');
+  const countBefore = await page.textContent('#count');
   await page.selectOption('#countryPickAdd', 'GB');
   await page.waitForSelector('#countryAdd #c-GB');
+  ok(await page.textContent('#count') === countBefore && await page.locator('#regions select').count() === 1, 'opening the block does not move the job count or add a dropdown');
   ok(app.profile().countries.length === 1 && (await chips()).join() === 'Canada', 'the block opens but nothing is saved yet');
   if (shots) await page.screenshot({ path: join(shots, 'board-add-block.png'), fullPage: true });
   await page.click('#countryAdd button:has-text("Cancel")');
@@ -229,6 +231,30 @@ try {
     if (shots) await page.screenshot({ path: join(shots, 'board-skeleton.png'), fullPage: true });
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.unroute('**/api/status');
+  }
+
+  // the new country's pool cannot be fetched: the country is still saved, the problem is said, and no placeholder is left
+  {
+    process.env.B3SPOKEN_SKIP_JOBBANK = '1';
+    const dir2 = mkdtempSync(join(tmpdir(), 'b3-unreach-'));
+    const app2 = createApp(dir2, { offline: false, log: () => {}, deps: { detect: async () => ({}), updatePool: async () => { throw new Error('connection refused'); } } });
+    app2.saveProfile({ ...app2.profile(), done: true, countries: [{ code: 'CA', mode: 'any' }], setAside: [] });
+    const srv2 = createServer(app2, { token: 'tok' });
+    const base2 = `http://127.0.0.1:${await srv2.listen(0)}`;
+    try {
+      await page.goto(`${base2}/`);
+      await page.waitForSelector('#countryPickAdd');
+      await page.selectOption('#countryPickAdd', 'GB');
+      await page.waitForSelector('#countryAdd #c-GB');
+      await page.click('#countryAdd button.primary');
+      await page.waitForFunction(() => document.querySelectorAll('#countries .chip').length === 2);
+      await page.waitForFunction(() => /connection refused/.test(document.getElementById('problems')?.textContent || ''), null, { timeout: 15000 });
+      ok(app2.profile().countries.map(c => c.code).join() === 'CA,GB', 'pool unreachable: the country stays in the profile');
+      ok(/job pool/.test(await page.textContent('#problems')), 'pool unreachable: the problem line is shown');
+      for (let i = 0; i < 30 && app2.status().refreshing; i++) await new Promise(r => setTimeout(r, 100));
+      await page.evaluate(() => status());
+      ok(await page.locator('#skel .skel').count() === 0 && await page.locator('#list .skel').count() === 0, 'pool unreachable: no placeholder is left on screen');
+    } finally { await srv2.close(); }
   }
 
   // a failed load leaves Save off and sends nothing

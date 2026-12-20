@@ -3,7 +3,7 @@
 This is state, not rules. Rules are in [`../CLAUDE.md`](../CLAUDE.md); decisions already made are in
 [`DECISIONS.md`](DECISIONS.md). Rewrite this file whenever one of the lines below moves.
 
-Last checked: 2026-12-19, against the releases and the Actions runs that day.
+Last checked: 2026-12-20; the release and Actions figures below are from 2026-12-19.
 
 ## Live
 
@@ -24,7 +24,12 @@ Last checked: 2026-12-19, against the releases and the Actions runs that day.
 
 ## In flight
 
-Nothing. Both branches that were in flight here shipped in 0.1.23 on 2026-12-19.
+- **Choosing a country from the board** — [`work/2026-12-20-board-country-picker.md`](work/2026-12-20-board-country-picker.md).
+  Built on `board-country-picker`, not pushed: country chips with a remove button, setup's country block inline,
+  one region dropdown per country, and placeholder cards while a pool downloads. This is the answer to the board
+  hiding its country control while only one country is picked.
+
+Shipped in 0.1.23 on 2026-12-19, and no longer in flight:
 
 - **Workday per-country pass** — [`work/2026-12-14-workday-uk.md`](work/2026-12-14-workday-uk.md). Merged and
   released. Measured before merge: 610 UK jobs, 41 extra pages on the boards with a UK filter against the 40
@@ -52,20 +57,15 @@ Nothing. Both branches that were in flight here shipped in 0.1.23 on 2026-12-19.
    and turned the public app into the private one for everyone who downloaded it — and then it gets its own
    `-private` pre-release.
 
-2. **Tell existing users the country picker is there.** After upgrading, a migrated profile holds one country,
-   and the board hides its country filter while only one is picked (`drawCountries` in `public/app.js`), so
-   nothing in the app says the UK is now available. It is in Setup, under the country picker. A one-time note on
-   the board after an upgrade would close the gap.
-
-3. **Add two checks to the "Protect main" ruleset.** `main` is already protected and already requires the test
+2. **Add two checks to the "Protect main" ruleset.** `main` is already protected and already requires the test
    suite on all three platforms. It does not require `public-build-check` or `docs-privacy-check`, so those two
    report but cannot block a merge — and the PR that turned the public app into the private one was a merge.
    Adding those two contexts to the existing ruleset closes it.
-4. **Delete twelve merged remote branches** at github.com/Dapper-D/job-board/branches. All verified to hold
+3. **Delete twelve merged remote branches** at github.com/Dapper-D/job-board/branches. All verified to hold
    nothing `main` or the private branch lack. Deleting a remote branch is blocked from this session by policy,
    so it is his to do. Keep `main`, `private-job-city-address` and `b3spoken-board-redesign`, which holds one
    unmerged commit — a board redesign worth looking at before it is thrown away.
-5. **`apply-assistant-slice-1` can go now,** along with its test fixtures that carry a collaborator's real first
+4. **`apply-assistant-slice-1` can go now,** along with its test fixtures that carry a collaborator's real first
    name in sentences about who built what. The branch's code was removed from both builds on 2026-12-09.
 
 ## Branches

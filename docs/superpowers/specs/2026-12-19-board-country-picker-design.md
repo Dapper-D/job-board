@@ -107,11 +107,16 @@ to Ontario and the UK left on anywhere means Ontario jobs and all UK jobs, in on
 A one-country board is unchanged: one country, one dropdown reading "Anywhere in Canada", exactly as now.
 The second dropdown exists only once a second country does.
 
-**This needs no server change.** `queryJobs` in `jobs.mjs` already accepts `country` as one code or
-several and `region` as "one code or a list (for the first country), or `{ CA: [...], GB: [...] }`". The
-countries work built the per-country region map and the board never sent one. `inRegion` already refuses
-to match across countries — its comment says the generosity "must not cross countries, or UK jobs would
-pass an Ontario filter" — so Ontario and Scotland coexist in one query without leaking into each other.
+**This needed a small server change, which the first draft of this document wrongly ruled out.** `queryJobs`
+in `jobs.mjs` already accepts `country` as one code or several and `region` as "one code or a list (for the
+first country), or `{ CA: [...], GB: [...] }`", and `inRegion` already refuses to match across countries — its
+comment says the generosity "must not cross countries, or UK jobs would pass an Ontario filter" — so Ontario
+and Scotland coexist in one query without leaking into each other. But the `GET /api/jobs` route that builds
+`queryJobs`' arguments from the query string took one country and one region string, so it could not carry a
+per-country choice. `server.mjs` now reads `country` as a comma list and `region` as either one code (for the
+first country) or a JSON map of one region per country, and still honours the old single-region and
+`?province=` forms. Likewise `cleanSettings` gained a validated `regions` field, because the saved view had
+nowhere to keep a per-country choice; an old view's `country` and `region` still load, as that country's entry.
 
 **`boardCountry()` goes away,** and its three readers change with it: the query sends every active country
 with a region map, `drawRegions` becomes one draw per country, and the saved view stores a region per
