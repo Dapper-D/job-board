@@ -82,12 +82,25 @@ test('a tampered pool file is dropped for that country only', () => {
   assert.equal(loadPool(dir, ['GB']), null);
 });
 
-test('onCountry is called with each country before its download begins', async () => {
+test('onCountry is called for each country just before its pool downloads, after its description', async () => {
   const events = [];
   const { get } = stub();
   const spy = async url => { events.push(`get ${url.slice(RELEASE.length + 1)}`); return get(url); };
   await updatePool(tmp(), { countries: ['CA', 'GB'], get: spy, onCountry: c => events.push(`on ${c}`) });
-  assert.equal(events.indexOf('on CA'), 0);
-  assert.ok(events.indexOf('on GB') < events.indexOf('get pool-meta-GB.json'));
-  assert.ok(events.indexOf('on GB') > events.indexOf('get pool-meta.json'));
+  assert.ok(events.indexOf('on CA') > events.indexOf('get pool-meta.json') && events.indexOf('on CA') < events.indexOf('get pool.json.gz'));
+  assert.ok(events.indexOf('on GB') > events.indexOf('get pool-meta-GB.json') && events.indexOf('on GB') < events.indexOf('get pool-GB.json.gz'));
+});
+
+test('onCountry is not called for a pool that is already current (an ordinary refresh)', async () => {
+  const dir = tmp(), { get } = stub();
+  await updatePool(dir, { countries: ['CA', 'GB'], get });
+  const called = [];
+  await updatePool(dir, { countries: ['CA', 'GB'], get, onCountry: c => called.push(c) });
+  assert.deepEqual(called, []);
+  // one new pool among current ones: only that country is named
+  const fresh = make([{ id: 'g2', countries: ['GB'] }]);
+  const get2 = async (url, o) => url.endsWith('pool-meta-GB.json') ? { json: fresh.meta } : url.endsWith('pool-GB.json.gz') ? { buffer: fresh.gz } : get(url, o);
+  const only = [];
+  await updatePool(dir, { countries: ['CA', 'GB'], get: get2, onCountry: c => only.push(c) });
+  assert.deepEqual(only, ['GB']);
 });

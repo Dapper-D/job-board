@@ -27,7 +27,7 @@ export function checkPool(gz, meta) {
 }
 
 // One country's pool: exactly the single-country download and check this file has always done.
-async function updateOne(dir, country, { release, get, log }) {
+async function updateOne(dir, country, { release, get, log, onCountry = () => {} }) {
   const { pool, meta: metaName } = poolFiles(country);
   const metaFile = join(dir, metaName), poolFile = join(dir, pool);
   const have = readJson(metaFile, null);
@@ -37,6 +37,7 @@ async function updateOne(dir, country, { release, get, log }) {
     return { updated: false, meta: have };
   }
   if (!meta || !(meta.bytes > 0) || meta.bytes > MAX_POOL_BYTES) throw new Error('the pool description is missing or unreadable');
+  onCountry(country); // the small description said a new pool exists: its bytes are about to come down
   const r = await get(`${release}/${pool}`, { allow: HOSTS, parse: 'buffer', gapMs: 0, maxBytes: MAX_POOL_BYTES, timeoutMs: 120_000, accept: 'application/octet-stream' });
   checkPool(r.buffer, meta); // throws before anything is saved
   writeBytes(poolFile, r.buffer);
@@ -48,14 +49,14 @@ async function updateOne(dir, country, { release, get, log }) {
 // Fetches one pool per country. One country failing never stops the others: its last good copy stays, and the
 // reason comes back in `errors` for the caller to show. Returns { updated, metas, errors }, each keyed by country code.
 // get(url, opts) is injectable for tests; by default it is the safe HTTP client.
-// onCountry(code) is called before each country's download begins, so a caller can say which one is under way.
+// onCountry(code) is called just before a country's pool is downloaded, and not at all for one that is already
+// current, so a caller can say which download is under way.
 export async function updatePool(dir, { countries = ['CA'], release = RELEASE, get = request, log = () => {}, onCountry = () => {} } = {}) {
   ensureDir(dir);
   const updated = {}, metas = {}, errors = {};
   for (const country of countries) {
-    onCountry(country);
     try {
-      const r = await updateOne(dir, country, { release, get, log });
+      const r = await updateOne(dir, country, { release, get, log, onCountry });
       updated[country] = r.updated; metas[country] = r.meta;
     } catch (e) {
       updated[country] = false; errors[country] = e.message || String(e);

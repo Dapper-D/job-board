@@ -1112,8 +1112,12 @@ async function load(reset = true) {
 
 // Placeholder cards for a country's jobs on their way. They live in #skel, beside the list and apart from the
 // filter row, so neither load() nor the filters touch them; drawSkeletons(null) removes them.
-let skelShown = null;
-function drawSkeletons(code) {
+let skelShown = null,
+  skelWant = null;
+function drawSkeletons(want) {
+  skelWant = want;
+  // Not on a tracked tab (Applied, Interview…): the board's own filters are hidden there and the list is the tracker.
+  const code = view ? null : want;
   if (code === skelShown) return;
   skelShown = code;
   const box = $("skel");
@@ -1669,6 +1673,7 @@ async function init() {
   for (const b of document.querySelectorAll(".tabs button"))
     b.addEventListener("click", () => {
       view = b.dataset.view;
+      drawSkeletons(skelWant);
       for (const x of document.querySelectorAll(".tabs button")) {
         x.classList.toggle("on", x === b);
         if (x === b) x.setAttribute("aria-current", "true");

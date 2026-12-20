@@ -212,10 +212,16 @@ try {
     await page.evaluate(() => status());
     ok(await page.locator('#skel .skel').count() === 0 && await page.locator('#skel').isHidden() && !/Getting jobs/.test(await page.textContent('#status')), 'when the refresh stops, however it ended, no skeleton is left and the status line is back');
     ok(Math.abs(await rowY() - y0) < 40 && await page.locator('#countries .chip').count() === 2, 'the filter row still holds its chips');
-    // a refresh with no pool downloading says "Updating jobs…" and draws no skeleton
-    st = { refreshing: true, fetching: null };
+    // on a tracked tab the placeholders step aside, and come back on the board tab
+    st = { refreshing: true, fetching: 'GB' };
     await page.evaluate(() => status());
-    ok(await page.locator('#skel .skel').count() === 0 && /Updating jobs/.test(await page.textContent('#status')), 'a refresh with no download draws no skeleton');
+    const tab = page.locator('[data-view]:not([data-view=""])').first();
+    if (await tab.count()) {
+      await tab.click();
+      ok(await page.locator('#skel .skel').count() === 0, 'on a tracked tab no skeleton shows above the tracker');
+      await page.locator('[data-view=""]').first().click();
+      ok(await page.locator('#skel .skel').count() === 3, 'and they return on the board tab');
+    } else ok(false, 'a tracked tab exists to test');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     st = { refreshing: true, fetching: 'GB' };
     await page.evaluate(() => status());
