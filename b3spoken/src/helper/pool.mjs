@@ -48,10 +48,12 @@ async function updateOne(dir, country, { release, get, log }) {
 // Fetches one pool per country. One country failing never stops the others: its last good copy stays, and the
 // reason comes back in `errors` for the caller to show. Returns { updated, metas, errors }, each keyed by country code.
 // get(url, opts) is injectable for tests; by default it is the safe HTTP client.
-export async function updatePool(dir, { countries = ['CA'], release = RELEASE, get = request, log = () => {} } = {}) {
+// onCountry(code) is called before each country's download begins, so a caller can say which one is under way.
+export async function updatePool(dir, { countries = ['CA'], release = RELEASE, get = request, log = () => {}, onCountry = () => {} } = {}) {
   ensureDir(dir);
   const updated = {}, metas = {}, errors = {};
   for (const country of countries) {
+    onCountry(country);
     try {
       const r = await updateOne(dir, country, { release, get, log });
       updated[country] = r.updated; metas[country] = r.meta;

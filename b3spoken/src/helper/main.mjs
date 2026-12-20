@@ -170,7 +170,7 @@ export function createApp(
     merged = [],
     byId = new Map(),
     ai = null;
-  const state = { refreshing: false, lastRefresh: null, problems: [] };
+  const state = { refreshing: false, fetching: null, lastRefresh: null, problems: [] };
   const pastedFile = join(dir, "pasted.json");
   // Jobs you've tracked are kept on this computer, so they stay in their tab after they leave the daily pool.
   const keptFile = join(dir, "tracked-jobs.json");
@@ -210,7 +210,13 @@ export function createApp(
     try {
       if (!offline) {
         try {
-          const got = await (deps.updatePool || updatePool)(dir, { countries: pickedCountries(), log });
+          const got = await (deps.updatePool || updatePool)(dir, {
+            countries: pickedCountries(),
+            log,
+            onCountry: (code) => {
+              state.fetching = code;
+            },
+          });
           // One country failing does not stop the others: say which one, and keep its last good copy.
           for (const [code, msg] of Object.entries(got?.errors || {}))
             state.problems.push(
@@ -253,6 +259,7 @@ export function createApp(
       state.lastRefresh = new Date().toISOString();
     } finally {
       state.refreshing = false;
+      state.fetching = null;
     }
     try {
       announceNew();

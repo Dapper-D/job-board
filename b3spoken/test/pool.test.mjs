@@ -81,3 +81,13 @@ test('a tampered pool file is dropped for that country only', () => {
   assert.deepEqual(Object.keys(loadPool(dir, ['CA', 'GB']).metas), ['CA']);
   assert.equal(loadPool(dir, ['GB']), null);
 });
+
+test('onCountry is called with each country before its download begins', async () => {
+  const events = [];
+  const { get } = stub();
+  const spy = async url => { events.push(`get ${url.slice(RELEASE.length + 1)}`); return get(url); };
+  await updatePool(tmp(), { countries: ['CA', 'GB'], get: spy, onCountry: c => events.push(`on ${c}`) });
+  assert.equal(events.indexOf('on CA'), 0);
+  assert.ok(events.indexOf('on GB') < events.indexOf('get pool-meta-GB.json'));
+  assert.ok(events.indexOf('on GB') > events.indexOf('get pool-meta.json'));
+});

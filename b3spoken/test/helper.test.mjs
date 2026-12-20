@@ -487,3 +487,27 @@ test('paste passes the countries he picked to the link check, and Canada before 
   await app.paste('https://boards.greenhouse.io/acme/jobs/77');
   assert.deepEqual(seen[1].countries, ['CA', 'GB']);
 });
+
+test('status names the country whose pool is downloading, and nothing afterwards', async () => {
+  const seen = [];
+  let app;
+  const updatePoolStub = async (_dir, { countries, onCountry }) => {
+    for (const c of countries) { onCountry(c); seen.push((await app.status()).fetching); }
+    return { updated: {}, metas: {}, errors: {} };
+  };
+  app = createApp(tmp(), { offline: false, log: () => {}, deps: { detect: async () => ({}), updatePool: updatePoolStub } });
+  app.saveProfile({ targetRoles: ['Software Developer'], countries: [{ code: 'GB', regions: [] }], done: true });
+  assert.equal((await app.status()).fetching, null);
+  await app.refresh();
+  assert.ok(seen.includes('GB'));
+  assert.equal((await app.status()).fetching, null);
+});
+
+test('a download that throws does not leave fetching set', async () => {
+  let app;
+  const updatePoolStub = async (_dir, { onCountry }) => { onCountry('GB'); throw new Error('boom'); };
+  app = createApp(tmp(), { offline: false, log: () => {}, deps: { detect: async () => ({}), updatePool: updatePoolStub } });
+  app.saveProfile({ targetRoles: ['Software Developer'], countries: [{ code: 'GB', regions: [] }], done: true });
+  await app.refresh();
+  assert.equal((await app.status()).fetching, null);
+});
