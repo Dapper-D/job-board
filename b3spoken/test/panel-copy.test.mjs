@@ -111,3 +111,19 @@ test('the board asks for a region per country, not one region', () => {
 test('an old saved view keeps its region', () => {
   assert.match(read('src/helper/public/app.js'), /settings\.region|cur\.region/);
 });
+
+test('the wait is drawn in the list area and named in the status line', () => {
+  const app = read('src/helper/public/app.js');
+  assert.match(app, /skel/);
+  assert.match(app, /fetching/);
+});
+test('the skeletons stop when the refresh stops, however it ends', () => {
+  const app = read('src/helper/public/app.js');
+  assert.match(app, /s\.refreshing && s\.fetching/); // shown only while a refresh is running AND a pool is downloading
+  assert.match(app, /function drawSkeletons/);
+});
+test('the skeleton pulse is an animation, so the stylesheet-wide reduced-motion guard turns it off', () => {
+  const css = read('src/helper/public/app.css');
+  assert.match(css, /\.skel[^}]*\{[^}]*animation/s);
+  assert.match(css, /prefers-reduced-motion[^}]*\*[^}]*animation-duration:\s*\.01ms\s*!important/s);
+});

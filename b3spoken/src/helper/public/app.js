@@ -1110,6 +1110,30 @@ async function load(reset = true) {
   }
 }
 
+// Placeholder cards for a country's jobs on their way. They live in #skel, beside the list and apart from the
+// filter row, so neither load() nor the filters touch them; drawSkeletons(null) removes them.
+let skelShown = null;
+function drawSkeletons(code) {
+  if (code === skelShown) return;
+  skelShown = code;
+  const box = $("skel");
+  if (!code) {
+    box.hidden = true;
+    box.replaceChildren();
+    return;
+  }
+  box.hidden = false;
+  box.setAttribute("aria-label", `Getting jobs for ${nameOf(code)}`);
+  box.replaceChildren(
+    ...[0, 1, 2].map(() => {
+      const c = el("li", "skel");
+      c.setAttribute("aria-hidden", "true");
+      c.append(el("span", "skel-bar skel-title"), el("span", "skel-bar"), el("span", "skel-bar skel-short"));
+      return c;
+    }),
+  );
+}
+
 async function status() {
   const s = await api("/api/status");
   const parts = [];
@@ -1145,7 +1169,15 @@ async function status() {
     prepSeen = prepNow;
     showReadyDocs().catch(() => {});
   }
-  $("status").textContent = s.refreshing ? "Updating jobs…" : parts.join(" · ");
+  // The country whose jobs are arriving is named, and placeholder cards pulse above the list. Both follow the
+  // same flag that clears "Updating jobs…", which the helper clears in a finally, so a failed refresh ends them too.
+  const arriving = s.refreshing && s.fetching ? s.fetching : null;
+  drawSkeletons(arriving);
+  $("status").textContent = arriving
+    ? `Getting jobs for ${nameOf(arriving)}…`
+    : s.refreshing
+      ? "Updating jobs…"
+      : parts.join(" · ");
   if (s.newIdeas && !s.refreshing) {
     const b = el(
       "button",

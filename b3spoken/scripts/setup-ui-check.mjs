@@ -196,6 +196,35 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('#countries .chip').length === 2);
   ok(await page.locator('#region-CA').inputValue() === '' && await page.locator('#region-GB').inputValue() === '', 'an old view with a country and no region is that country anywhere');
 
+  // skeleton cards while a country's pool downloads: named, in the list area only, gone when the refresh ends
+  {
+    let st = { refreshing: true, fetching: 'GB' };
+    await page.route('**/api/status', async r => { const real = await (await r.fetch()).json(); await r.fulfill({ json: { ...real, ...st } }); });
+    await page.goto(`${base}/`);
+    await page.waitForFunction(() => document.querySelectorAll('#countries .chip').length === 2);
+    await page.waitForSelector('#skel .skel');
+    const rowY = async () => (await page.locator('#countries').boundingBox()).y;
+    const y0 = await rowY();
+    ok(await page.locator('#skel .skel').count() === 3 && /Getting jobs for the United Kingdom/.test(await page.textContent('#status')) && await page.locator('#list .skel').count() === 0, 'while the UK downloads: three skeleton cards above the list, and the status line names the country');
+    ok(await page.locator('#skel .skel').first().evaluate(e => getComputedStyle(e).animationName) === 'skel-pulse', 'the skeletons pulse with an animation');
+    // refresh fails: the helper clears refreshing and fetching, and the next status poll takes the skeletons away
+    st = { refreshing: false, fetching: null };
+    await page.evaluate(() => status());
+    ok(await page.locator('#skel .skel').count() === 0 && await page.locator('#skel').isHidden() && !/Getting jobs/.test(await page.textContent('#status')), 'when the refresh stops, however it ended, no skeleton is left and the status line is back');
+    ok(Math.abs(await rowY() - y0) < 40 && await page.locator('#countries .chip').count() === 2, 'the filter row still holds its chips');
+    // a refresh with no pool downloading says "Updating jobs…" and draws no skeleton
+    st = { refreshing: true, fetching: null };
+    await page.evaluate(() => status());
+    ok(await page.locator('#skel .skel').count() === 0 && /Updating jobs/.test(await page.textContent('#status')), 'a refresh with no download draws no skeleton');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    st = { refreshing: true, fetching: 'GB' };
+    await page.evaluate(() => status());
+    ok(await page.locator('#skel .skel').first().evaluate(e => getComputedStyle(e).animationName) === 'none', 'with reduced motion the pulse is off');
+    if (shots) await page.screenshot({ path: join(shots, 'board-skeleton.png'), fullPage: true });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.unroute('**/api/status');
+  }
+
   // a failed load leaves Save off and sends nothing
   await page.route('**/api/shared', r => r.abort());
   await page.goto(`${base}/setup`);
