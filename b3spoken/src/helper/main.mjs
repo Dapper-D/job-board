@@ -140,6 +140,11 @@ export function cleanSettings(s = {}) {
     // The board's saved view: one country (or all) and one region of it. A region only means something in its own country.
     country: COUNTRIES.includes(s.country) ? s.country : "",
     region: COUNTRIES.includes(s.country) && regionsFor(s.country).includes(s.region) ? s.region : "",
+    // The same view with a region for each country at once ({ CA: "ON", GB: "LDN" }); where it is present it is the view,
+    // and country/region above are only what an older version saved.
+    regions: Object.fromEntries(
+      COUNTRIES.filter((c) => typeof s.regions?.[c] === "string" && regionsFor(c).includes(s.regions[c])).map((c) => [c, s.regions[c]]),
+    ),
     remote: ["yes", "no", "only"].includes(s.remote) ? s.remote : "yes",
     viewSaved: s.viewSaved === true,
     ai: AI_CHOICES.includes(s.ai) ? s.ai : "auto",

@@ -80,9 +80,16 @@ export function createServer(app, { token = randomBytes(24).toString('base64url'
       if (route === 'GET /api/status') return send(res, 200, await app.status());
       if (route === 'GET /api/jobs') {
         const p = Object.fromEntries(url.searchParams);
-        // country + region (e.g. GB + LDN). The old ?province=BC still means Canada + that province.
-        const country = COUNTRIES.includes(p.country) ? p.country : PROVINCES.includes(p.province) ? 'CA' : '';
-        const region = p.country ? (regionsFor(p.country).includes(p.region) ? p.region : '') : (PROVINCES.includes(p.province) ? p.province : '');
+        // Countries are one code or a comma list ("CA,GB"); region is one code for the first country, or a JSON map
+        // ({"CA":"ON","GB":""}) giving each country its own. The old ?province=BC still means Canada + that province.
+        const asked = String(p.country || '').split(',').filter(c => COUNTRIES.includes(c));
+        const legacy = !asked.length && PROVINCES.includes(p.province);
+        const countries = legacy ? ['CA'] : asked;
+        let given = {};
+        try { const m = JSON.parse(p.region); if (m && typeof m === 'object' && !Array.isArray(m)) given = m; else given = { [countries[0]]: String(p.region) }; }
+        catch { given = { [countries[0]]: legacy ? p.province : String(p.region || '') }; }
+        const region = Object.fromEntries(countries.map(c => [c, typeof given[c] === 'string' && regionsFor(c).includes(given[c]) ? given[c] : '']));
+        const country = countries.length > 1 ? countries : countries[0] || '';
         const page = queryJobs(app.jobs(), { q: String(p.q || '').slice(0, 200), country, region, remote: p.remote, source: p.source, maxAgeDays: Number(p.maxAgeDays) || DEFAULT_AGE_DAYS, offset: Math.max(0, Number(p.offset) || 0), limit: Math.max(1, Number(p.limit) || 50), sort: p.sort === 'date' ? 'date' : 'score', view: VIEWS.includes(p.view) ? p.view : '', minLabel: ['Good', 'Strong'].includes(p.minLabel) ? p.minLabel : '' });
         return send(res, 200, { ...page, jobs: page.jobs.map(j => { const r = app.reviewOf?.(j.id); return { ...j, ...(r ? { review: r } : {}) }; }), counts: viewCounts(app.jobs()) }); // AI traps are found when jobs are scored (see main.mjs)
       }

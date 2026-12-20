@@ -68,8 +68,9 @@ test('settings are cleaned', () => {
   assert.equal(cleanSettings({ country: 'GB', region: 'LDN' }).region, 'LDN');
   assert.equal(cleanSettings({ country: 'GB', region: 'BC' }).region, '', 'a region belongs to its own country');
   assert.equal(cleanSettings({ region: 'BC' }).region, '', 'a region with no country is dropped');
-  assert.deepEqual(cleanSettings({ keywords: [' dev ', 'dev', '', 'x'.repeat(99)], country: 'XX', region: 'BC', remote: 'maybe', ai: 'rm -rf' }), { keywords: ['dev', 'x'.repeat(60)], country: '', region: '', viewSaved: false, remote: 'yes', ai: 'auto', autostart: true, notifyNew: true, reviewsPerDay: 30 });
+  assert.deepEqual(cleanSettings({ keywords: [' dev ', 'dev', '', 'x'.repeat(99)], country: 'XX', region: 'BC', remote: 'maybe', ai: 'rm -rf' }), { keywords: ['dev', 'x'.repeat(60)], country: '', region: '', regions: {}, viewSaved: false, remote: 'yes', ai: 'auto', autostart: true, notifyNew: true, reviewsPerDay: 30 });
   assert.equal(cleanSettings({ reviewsPerDay: '0' }).reviewsPerDay, 0); assert.equal(cleanSettings({ reviewsPerDay: 9999 }).reviewsPerDay, 200);
+  assert.deepEqual(cleanSettings({ regions: { CA: 'ON', GB: 'ON', XX: 'BC', US: 5 } }).regions, { CA: 'ON' }, 'each region stays in its own country');
   assert.equal(cleanSettings({ autostart: false }).autostart, false);
 });
 
@@ -94,6 +95,12 @@ test('local server: host check, token, origin, and the board works end to end', 
     assert.equal(s.jobs, 2);
     const r = await (await fetch(`${base}/api/jobs?province=BC`, { headers: h })).json();
     assert.equal(r.total, 1);
+    // several countries, each with its own region: the board asks with a comma list and a map
+    const ask = (country, region) => fetch(`${base}/api/jobs?country=${country}&region=${encodeURIComponent(JSON.stringify(region))}`, { headers: h }).then(x => x.json());
+    assert.deepEqual((await ask('CA,GB', { CA: 'ON', GB: '' })).jobs.map(x => x.title), ['Analyst']);
+    assert.deepEqual((await ask('CA,GB', { CA: 'BC', GB: 'LDN' })).jobs.map(x => x.title), ['Developer']);
+    assert.equal((await ask('CA,GB', { CA: '', GB: '' })).total, 2);
+    assert.equal((await ask('CA,GB', { GB: 'ON' })).total, 2, 'a region of another country is ignored, not applied');
     const one = await (await fetch(`${base}/api/jobs/${encodeURIComponent(r.jobs[0].id)}`, { headers: h })).json();
     assert.equal(one.description, 'Build things');
     // Pasting a link to a job already in the pool returns that job. This route once decorated the job with the

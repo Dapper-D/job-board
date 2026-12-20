@@ -216,8 +216,8 @@ let aiOn = false;
 const query = (v, off, limit) =>
   new URLSearchParams({
     q: $("q").value,
-    country: boardCountry(),
-    region: $("region").value,
+    country: boardCountries.join(","),
+    region: JSON.stringify(regionMap()),
     remote: $("remote").value,
     maxAgeDays: $("age").value,
     minLabel: $("minLabel").value,
@@ -995,9 +995,9 @@ function listNote(text, action) {
   return li;
 }
 
-const DEFAULTS = { country: "", region: "", remote: "", age: "3", minLabel: "", q: "" };
+const DEFAULTS = { remote: "", age: "3", minLabel: "", q: "" };
 const activeFilters = () =>
-  Object.entries(DEFAULTS).filter(([id, def]) => ($(id)?.value ?? def) !== def).map(([id]) => id);
+  [...Object.entries(DEFAULTS).filter(([id, def]) => ($(id)?.value ?? def) !== def).map(([id]) => id), ...(Object.keys(regionMap()).length ? ["region"] : [])];
 
 // Which page numbers the pager shows: the first and last always, the current one with a neighbour either
 // side, and a 0 where numbers were left out (drawn as an ellipsis, never as a page).
@@ -1103,7 +1103,7 @@ async function load(reset = true) {
             ? "Nothing in this tab yet."
             : "No new jobs today. B3spoken looks again every morning.",
         on.length
-          ? { label: "Clear filters", run: () => { for (const [id, def] of Object.entries(DEFAULTS)) if ($(id)) $(id).value = def; drawRegions(); load(); } }
+          ? { label: "Clear filters", run: () => { for (const [id, def] of Object.entries(DEFAULTS)) if ($(id)) $(id).value = def; regionPick = {}; drawRegions(); load(); } }
           : null,
       ),
     );
@@ -1430,17 +1430,36 @@ let boardCountries = [],
 let remoteTouched = false;
 const nameOf = (code) => countryMeta.find((c) => c.code === code)?.name || code;
 const MODE_TO_REMOTE = { any: "yes", remote: "only", onsite: "no" };
-// The country the board is looking at: the only one searched, or none while there are several.
-const boardCountry = () => (boardCountries.length === 1 ? boardCountries[0] : "");
-// Regions only mean something inside one country, so the region filter offers the chosen country's own.
+// Regions only mean something inside their own country, so each searched country gets its own dropdown, in the
+// chips' order, and the board shows the union: Ontario in Canada and anywhere in the UK is both lists together.
+let regionPick = {}; // country code -> the region chosen in it ("" is anywhere)
+// The regions in force: only the searched countries, only the ones actually narrowed.
+const regionMap = () => Object.fromEntries(boardCountries.filter((c) => regionPick[c]).map((c) => [c, regionPick[c]]));
 function drawRegions() {
-  const sel = $("region"),
-    keep = sel.value,
-    m = countryMeta.find((c) => c.code === boardCountry());
-  sel.replaceChildren(new Option(m ? `Anywhere in ${m.name}` : "Any region", ""));
-  for (const r of m?.regions || []) sel.append(new Option(r.name, r.code));
-  sel.value = [...sel.options].some((o) => o.value === keep) ? keep : "";
-  sel.hidden = !m; // with several countries and none chosen there is no one list of regions
+  const box = $("regions");
+  box.replaceChildren();
+  for (const code of boardCountries) {
+    const m = countryMeta.find((c) => c.code === code);
+    if (!m?.regions?.length) continue;
+    const sel = el("select");
+    sel.id = `region-${code}`;
+    sel.setAttribute("aria-label", `Region in ${m.name.replace(/^the /, "")}`);
+    sel.append(new Option(`Anywhere in ${m.name}`, ""));
+    for (const r of m.regions) sel.append(new Option(r.name, r.code));
+    sel.value = m.regions.some((r) => r.code === regionPick[code]) ? regionPick[code] : "";
+    regionPick[code] = sel.value;
+    sel.addEventListener("change", () => {
+      regionPick[code] = sel.value;
+      load();
+    });
+    box.append(sel);
+  }
+}
+// The saved view's regions, one per country. A view saved before the board had a dropdown per country carries one
+// country and one region; that region belongs to that country alone, never to another.
+function savedRegions(settings) {
+  if (settings.regions && Object.keys(settings.regions).length) return { ...settings.regions };
+  return settings.country && settings.region ? { [settings.country]: settings.region } : {};
 }
 // The board's own copy of the profile's two country lists: the ones searched, and the ones switched off with their answers kept.
 let setAside = [];
@@ -1578,9 +1597,8 @@ async function init() {
   $("kw").value = s.keywords.join(", ");
   countryMeta = await api("/api/countries");
   drawCountries(prof);
+  regionPick = savedRegions(s);
   drawRegions();
-  $("region").value = s.region;
-  if (![...$("region").options].some((o) => o.value === s.region)) $("region").value = "";
   $("remote").value = s.viewSaved ? s.remote : viewRemote(prof);
   for (const id of ["q"])
     $(id).addEventListener("input", () => {
@@ -1588,7 +1606,7 @@ async function init() {
       timer = setTimeout(() => load(), 250);
     });
   $("remote").addEventListener("change", () => (remoteTouched = true));
-  for (const id of ["region", "remote", "age", "minLabel", "sort"])
+  for (const id of ["remote", "age", "minLabel", "sort"])
     $(id).addEventListener("change", () => {
       load();
     });
@@ -1666,12 +1684,12 @@ async function init() {
       body: JSON.stringify({
         ...cur,
         keywords: $("kw").value.split(","),
-        // Only what the person chose is saved. The country is the filter's own value, never the one the board
-        // falls back to for a single-country user; a chosen region is the exception, since it only means
-        // something inside its country. The remote default taken from the profile is saved as a view only
-        // once they have changed that select themselves.
-        country: $("region").value ? boardCountry() : "",
-        region: $("region").value,
+        // Only what the person chose is saved: the regions they narrowed, each under its own country. The old
+        // single country and region are cleared, since the map now says it all. The remote default taken from
+        // the profile is saved as a view only once they have changed that select themselves.
+        country: "",
+        region: "",
+        regions: regionMap(),
         remote: remoteTouched ? $("remote").value : cur.remote,
         viewSaved: cur.viewSaved === true || remoteTouched,
       }),

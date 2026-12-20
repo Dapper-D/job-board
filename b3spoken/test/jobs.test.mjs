@@ -77,3 +77,9 @@ test('a CA-any plus GB-onsite profile does not apply one mode to both countries'
   const remoteOnly = boardFilterOf({ countries: [{ code: 'CA', mode: 'remote', regions: [] }, { code: 'GB', mode: 'any', regions: [] }] });
   assert.deepEqual(queryJobs([j('t', ['CA'], 'Toronto, ON'), j('l', ['GB'], 'London, UK')], { ...remoteOnly, now }).jobs.map(x => x.id), ['l']);
 });
+
+test('each country keeps its own region, and the board shows the union', () => {
+  const jobs = [j('toronto', ['CA'], 'Toronto, ON'), j('vancouver', ['CA'], 'Vancouver, BC'), j('manchester', ['GB'], 'Manchester, UK'), j('london', ['GB'], 'London, UK')];
+  const got = queryJobs(jobs, { country: ['CA', 'GB'], region: { CA: 'ON', GB: '' }, now });
+  assert.deepEqual(got.jobs.map(x => x.id).sort(), ['london', 'manchester', 'toronto']);
+});

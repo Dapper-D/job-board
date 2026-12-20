@@ -102,3 +102,12 @@ test('a country with stored answers comes back without asking again', () => {
   assert.match(app, /setAside/);                       // the board knows about the second list
   assert.match(app, /setAside[\s\S]{0,400}countryKit\.block|block[\s\S]{0,400}setAside/);  // and chooses on it
 });
+
+test('the board asks for a region per country, not one region', () => {
+  const app = read('src/helper/public/app.js');
+  assert.ok(!app.includes('boardCountry'));
+  assert.match(app, /region:\s*JSON\.stringify|regionsBy|regionMap/);
+});
+test('an old saved view keeps its region', () => {
+  assert.match(read('src/helper/public/app.js'), /settings\.region|cur\.region/);
+});

@@ -108,22 +108,30 @@ try {
   ok(/at least one country/.test(await page.textContent('#countryMsg')) && app.profile().countries.length === 2, 'with no country picked nothing is saved');
   if (shots) { await page.check('#countryPick input[value=CA]'); await page.check('#countryPick input[value=GB]'); await page.screenshot({ path: join(shots, 'setup-countries.png'), fullPage: true }); }
 
-  // the board: one chip per searched country; regions only when exactly one country is searched (Task 5 gives each country its own)
+  // the board: one chip per searched country, and one region dropdown for each
   app.saveProfile({ ...app.profile(), done: true });
   await page.goto(`${base}/`);
   await page.waitForFunction(() => document.querySelectorAll('#countries .chip').length === 2);
   const opts = id => page.$$eval(`#${id} option`, o => o.map(x => x.textContent));
   const chips = () => page.$$eval('#countries .chip > span', o => o.map(x => x.textContent));
   ok((await chips()).join('|') === 'Canada|United Kingdom', 'the board shows a chip for each of the two searched countries');
-  ok(await page.locator('#region').isHidden(), 'with two countries there is no single region list');
+  await page.waitForSelector('#region-CA'); await page.waitForSelector('#region-GB');
+  ok(await page.locator('#regions select').count() === 2 && (await opts('region-CA'))[0] === 'Anywhere in Canada' && (await opts('region-GB'))[0] === 'Anywhere in the United Kingdom', 'with two countries each has its own region dropdown, reading Anywhere in <country>');
+  ok((await opts('region-CA')).includes('Ontario') && !(await opts('region-CA')).includes('London') && (await opts('region-GB')).includes('London') && !(await opts('region-GB')).includes('Ontario'), 'each dropdown offers only its own country\'s regions');
+  // choosing Ontario on Canada and leaving the UK on anywhere asks for the union: a map with only Canada narrowed
+  const asked = page.waitForRequest(r => r.url().includes('/api/jobs?') && r.url().includes('region=') && decodeURIComponent(r.url()).includes('"CA":"ON"'));
+  await page.selectOption('#region-CA', 'ON');
+  const q = new URL((await asked).url());
+  ok(q.searchParams.get('country') === 'CA,GB' && q.searchParams.get('region') === '{"CA":"ON"}', 'the board asks for both countries, narrowing only Canada');
+  if (shots) await page.screenshot({ path: join(shots, 'board-two-regions.png'), fullPage: true });
   ok(await page.locator('#countries .chipx:disabled').count() === 0, 'with two countries both removes are enabled');
   // remove the UK: it goes to the set-aside list with its answers, and the board follows
   await page.click('button[aria-label="Remove United Kingdom"]');
   await page.waitForFunction(() => document.querySelectorAll('#countries .chip').length === 1);
   ok(app.profile().countries.map(c => c.code).join() === 'CA' && app.profile().setAside.map(c => c.code).join() === 'GB' && app.profile().setAside[0].workAuth === 'skilled-worker', 'removing the United Kingdom sets it aside with its answers');
   ok(await page.locator('#countries .chipx').isDisabled() && /only country/.test(await page.locator('#countries .chipx').getAttribute('title')), 'the only remaining country cannot be removed, and says why');
-  await page.waitForFunction(() => document.getElementById('region').options.length > 1);
-  ok((await opts('region')).includes('British Columbia'), 'with one country its regions are offered');
+  await page.waitForFunction(() => (document.getElementById('region-CA')?.options.length || 0) > 1);
+  ok(await page.locator('#regions select').count() === 1 && (await opts('region-CA'))[0] === 'Anywhere in Canada' && (await opts('region-CA')).includes('British Columbia'), 'with one country its regions are offered');
   if (shots) await page.screenshot({ path: join(shots, 'board-one-chip.png'), fullPage: true });
   // add it back: its answers are stored, so no block opens
   await page.selectOption('#countryPickAdd', 'GB');
@@ -150,16 +158,16 @@ try {
   ok(await page.locator('#remote').inputValue() === 'yes', 'the view starts from the profile (modes differ, so the default view)');
   app.saveProfile({ ...app.profile(), countries: [{ ...app.profile().countries[1], mode: 'remote' }] });
   await page.goto(`${base}/`);
-  await page.waitForFunction(() => document.getElementById('region').options.length > 1);
-  ok(await page.locator('#remote').inputValue() === 'only' && (await opts('region')).includes('London'), 'one country: remote-only seeds the view, regions are that country\'s');
+  await page.waitForFunction(() => (document.getElementById('region-GB')?.options.length || 0) > 1);
+  ok(await page.locator('#remote').inputValue() === 'only' && (await opts('region-GB')).includes('London'), 'one country: remote-only seeds the view, regions are that country\'s');
   ok(app.profile().countries[0].mode === 'remote' && app.settings().viewSaved === false, 'the view default was not written anywhere');
   app.saveProfile({ ...app.profile(), countries: [{ code: 'CA', mode: 'any' }, { code: 'GB', mode: 'any' }], setAside: [] });
 
   // Save on the board stores only what was chosen: a one-country user's fallback country is not a choice
   app.saveProfile({ ...app.profile(), countries: [{ code: 'CA', mode: 'any' }] });
   await page.goto(`${base}/`);
-  await page.waitForFunction(() => document.getElementById('region').options.length > 1);
-  ok(await page.locator('#countries .chipx').isDisabled() && await page.locator('#region').isVisible(), 'one country: remove disabled, regions shown');
+  await page.waitForFunction(() => (document.getElementById('region-CA')?.options.length || 0) > 1);
+  ok(await page.locator('#countries .chipx').isDisabled() && await page.locator('#region-CA').isVisible(), 'one country: remove disabled, regions shown');
   await page.fill('#kw', 'developer'); await page.click('#saveKw');
   await page.waitForFunction(() => document.getElementById('saveKw'));
   for (let i = 0; i < 50 && app.settings().keywords.join() !== 'developer'; i++) await new Promise(r => setTimeout(r, 100));
@@ -167,10 +175,26 @@ try {
   app.saveProfile({ ...app.profile(), countries: [{ code: 'CA', mode: 'any' }, { code: 'GB', mode: 'any' }] });
   await page.goto(`${base}/`);
   await page.waitForFunction(() => document.querySelectorAll('#countries .chip').length === 2);
-  ok(await page.locator('#region').isHidden(), 'adding the United Kingdom later: the board opens on All, not Canada');
+  ok(await page.locator('#region-CA').inputValue() === '' && await page.locator('#region-GB').inputValue() === '', 'adding the United Kingdom later: the board opens on anywhere in both, not Canada');
   await page.selectOption('#remote', 'only'); await page.click('#saveKw');
   for (let i = 0; i < 50 && !app.settings().viewSaved; i++) await new Promise(r => setTimeout(r, 100));
   ok(app.settings().remote === 'only' && app.settings().country === '', 'a remote choice the person made is saved as their view');
+  // regions chosen per country are saved per country, and come back on the right dropdown
+  await page.selectOption('#region-GB', 'LDN'); await page.selectOption('#region-CA', 'ON'); await page.click('#saveKw');
+  for (let i = 0; i < 50 && !Object.keys(app.settings().regions || {}).length; i++) await new Promise(r => setTimeout(r, 100));
+  ok(JSON.stringify(app.settings().regions) === '{"CA":"ON","GB":"LDN"}' && app.settings().country === '' && app.settings().region === '', 'the view saves a region for each country');
+  await page.goto(`${base}/`);
+  await page.waitForFunction(() => document.querySelectorAll('#countries .chip').length === 2);
+  ok(await page.locator('#region-CA').inputValue() === 'ON' && await page.locator('#region-GB').inputValue() === 'LDN', 'a reload puts each region back on its own dropdown');
+  // a view saved before there was a dropdown per country: Ontario on Canada, nothing on the UK
+  app.saveSettings({ ...app.settings(), regions: {}, country: 'CA', region: 'ON' });
+  await page.goto(`${base}/`);
+  await page.waitForFunction(() => document.querySelectorAll('#countries .chip').length === 2);
+  ok(await page.locator('#region-CA').inputValue() === 'ON' && await page.locator('#region-GB').inputValue() === '', 'an old saved view becomes Ontario on Canada and is not applied to the UK');
+  app.saveSettings({ ...app.settings(), regions: {}, country: 'GB', region: '' });
+  await page.goto(`${base}/`);
+  await page.waitForFunction(() => document.querySelectorAll('#countries .chip').length === 2);
+  ok(await page.locator('#region-CA').inputValue() === '' && await page.locator('#region-GB').inputValue() === '', 'an old view with a country and no region is that country anywhere');
 
   // a failed load leaves Save off and sends nothing
   await page.route('**/api/shared', r => r.abort());
