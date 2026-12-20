@@ -1,6 +1,7 @@
 # Choosing a country from the board
 
-Status: drafted 2026-12-19, awaiting the owner's approval.
+Status: drafted 2026-12-19; the owner's answers from the builder check folded in 2026-12-20. Awaiting his
+approval.
 
 ## Intent, and why
 
@@ -19,10 +20,15 @@ His constraint, in his words: do not change the structure or functionality of th
 ## Goals
 
 1. A person who has only ever had Canada can turn the UK on without leaving the board.
-2. The filter row keeps its shape: same controls, same order, same place.
+2. The filter row keeps its place and its other controls. The country control itself changes: a native
+   `<select>` cannot carry a remove button per option, and the owner asked for one (2026-12-20), so the
+   country control becomes a field of chips — `Canada ×` `United Kingdom ×` — with the add-a-country
+   picker beside it. Everything else in the row stays where it is.
 3. A country turned on this way is a real country in the profile — its jobs are downloaded, scored and
    tailored for exactly as if it had been set up in Edit setup.
 4. The wait after turning one on is visible, not a frozen screen.
+5. A country can be taken off the board without going to Edit setup, and taking it off does not cost its
+   answers.
 
 ## Non-goals
 
@@ -40,6 +46,8 @@ His constraint, in his words: do not change the structure or functionality of th
   answers nobody gave to documents the person sends to employers.
 - **A board that looks empty or broken while the new pool downloads.** The UK pool is about 3.5 MB and the
   jobs must be scored after it lands. Without feedback that reads as "B3spoken found nothing in the UK".
+- **Removing a country throwing away answers the person typed.** The pay floor, the regions, the
+  work-authorisation answer and the resume line are theirs, and the × is one click.
 - **Two definitions of what a country asks for.** If the board hand-rolls its own version of the country
   fields, the next country — or the next field — has to be added in two places, and one of them will be
   missed.
@@ -81,13 +89,14 @@ The owner picked **A** on 2026-12-19.
 
 ## How it behaves
 
-**The control.** `<select id="country">` stays where it is, first in the filter row, with the same look. It
-stops being hidden on a one-country profile and instead shows whenever `/api/countries` offers more
-countries than the profile holds. Its options are "All my countries", then each country already in the
-profile, then each country not yet in it, marked so the difference is visible (the exact wording is the
-builder's; something like "United Kingdom — set up").
+**The control.** The country `<select>` at the head of the filter row becomes a field of chips, one per
+country in the profile, each with a remove button: `Canada ×` `United Kingdom ×`. Beside them sits a
+picker offering the countries `/api/countries` knows that the profile does not hold. The rest of the row
+is untouched.
 
-**Picking one already in the profile** filters the board, exactly as it does today. Nothing changes.
+Filtering the board to one country keeps working as it does today — which chip or control expresses that
+is the builder's, as long as "all my countries" remains reachable and the saved view still round-trips
+(`settings.country`, validated against the profile's list).
 
 **Picking one not in the profile** opens that country's block, rendered by the shared script, directly
 under the filter row. The job list below it does not change until the block is saved — the owner's call:
@@ -98,11 +107,31 @@ Cancelling returns the dropdown to its previous value and leaves the profile unt
 Refresh button uses. That one call already downloads each picked country's pool, reloads, re-merges and
 scores ahead, because it reads `pickedCountries()` — nothing new is needed for the work itself.
 
-**The wait.** `refresh()` already sets `state.refreshing`, and the board's header already polls status and
-shows "Updating jobs…" while it is true. The new country's download and scoring ride that existing line
-rather than adding a second mechanism. The line should name what it is doing, so a first UK fetch reads as
-progress and not as a stall; how much detail it carries is the builder's call, bounded by what
-`/api/status` already reports.
+**Removing a country** (the ×) takes it out of the active list and off the board, and keeps its answers.
+The owner chose this on 2026-12-20 over forgetting them: switching a country off for a week and back on
+should not cost re-entering a pay floor and a work-authorisation answer. So the profile grows a second
+list holding the full entries of countries that are not currently active. Nothing that reads a country
+changes: `countryIn`, `boardFilterOf`, `rulesFor`, the pool download and the Job Bank check all keep
+reading `countries`, which still means "the countries I am searching". `cleanProfile` cleans the second
+list with the same `cleanCountry`, and a code may appear in one list or the other, never both. A profile
+without the second list reads as an empty one, which is the whole migration.
+
+Re-adding a country whose answers are in that second list moves the entry back and does **not** show the
+block — that is the point of keeping them. Only a country with no stored answers opens the block.
+
+**The last country cannot be removed.** Setup already refuses to save with none picked, and a board with
+no countries has nothing to show, so the × on the only remaining country is disabled and says why.
+
+**The wait** is two things, the owner's choice of 2026-12-20:
+
+1. **Skeleton cards.** While the new country's pool downloads and its jobs are scored, the job-list area
+   fills with placeholder cards that pulse, replaced by real cards as they arrive. They stay inside the
+   list area so the filter row never moves. `app.css` already turns animation off under
+   `prefers-reduced-motion`, and the skeletons must sit inside that guard.
+2. **A status line that names what it is doing.** `refresh()` already sets `state.refreshing`, and the
+   header already polls and shows "Updating jobs…" while it is true. That line should say which country
+   it is fetching instead, which needs one additive field on `/api/status` — a small backend change,
+   with its own test.
 
 **The region filter** needs no change: `drawRegions` already picks its list from `boardCountry()`, so a UK
 selection offers the UK's twelve regions, and ticking none means anywhere in that country.
@@ -120,6 +149,22 @@ selection offers the UK's twelve regions, and ticking none means anywhere in tha
   suggestion the code already shows would add machinery against a written decision for no gain. Measured
   on the live pools the same day: 26% of Canadian jobs state pay, against 10% of UK jobs, and under 4% of
   UK jobs state a parseable yearly figure — so a UK pay floor screens very little either way today.
+- **Saving reads a fresh profile, appends the country, and PUTs the whole object** — my call, from the
+  builder check. `PUT /api/profile` runs `cleanProfile` over what it is given and overwrites the file, and
+  the board holds only its own `GET` copy, so a partial or stale PUT would quietly drop the setup-only
+  fields.
+- **The block's rules are setup's rules** — my call. Setup requires only that at least one country is
+  picked (`setup.js`: "Pick at least one country to search"); work authorisation and pay may be left
+  blank. The board is not stricter: filling the block is the knowing act, and a blank field there is the
+  same choice it is in setup.
+- **The shared file takes the field helpers and the label tables with it** — my call. `countryBlock`
+  depends on `el`, `select`, `field`, `amount`, `cid`, `csv`, `MODE_LABEL`, `AUTH_LABEL` and `AUTH_HINT`;
+  copies left behind in `setup.js` would be the second definition this design exists to avoid.
+- **A failed download after a successful save leaves the country in the profile** — my call. The existing
+  problem line explains it and Refresh retries. A refresh already running answers "already refreshing";
+  the board shows the busy line rather than queueing a second one.
+- **After saving, the board selects the new country and resets the region filter to anywhere in it** — my
+  call.
 - **A country added from the board is a full country** — follows from the third anti-goal. There is no
   lightweight or provisional country entry; `cleanProfile` would accept one (`cleanCountry` defaults the
   mode to "any" and the regions to none), and that is exactly the silent-answers failure above.
@@ -132,6 +177,10 @@ selection offers the UK's twelve regions, and ticking none means anywhere in tha
 - How much the status line says during a first fetch, within what `/api/status` already carries.
 - Whether the shared script exposes one object or three functions, following `roles.js`'s
   `window.rolePicker = { draw }`.
+- The chips' markup, and how the add-a-country picker is presented beside them.
+- What the second list in the profile is called, and whether re-adding moves the entry or copies it.
+- How many skeleton cards are drawn, and whether their count comes from the country's expected job count
+  or is fixed.
 - What the block does with a country whose `/api/countries` entry is missing a currency or an
   authorisation list. `countriesPayload` already warns once about that case; the block should not render
   something broken.
