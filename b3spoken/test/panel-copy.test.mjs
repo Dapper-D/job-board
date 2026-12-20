@@ -90,8 +90,23 @@ test('the board has a country chip field, not a country select', () => {
 });
 test('a country is never added or removed without the whole profile going back', () => {
   const app = read('src/helper/public/app.js');
-  assert.match(app, /putCountries[\s\S]{0,200}api\("\/api\/profile"\)[\s\S]{0,200}"PUT"/);  // read fresh, then PUT, inside the one function every change goes through
-  assert.match(app, /REFRESH_FAILED/);                 // a refresh that fails after the save is worded as such
+  assert.match(app, /putCountries[\s\S]{0,200}api\("\/api\/profile"\)[\s\S]{0,400}"PUT"/);  // read fresh, then PUT, inside the one function every change goes through
+  assert.match(app, /countryNote\(REFRESH_FAILED\)/);  // a refresh that fails after the save is worded as such, and said
+});
+test('a chip error goes where the five-second status poll cannot overwrite it', () => {
+  const app = read('src/helper/public/app.js');
+  assert.match(read('src/helper/public/index.html'), /id="countryNote"/);
+  assert.match(app, /countryNote\(`Couldn't add the country/);
+  assert.match(app, /countryNote\(`Couldn't remove the country/);
+  assert.doesNotMatch(app, /\$\("status"\)\.textContent = (REFRESH_FAILED|`Couldn't (add|remove))/);
+  assert.doesNotMatch(app, /\$\("countryNote"\)[^;]*status/); // and the poll never writes to it
+});
+test('a chip click leaves the Job Bank keywords as they were', () => {
+  const app = read('src/helper/public/app.js');
+  assert.match(app, /const \{ keywords \} = await api\("\/api\/settings"\);[\s\S]{0,200}"\/api\/profile"[\s\S]{0,200}"\/api\/settings"[\s\S]{0,80}keywords/);
+});
+test('Edit setup fills the answers of a set-aside country as well as the active ones', () => {
+  assert.match(read('src/helper/public/setup.js'), /\.\.\.\(profile\.countries \|\| \[\]\), \.\.\.\(profile\.setAside \|\| \[\]\)\]/);
 });
 test('the last country cannot be removed, and the board says why', () => {
   const app = read('src/helper/public/app.js');
@@ -109,7 +124,7 @@ test('the board asks for a region per country, not one region', () => {
   assert.match(app, /region:\s*JSON\.stringify|regionsBy|regionMap/);
 });
 test('an old saved view keeps its region', () => {
-  assert.match(read('src/helper/public/app.js'), /settings\.region|cur\.region/);
+  assert.match(read('src/helper/public/app.js'), /settings\.country\s*&&\s*settings\.region\b/);
 });
 
 test('the wait is drawn in the list area and named in the status line', () => {

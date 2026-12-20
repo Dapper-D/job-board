@@ -125,9 +125,13 @@ try {
   ok(q.searchParams.get('country') === 'CA,GB' && q.searchParams.get('region') === '{"CA":"ON"}', 'the board asks for both countries, narrowing only Canada');
   if (shots) await page.screenshot({ path: join(shots, 'board-two-regions.png'), fullPage: true });
   ok(await page.locator('#countries .chipx:disabled').count() === 0, 'with two countries both removes are enabled');
+  // a chip click is not a change of roles: keywords the person set on the board stay as they were
+  app.saveSettings({ ...app.settings(), keywords: ['security analyst'] });
   // remove the UK: it goes to the set-aside list with its answers, and the board follows
   await page.click('button[aria-label="Remove United Kingdom"]');
   await page.waitForFunction(() => document.querySelectorAll('#countries .chip').length === 1);
+  await new Promise(r => setTimeout(r, 300));
+  ok(app.settings().keywords.join() === 'security analyst', 'removing a country leaves the Job Bank keywords alone');
   ok(app.profile().countries.map(c => c.code).join() === 'CA' && app.profile().setAside.map(c => c.code).join() === 'GB' && app.profile().setAside[0].workAuth === 'skilled-worker', 'removing the United Kingdom sets it aside with its answers');
   ok(await page.locator('#countries .chipx').isDisabled() && /only country/.test(await page.locator('#countries .chipx').getAttribute('title')), 'the only remaining country cannot be removed, and says why');
   await page.waitForFunction(() => (document.getElementById('region-CA')?.options.length || 0) > 1);
@@ -141,6 +145,7 @@ try {
   app.saveProfile({ ...app.profile(), countries: [app.profile().countries[0]], setAside: [] });
   await page.goto(`${base}/`);
   await page.waitForSelector('#countryPickAdd');
+  await page.waitForFunction(() => /\d/.test(document.getElementById('count')?.textContent || ''));
   const countBefore = await page.textContent('#count');
   await page.selectOption('#countryPickAdd', 'GB');
   await page.waitForSelector('#countryAdd #c-GB');
@@ -158,6 +163,36 @@ try {
   await page.goto(`${base}/`);
   await page.waitForFunction(() => document.querySelectorAll('#countries .chip').length === 2);
   ok(await page.locator('#remote').inputValue() === 'yes', 'the view starts from the profile (modes differ, so the default view)');
+  // a chip error is not on the status line, which the poll rewrites: it stays until the person acts
+  {
+    const both = app.profile().countries;
+    await page.route('**/api/refresh', r => r.abort());
+    await page.click('button[aria-label="Remove United Kingdom"]');
+    await page.waitForFunction(() => /couldn't refresh/.test(document.getElementById('countryNote')?.textContent || ''));
+    await page.evaluate(() => status()); await page.evaluate(() => status());
+    ok(await page.locator('#countryNote').isVisible() && /couldn't refresh/.test(await page.textContent('#countryNote')) && !/couldn't refresh/.test(await page.textContent('#status')), 'a chip error stays on its own line through the status poll');
+    await page.unroute('**/api/refresh');
+    await page.selectOption('#countryPickAdd', 'GB');
+    await page.waitForFunction(() => document.querySelectorAll('#countries .chip').length === 2);
+    ok(await page.locator('#countryNote').isHidden(), 'and goes when the person acts again');
+    // Edit setup after a country was set aside: ticking it again brings its answers back, and saving keeps them
+    const gb = { ...both.find(c => c.code === 'GB'), workAuth: 'skilled-worker', payFloor: 30000, payFloorUnit: 'year' };
+    app.saveProfile({ ...app.profile(), countries: [both.find(c => c.code === 'CA')], setAside: [gb] });
+    await page.goto(`${base}/setup`);
+    await page.waitForFunction(() => !document.getElementById('step-ai').hidden);
+    await page.click('#aiNext'); await page.waitForSelector('#step-resume:not([hidden])');
+    await page.locator('#resumeNext').evaluate(b => { b.disabled = false; b.click(); });
+    await page.waitForSelector('#step-questions:not([hidden])');
+    await page.check('#countryPick input[value=GB]');
+    ok(await page.inputValue('#c-GB-workAuth') === 'skilled-worker' && await page.inputValue('#c-GB-payFloor') === '30000', 'a set-aside country ticked again shows the answers that were kept');
+    await page.click('#questionsNext');
+    await page.waitForFunction(() => !document.getElementById('step-roles').hidden || document.querySelector('#roleWarn button'));
+    if (await page.locator('#roleWarn button').count()) { await page.locator('#roleWarn button', { hasText: 'Keep' }).first().click(); await page.click('#questionsNext'); }
+    await page.waitForSelector('#step-roles:not([hidden])');
+    const back = app.profile().countries.find(c => c.code === 'GB');
+    ok(back?.workAuth === 'skilled-worker' && back.payFloor === 30000 && app.profile().setAside.length === 0, 'saving setup keeps the answers of the country that came back');
+    app.saveProfile({ ...app.profile(), countries: both, setAside: [] });
+  }
   app.saveProfile({ ...app.profile(), countries: [{ ...app.profile().countries[1], mode: 'remote' }] });
   await page.goto(`${base}/`);
   await page.waitForFunction(() => (document.getElementById('region-GB')?.options.length || 0) > 1);
@@ -235,6 +270,7 @@ try {
 
   // the new country's pool cannot be fetched: the country is still saved, the problem is said, and no placeholder is left
   {
+    const skipWas = process.env.B3SPOKEN_SKIP_JOBBANK;
     process.env.B3SPOKEN_SKIP_JOBBANK = '1';
     const dir2 = mkdtempSync(join(tmpdir(), 'b3-unreach-'));
     const app2 = createApp(dir2, { offline: false, log: () => {}, deps: { detect: async () => ({}), updatePool: async () => { throw new Error('connection refused'); } } });
@@ -254,7 +290,7 @@ try {
       for (let i = 0; i < 30 && app2.status().refreshing; i++) await new Promise(r => setTimeout(r, 100));
       await page.evaluate(() => status());
       ok(await page.locator('#skel .skel').count() === 0 && await page.locator('#list .skel').count() === 0, 'pool unreachable: no placeholder is left on screen');
-    } finally { await srv2.close(); }
+    } finally { await srv2.close(); if (skipWas === undefined) delete process.env.B3SPOKEN_SKIP_JOBBANK; else process.env.B3SPOKEN_SKIP_JOBBANK = skipWas; }
   }
 
   // a failed load leaves Save off and sends nothing

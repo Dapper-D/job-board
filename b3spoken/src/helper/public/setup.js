@@ -420,7 +420,7 @@ function fillQuestions() {
   $("targetRoles").value = (profile.targetRoles || []).join(", ");
   drawCountries();
   picked = (profile.countries || []).map((c) => c.code).filter((c) => $(`c-${c}`));
-  for (const e of profile.countries || []) countryKit.fill(e);
+  for (const e of [...(profile.countries || []), ...(profile.setAside || [])]) countryKit.fill(e); // a set-aside country has a block too: ticking it must bring its answers back
   showCountries();
   for (const f of FIELDS) {
     const v = profile[f];

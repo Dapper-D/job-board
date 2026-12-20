@@ -1538,7 +1538,11 @@ function drawCountries(prof) {
 async function putCountries(mutate) {
   const prof = await api("/api/profile");
   mutate(prof);
+  // Saving a finished profile resets the Job Bank keywords to the roles. A chip click is not a change of roles,
+  // so the keywords the person has set go back exactly as they were.
+  const { keywords } = await api("/api/settings");
   const saved = await api("/api/profile", { method: "PUT", body: JSON.stringify(prof) });
+  await api("/api/settings", { method: "PUT", body: JSON.stringify({ keywords }) });
   drawCountries(saved);
   drawRegions();
   // The profile is saved from here on. A refresh that fails is a different problem and is reported as one.
@@ -1550,10 +1554,18 @@ async function putCountries(mutate) {
   poll();
   return true;
 }
+// A chip's message has a line of its own under the chips. The status line and the problems box are redrawn by the
+// poll every few seconds, so a message written there is gone before it is read; this one stays until the next chip action.
+const countryNote = (text) => {
+  const n = $("countryNote");
+  n.textContent = text || "";
+  n.hidden = !text;
+};
 const REFRESH_FAILED = "Saved, but the job list couldn't refresh. Press Refresh to try again.";
 const closeCountryBlock = () => $("countryAdd").replaceChildren();
 async function addCountry(code) {
   closeCountryBlock();
+  countryNote("");
   const kept = setAside.find((c) => c.code === code);
   if (kept) {
     // Answers already stored for this country: switching it back on does not ask them again.
@@ -1565,9 +1577,9 @@ async function addCountry(code) {
         p.setAside = p.setAside.filter((c) => c.code !== code);
         p.countries = [...(p.countries || []).filter((c) => c.code !== code), fresh];
       });
-      if (!ok) $("status").textContent = REFRESH_FAILED;
+      if (!ok) countryNote(REFRESH_FAILED);
     } catch (e) {
-      $("status").textContent = `Couldn't add the country: ${e.message}`;
+      countryNote(`Couldn't add the country: ${e.message}`);
     }
     return;
   }
@@ -1592,7 +1604,7 @@ async function addCountry(code) {
         p.setAside = (p.setAside || []).filter((c) => c.code !== code);
       });
       closeCountryBlock();
-      if (!ok) $("status").textContent = REFRESH_FAILED;
+      if (!ok) countryNote(REFRESH_FAILED);
     } catch (e) {
       msg.textContent = `Couldn't save: ${e.message}`;
       save.disabled = false;
@@ -1604,6 +1616,7 @@ async function addCountry(code) {
   block.scrollIntoView?.({ block: "nearest" });
 }
 async function removeCountry(code) {
+  countryNote("");
   try {
     const ok = await putCountries((p) => {
       const gone = (p.countries || []).find((c) => c.code === code);
@@ -1611,9 +1624,9 @@ async function removeCountry(code) {
       p.countries = p.countries.filter((c) => c.code !== code);
       p.setAside = [...(p.setAside || []).filter((c) => c.code !== code), gone];
     });
-    if (!ok) $("status").textContent = REFRESH_FAILED;
+    if (!ok) countryNote(REFRESH_FAILED);
   } catch (e) {
-    $("status").textContent = `Couldn't remove the country: ${e.message}`;
+    countryNote(`Couldn't remove the country: ${e.message}`);
   }
 }
 // What "remote" starts as before the person has saved a view of their own. It is only the board's view of the

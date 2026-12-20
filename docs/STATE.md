@@ -57,20 +57,25 @@ Shipped in 0.1.23 on 2026-12-19, and no longer in flight:
    and turned the public app into the private one for everyone who downloaded it — and then it gets its own
    `-private` pre-release.
 
-2. **Add two checks to the "Protect main" ruleset.** `main` is already protected and already requires the test
+2. **Tell existing users the country picker exists.** It ships with the board country picker, and that branch is
+   not pushed or released, so every installed copy still shows nothing: a migrated profile holds one country and
+   the old board hides its country control while only one is picked. Once it is released the chips are always
+   there, so the gap closes by itself; a one-time note after the upgrade would still be kind.
+
+3. **Add two checks to the "Protect main" ruleset.** `main` is already protected and already requires the test
    suite on all three platforms. It does not require `public-build-check` or `docs-privacy-check`, so those two
    report but cannot block a merge — and the PR that turned the public app into the private one was a merge.
    Adding those two contexts to the existing ruleset closes it.
-3. **Delete twelve merged remote branches** at github.com/Dapper-D/job-board/branches. All verified to hold
+4. **Delete twelve merged remote branches** at github.com/Dapper-D/job-board/branches. All verified to hold
    nothing `main` or the private branch lack. Deleting a remote branch is blocked from this session by policy,
    so it is his to do. Keep `main`, `private-job-city-address` and `b3spoken-board-redesign`, which holds one
    unmerged commit — a board redesign worth looking at before it is thrown away.
-4. **`apply-assistant-slice-1` can go now,** along with its test fixtures that carry a collaborator's real first
+5. **`apply-assistant-slice-1` can go now,** along with its test fixtures that carry a collaborator's real first
    name in sentences about who built what. The branch's code was removed from both builds on 2026-12-09.
 
 ## Branches
 
-Three are live: `main`, `private-job-city-address`, and `apply-assistant-slice-1`. A fourth, `countries-uk`, exists locally only (a worktree) and has not been pushed.
+Three are live: `main`, `private-job-city-address`, and `apply-assistant-slice-1`. Two more exist locally only and have not been pushed: `countries-uk`, and `board-country-picker` (the board's country chips, listed under In flight).
 
 Thirteen were deleted on 2026-12-08, every one fully merged into main with nothing on it main did not already
 have, checked individually before deletion with `git branch -d` (which refuses an unmerged branch): the

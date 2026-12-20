@@ -101,6 +101,9 @@ test('local server: host check, token, origin, and the board works end to end', 
     assert.deepEqual((await ask('CA,GB', { CA: 'BC', GB: 'LDN' })).jobs.map(x => x.title), ['Developer']);
     assert.equal((await ask('CA,GB', { CA: '', GB: '' })).total, 2);
     assert.equal((await ask('CA,GB', { GB: 'ON' })).total, 2, 'a region of another country is ignored, not applied');
+    const get = q => fetch(`${base}/api/jobs?${q}`, { headers: h }).then(x => x.json());
+    assert.deepEqual((await get('country=CA&region=BC')).jobs.map(x => x.title), ['Developer'], 'the old single-country query still narrows the region');
+    assert.equal((await get('country=CA,GB&region=%7Bnot%20json')).total, 2, 'a malformed region map narrows nothing');
     const one = await (await fetch(`${base}/api/jobs/${encodeURIComponent(r.jobs[0].id)}`, { headers: h })).json();
     assert.equal(one.description, 'Build things');
     // Pasting a link to a job already in the pool returns that job. This route once decorated the job with the
