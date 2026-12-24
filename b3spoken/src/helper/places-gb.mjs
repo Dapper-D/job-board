@@ -24,7 +24,7 @@ const NAMES = {
   NW: ['north west england', 'greater manchester', 'merseyside', 'lancashire', 'cumbria'],
   NE: ['north east england', 'tyne and wear', 'county durham', 'tyneside'],
   YH: ['yorkshire', 'west yorkshire', 'south yorkshire', 'north yorkshire', 'east riding'],
-  SCT: ['scotland', 'aberdeenshire', 'lanarkshire', 'ayrshire', 'lothian', 'renfrewshire', 'perthshire', 'dumfries and galloway', 'scottish borders'],
+  SCT: ['scotland', 'isle of bute', 'aberdeenshire', 'lanarkshire', 'ayrshire', 'lothian', 'renfrewshire', 'perthshire', 'dumfries and galloway', 'scottish borders'],
   WLS: ['wales', 'south wales', 'north wales', 'glamorgan', 'gwynedd', 'powys', 'ceredigion', 'pembrokeshire', 'carmarthenshire', 'monmouthshire', 'flintshire', 'denbighshire'],
   NIR: ['northern ireland', 'county antrim', 'county down', 'county armagh', 'county tyrone', 'county fermanagh', 'county londonderry'],
 };
@@ -57,11 +57,12 @@ export const AMBIGUOUS_GB = [...new Set(Object.values(SHARED).flat())];
 // Swansea, Derby, Norwich, Plymouth, Northampton (each has a US or Canadian namesake), nor London, Cambridge, Richmond,
 // Hamilton, Windsor, Kingston, Halifax, Newcastle, Durham, Oxford, Exeter...
 const CITIES = {
-  SE: ['slough', 'crawley', 'basingstoke', 'woking', 'milton keynes', 'eastbourne', 'bracknell', 'farnborough', 'high wycombe', 'tunbridge wells'],
+  LDN: ['feltham'],
+  SE: ['slough', 'gatwick', 'burgess hill', 'crawley', 'basingstoke', 'woking', 'milton keynes', 'eastbourne', 'bracknell', 'farnborough', 'high wycombe', 'tunbridge wells'],
   SW: ['swindon', 'bournemouth', 'torquay', 'yeovil', 'weston-super-mare'],
   EE: ['stevenage', 'luton', 'southend-on-sea', 'basildon', 'hemel hempstead'],
-  EM: ['leicester', 'nottingham', 'loughborough'],
-  WM: ['wolverhampton', 'walsall', 'solihull', 'redditch', 'stoke-on-trent', 'stoke on trent', 'leamington spa'],
+  EM: ['leicester', 'nottingham', 'loughborough', 'corby'],
+  WM: ['wolverhampton', 'walsall', 'cannock', 'solihull', 'redditch', 'stoke-on-trent', 'stoke on trent', 'leamington spa'],
   NW: ['stockport', 'wigan', 'blackpool', 'rochdale', 'macclesfield', 'crewe', 'salford quays'],
   NE: ['newcastle upon tyne', 'newcastle-upon-tyne', 'gateshead', 'middlesbrough', 'hartlepool'],
   YH: ['leeds', 'sheffield', 'huddersfield', 'doncaster', 'rotherham', 'barnsley', 'scunthorpe', 'kingston upon hull'],
@@ -138,10 +139,19 @@ const FOREIGN_CODE = /,\s*(AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA
 const US_COUNTY = /\b(?!county\b)[a-z]+ county\b/i;
 export const foreign = part => FOREIGN_NAME.test(part) || FOREIGN_CODE.test(part) || US_COUNTY.test(part);
 
-/** regionsOf("Reading, Berkshire / Edinburgh") -> Set {'SE', 'SCT'} */
-export function regionsOf(location) {
+/**
+ * regionsOf("Reading, Berkshire / Edinburgh") -> Set {'SE', 'SCT'}
+ *
+ * `known` says the caller already knows this job is in Britain, so a bare shared name needs no further corroboration:
+ * inside a British job "London" is London, not Ontario. src/helper/places.mjs passes it, because regionsOf(location,
+ * country) is only ever asked about a job already placed in that country. Left off - the default - the question is the
+ * cold one src/scan/country.mjs asks, where a bare "London" is no evidence at all.
+ */
+export function regionsOf(location, { known = false } = {}) {
+  const text = String(location || '');
+  const wholeExplicit = GB_COUNTRY.test(text);
   const out = new Set();
-  for (const part of String(location || '').split(/\s+\/\s+|\s*[;•|]\s*/)) {
+  for (const part of text.split(/\s+\/\s+|\s*[;•|]\s*/)) {
     if (!part.trim()) continue;
     const explicit = GB_COUNTRY.test(part);
     if (!explicit && foreign(part)) continue;
@@ -155,9 +165,13 @@ export function regionsOf(location) {
       low = low.replace(re, '$1 '); // used up: "greater manchester" isn't also "manchester"
       for (const code of codes) if (code) (isShared ? shared : sure).add(code);
     }
-    // A shared name counts when the part is corroborated, and only in a nation the part names: "Bangor, Northern Ireland" is
-    // not also Welsh. "UK" and "Britain" name every nation.
-    if (explicit || sure.size) shared.forEach(c => { if (nationOk(part, c)) sure.add(c); });
+    // A shared name counts when something says Britain, and only in a nation that same something names: "Bangor, Northern
+    // Ireland" is not also Welsh. "UK" and "Britain" name every nation. The corroboration can come from this part, from a
+    // sibling part ("London / United Kingdom", which several boards write, and "United Kingdom / London"), or from the
+    // caller knowing the job is British already. Whichever it is constrains the nation: "Bangor / Scotland" is in Scotland
+    // and so is neither the Welsh nor the Northern Irish Bangor.
+    const corroborator = explicit || sure.size ? part : wholeExplicit ? text : known ? part : null;
+    if (corroborator !== null) shared.forEach(c => { if (nationOk(corroborator, c)) sure.add(c); });
     sure.forEach(c => out.add(c));
   }
   return out;

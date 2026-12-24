@@ -11,6 +11,16 @@
   not even kept as alternates. Links now keep what identifies the job and still drop what only tracks how the
   link was reached, so two links to one posting are still one job.
 
+### UK jobs showed up under the wrong region
+- **A job located just "London" was passing the Scotland filter.** A location with no region the board recognises is
+  shown under every region on purpose, because hiding a real job is worse than showing it in the wrong list - but
+  "London" on its own was landing there, and so were "London / United Kingdom" and "United Kingdom / London", which
+  several boards write. The region lookup was asking whether the place is British, which "London" alone cannot
+  answer; it is only ever asked about a job already known to be in Britain, where it can. 127 UK jobs now sit in
+  the region they are actually in, and the bare-London ones that the UK employer work adds will too.
+- **Six towns added to the UK region map**: Cannock, Feltham, Gatwick, Burgess Hill, Corby and the Isle of Bute,
+  each one found in the published pool with jobs that had landed in no region at all.
+
 ## 0.1.24
 
 ### Pick your countries on the board, not in Setup

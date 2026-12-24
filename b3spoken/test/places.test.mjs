@@ -76,7 +76,7 @@ test('a UK location resolves to no province', () => {
 
 // ---- Region lookup per country (registry) ----
 import { regionsOf, regionsFor, regionName } from '../src/helper/places.mjs';
-import { CITIES_GB, REGIONS as GB_REGIONS } from '../src/helper/places-gb.mjs';
+import { CITIES_GB, REGIONS as GB_REGIONS, regionsOf as regionsOfGb } from '../src/helper/places-gb.mjs';
 
 const R = (l, c = 'GB') => [...regionsOf(l, c)].sort().join(',');
 
@@ -123,9 +123,31 @@ test('a UK place with a county, postcode or country needs no further evidence', 
   assert.equal(R('Cardiff, Wales'), 'WLS');
   assert.equal(R('Belfast, Northern Ireland'), 'NIR');
 });
+// Asked cold - is this place British? - a bare shared name is not evidence. That is the question src/scan/country.mjs
+// asks, and the module's own default answers it. The registry below is asked a different question.
 test('names shared with Canadian or US places are not British on their own', () => {
   for (const l of ['London', 'Reading', 'Surrey', 'Cambridge', 'Birmingham', 'Manchester', 'Richmond, Surrey', 'Hamilton'])
-    assert.equal(R(l), '', l);
+    assert.equal([...regionsOfGb(l)].sort().join(','), '', l);
+});
+
+// regionsOf(location, country) is only ever asked about a job already known to be in that country: inRegion checks the
+// country first. So inside a British job "London" is London, not Ontario, and a job that spells the country in a sibling
+// part ("London / United Kingdom", which several boards write) is in London too, not in every region at once.
+test('inside a job already placed in Britain, a bare shared name is that place', () => {
+  assert.equal(R('London'), 'LDN');
+  assert.equal(R('Reading'), 'SE');
+  assert.equal(R('Manchester'), 'NW');
+  assert.equal(R('London / United Kingdom'), 'LDN');
+  assert.equal(R('United Kingdom / London'), 'LDN');
+  assert.equal(R('Manchester; United Kingdom'), 'NW');
+  // The country still has to be Britain, and a part that names somewhere else is still skipped.
+  assert.equal(R('London', 'CA'), 'ON');
+  assert.equal(R('Reading, PA / United Kingdom'), '');
+  assert.equal(R('London, Ontario / United Kingdom'), '');
+  // Corroboration from a sibling part is still held to the nation that part names: Bangor is in both Wales and
+  // Northern Ireland, and "Bangor / Scotland" is neither.
+  assert.equal(R('Bangor, Northern Ireland'), 'NIR');
+  assert.equal(R('Bangor / Scotland'), 'SCT');
 });
 test('a part naming Canada or a US state never yields a UK region', () => {
   for (const l of ['Berkshire County, MA', 'Manchester, NH', 'London, Ontario, Canada', 'Leeds, AL', 'Glasgow, KY',
@@ -142,7 +164,10 @@ test('"greater manchester" and "west yorkshire" are used up, and several places 
   assert.equal(R('Greater London'), 'LDN');
   assert.equal(R('West Yorkshire'), 'YH');
   assert.equal(R('Edinburgh / Leeds / Bristol, UK'), 'SCT,SW,YH');
-  assert.equal(R('Leeds / Bristol'), 'YH');
+  // Inside a British job, Bristol is Bristol: a job listed in both towns is in both regions. Asked cold the shared
+  // name is still nothing on its own, and Leeds, which no Canadian or US town shares, still stands alone.
+  assert.equal(R('Leeds / Bristol'), 'SW,YH');
+  assert.equal([...regionsOfGb('Leeds / Bristol')].sort().join(','), 'YH');
 });
 test('every city on the bare-name list resolves to a region on its own', () => {
   assert.ok(CITIES_GB.length > 40);
@@ -187,4 +212,16 @@ test('foreign "New ..." names do not lend a UK region to a part with a UK word',
   assert.equal(R('UK / New London'), '');
   assert.equal(R('Sydney, New South Wales, UK'), '');
   assert.equal(R('Leeds, UK or New England'), 'YH');
+});
+
+// Towns the region map lacked, each one seen in the published UK pool with jobs that landed in no region at all.
+// "Isle of Bute" rather than "Rothesay", because New Brunswick has a Rothesay too.
+test('UK towns found missing from the region map', () => {
+  assert.equal(R('Cannock, GB'), 'WM');
+  assert.equal(R('Feltham, United Kingdom'), 'LDN');
+  assert.equal(R('Gatwick, United Kingdom'), 'SE');
+  assert.equal(R('Burgess Hill, United Kingdom'), 'SE');
+  assert.equal(R('Corby - Diperk'), 'EM');
+  assert.equal(R('Townhead Rothesay, Isle of Bute'), 'SCT');
+  assert.equal(R('Rothesay, NB'), '');
 });
