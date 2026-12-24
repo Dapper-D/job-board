@@ -17,7 +17,9 @@ test('new matches: the first check only remembers, later checks report jobs not 
   assert.equal(first.state.primed, true);
   const second = newMatches([a, b], first.state, { now: Date.parse('2026-11-20T22:00:00Z') });
   assert.deepEqual(second.fresh.map(j => j.id), ['b']);
-  assert.deepEqual(newMatches([a, b], second.state).fresh, []);
+  // Pin the clock here too: these ids were remembered at 2026-11-20, and the 30-day forgetting below means
+  // a real-clock call starts reporting them as new again once that much time has passed.
+  assert.deepEqual(newMatches([a, b], second.state, { now: Date.parse('2026-11-20T22:30:00Z') }).fresh, []);
   // Remembered for 30 days, then forgotten (so the file doesn't grow forever).
   const later = newMatches([], second.state, { now: Date.parse('2027-01-05T00:00:00Z') });
   assert.deepEqual(later.state.ids, {});
