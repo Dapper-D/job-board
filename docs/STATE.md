@@ -3,7 +3,7 @@
 This is state, not rules. Rules are in [`../CLAUDE.md`](../CLAUDE.md); decisions already made are in
 [`DECISIONS.md`](DECISIONS.md). Rewrite this file whenever one of the lines below moves.
 
-Last checked: 2026-12-20; the release and Actions figures below are from 2026-12-19.
+Last checked: 2026-12-24, against the releases, the branches and the Actions runs that day.
 
 ## Live
 
@@ -11,25 +11,35 @@ Last checked: 2026-12-20; the release and Actions figures below are from 2026-12
   `pool.json.gz` (Canada) and `pool-GB.json.gz`, each with its own meta file, plus `report.json`. Verified
   2026-12-18: two runs since the countries code merged, both publishing both pools with the gzips uploaded
   ahead of the metadata, `countsByCountry` at CA 11,573 and GB 2,506.
-- **The public build**, from `main`. Latest release `b3spoken-v0.1.23`, marked Latest: countries (the UK second)
-  and Workday searched per country. 0.1.21 shipped with the resume and cover-letter download buttons broken,
+- **The public build**, from `main`, at 0.1.24. `b3spoken-v0.1.24` was tagged on 2026-12-24 (the board's
+  country picker) and its release build was running at the time of writing; `b3spoken-v0.1.23` was the Latest
+  release until it publishes: countries (the UK second) and Workday searched per country. 0.1.21 shipped with the resume and cover-letter download buttons broken,
   because `download()` was deleted by a line-range removal that took it along with an unrelated panel; 0.1.22
   was the fix. Delete by what the code is, not by line range.
 - **The private build**, from `private-job-city-address`. Latest release `b3spoken-v0.1.22-private`, a
   pre-release, as that branch's releases always are. **It is a release behind the public build and 140 commits
   behind `main`**: it has none of the countries work and none of the Workday per-country passes, so it is still
   Canada-only. Shared work reaches it by cherry-pick, never by merge.
-- **CI on main:** the test suite, the Windows and Mac/Linux builds, the public-build identity check, and now the
+- **CI on main:** the test suite, the Windows and Mac/Linux builds, the public-build identity check, and the
   docs privacy check.
+- **The macOS runners have not been answering since 2026-12-19.** On the last four commits the macOS jobs were
+  cancelled with no steps run, after sitting ~15 minutes; Ubuntu and Windows pass throughout. So a release cut
+  now ships Windows, Linux and source, and the Mac app is added later if those runners come back. Not a code
+  problem, and worth re-checking rather than debugging.
 
 ## In flight
 
-- **Choosing a country from the board** — [`work/2026-12-20-board-country-picker.md`](work/2026-12-20-board-country-picker.md).
-  Built on `board-country-picker`, not pushed: country chips with a remove button, setup's country block inline,
-  one region dropdown per country, and placeholder cards while a pool downloads. This is the answer to the board
-  hiding its country control while only one country is picked.
+Nothing is in flight.
 
-Shipped in 0.1.23 on 2026-12-19, and no longer in flight:
+Shipped in 0.1.24 on 2026-12-24:
+
+- **Choosing a country from the board** — [`work/2026-12-20-board-country-picker.md`](work/2026-12-20-board-country-picker.md).
+  Country chips with a remove button, setup's country block inline, one region dropdown per country, and
+  placeholder cards while a pool downloads. It answers the board hiding its country control while only one
+  country is picked. What it cost is in `DECISIONS.md`: there is no longer a way to look at one country without
+  removing it.
+
+Shipped in 0.1.23 on 2026-12-19:
 
 - **Workday per-country pass** — [`work/2026-12-14-workday-uk.md`](work/2026-12-14-workday-uk.md). Merged and
   released. Measured before merge: 610 UK jobs, 41 extra pages on the boards with a UK filter against the 40
@@ -52,38 +62,40 @@ Shipped in 0.1.23 on 2026-12-19, and no longer in flight:
 
 ## Waiting on him
 
-1. **Bring the private build up to 0.1.23.** `private-job-city-address` is 140 commits behind `main` and still
-   Canada-only. The shared work goes across by cherry-pick, never by merge — PR #23 merged it the other way once
-   and turned the public app into the private one for everyone who downloaded it — and then it gets its own
-   `-private` pre-release.
+1. **Approve the 0.1.24 publish** when the release workflow asks. See the macOS note under Live for what the
+   release will and will not carry.
 
-2. **Tell existing users the country picker exists.** It ships with the board country picker, and that branch is
-   not pushed or released, so every installed copy still shows nothing: a migrated profile holds one country and
-   the old board hides its country control while only one is picked. Once it is released the chips are always
-   there, so the gap closes by itself; a one-time note after the upgrade would still be kind.
+2. **Add two checks to the "Protect main" ruleset.** `main` is already protected and already requires the test
+   suite on all three platforms. It does not require `public-build-check` or `docs-privacy-check`, so the two
+   guards that exist to stop the public build turning into the private one can report but cannot block a merge —
+   and the merge that did exactly that was PR #23.
 
-3. **Add two checks to the "Protect main" ruleset.** `main` is already protected and already requires the test
-   suite on all three platforms. It does not require `public-build-check` or `docs-privacy-check`, so those two
-   report but cannot block a merge — and the PR that turned the public app into the private one was a merge.
-   Adding those two contexts to the existing ruleset closes it.
-4. **Delete twelve merged remote branches** at github.com/Dapper-D/job-board/branches. All verified to hold
-   nothing `main` or the private branch lack. Deleting a remote branch is blocked from this session by policy,
-   so it is his to do. Keep `main`, `private-job-city-address` and `b3spoken-board-redesign`, which holds one
-   unmerged commit — a board redesign worth looking at before it is thrown away.
-5. **`apply-assistant-slice-1` can go now,** along with its test fixtures that carry a collaborator's real first
-   name in sentences about who built what. The branch's code was removed from both builds on 2026-12-09.
+3. **Bring the private build up to date.** `private-job-city-address` is well over a hundred commits behind
+   `main` and still Canada-only. Shared work goes across by cherry-pick, never by merge — PR #23 merged it the
+   other way once and turned the public app into the private one for everyone who downloaded it — and then it
+   gets its own `-private` pre-release. Parked by him on 2026-12-24.
+
+4. **`spike-workday-gb` can go whenever.** Two commits, both throwaway probe scripts; its Actions runs and logs
+   survive the branch.
+
+5. **`b3spoken-board-redesign` holds one unmerged commit** — a board redesign worth looking at before it is
+   thrown away.
 
 ## Branches
 
-Three are live: `main`, `private-job-city-address`, and `apply-assistant-slice-1`. Two more exist locally only and have not been pushed: `countries-uk`, and `board-country-picker` (the board's country chips, listed under In flight).
+Four exist on the remote: `main`, `private-job-city-address`, `b3spoken-board-redesign` (one unmerged commit)
+and `spike-workday-gb` (two throwaway probe commits).
 
-Thirteen were deleted on 2026-12-08, every one fully merged into main with nothing on it main did not already
-have, checked individually before deletion with `git branch -d` (which refuses an unmerged branch): the
-`b3spoken` migration branch and `migrate/kit-to-b3spoken`, `prep/main-only`, `board-counts`, `docs-ready`,
-`fix/scan-dates-salary-northbeam`, `ci/earlier-job-pool-scan`, `fix-release-handoff`, `release-latest`,
-`release-mac-optional`, and the three sandbox branches. Two stale worktrees holding two of them were removed
-after confirming both were clean. **Local only** — nothing on the remote was touched, because deleting a remote
-branch is a push.
+Sixteen were deleted on 2026-12-24, every one verified to hold nothing `main` did not already have — checked by
+counting commits ahead of `origin/main` before deleting, not by name: `ai-resume-reader`,
+`apply-assistant-slice-1`, `b3spoken`, `b3spoken-0.1.19`, `b3spoken-new-job-popups`, `board-country-picker`,
+`board-counts`, `countries-uk`, `docs-ready`, `fix-release-handoff`, `master-reader-contact`,
+`matching-and-letters`, `private-merge-0.1.19`, `release-latest`, `release-mac-optional` and `workday-uk`. That
+retired the earlier note about `apply-assistant-slice-1` carrying a collaborator's first name in its fixtures.
+Thirteen more had been deleted locally on 2026-12-08.
+
+Deleting a remote branch is not possible from a Claude session here: the API path is refused by the proxy and
+`git push --delete` answers 403, while pushing new commits works. So branch deletion is always his.
 
 ## Standing gaps
 
