@@ -11,6 +11,18 @@
   not even kept as alternates. Links now keep what identifies the job and still drop what only tracks how the
   link was reached, so two links to one posting are still one job.
 
+### British employers, not just Canadian companies' London offices
+- **53 UK employers added to the daily scan.** Every employer scanned until now was Canadian, so the UK board's
+  2,500 jobs were all overseas offices of Canadian companies. These are British boards: Deliveroo, Monzo,
+  Graphcore, Isomorphic Labs, Ocado, Man Group, GoCardless, Winton, Beauhurst, Form3, Tide, SumUp, WPP, Jane
+  Street, Trustpilot and the rest. Scanned end to end they give **992 UK jobs**, a 39% bigger UK board, in about
+  24 seconds of extra scan time.
+- **Ten of them say where they are**, so a job that comes back with no location at all, or just "London", is read
+  as British rather than dropped. That only happens where the employer's work is actually centred in Britain, and
+  only for a place Britain knows - "Madrid", "Amsterdam" and "San Francisco, CA" are still nobody's guess.
+- Two boards that discovery reported wrongly (it offered greenhouse boards named "js" and "talent_community") and
+  six it missed altogether were each checked by fetching the board and reading back the employer's own name.
+
 ### UK jobs showed up under the wrong region
 - **A job located just "London" was passing the Scotland filter.** A location with no region the board recognises is
   shown under every region on purpose, because hiding a real job is worse than showing it in the wrong list - but
