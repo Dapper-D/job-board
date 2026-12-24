@@ -1,5 +1,16 @@
 # B3spoken changelog
 
+## Unreleased
+
+### 925 jobs a day were being thrown away
+- **A board that identifies its jobs in the link's query string lost all but one of them.** Deduplication read a
+  link as its host and path only, so every posting on such a board looked like the same link: Stripe,
+  Databricks, Elastic, Okta, MongoDB, Pinterest, Toast, D2L, FanDuel, Instacart, Ocado, MDA Space, Co-operators
+  and Agnico Eagle each showed one job instead of dozens. MDA Space's board had 204 jobs and the pool held 1.
+  Across 23 employers that is 925 listings discarded every run, and discarded silently - the merged links were
+  not even kept as alternates. Links now keep what identifies the job and still drop what only tracks how the
+  link was reached, so two links to one posting are still one job.
+
 ## 0.1.24
 
 ### Pick your countries on the board, not in Setup

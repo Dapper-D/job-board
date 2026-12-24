@@ -195,3 +195,22 @@ test('a job with no country is not given the employer home country when the sour
   const broke = Object.assign([vague()], { faceted: [], partial: [{ country: 'CA', error: 'HTTP 429' }] });
   assert.deepEqual((await scanFake(broke, { homeCountry: 'CA' })).jobs, []);
 });
+
+test('jobs on a board that identifies them in the query stay separate jobs', () => {
+  const out = dedupe([
+    { id: 'a', company: 'Databricks', title: 'Pre-sales Manager', location: 'Toronto, ON', countries: ['CA'], url: 'https://databricks.com/company/careers/open-positions/job?gh_jid=1' },
+    { id: 'b', company: 'Databricks', title: 'Solutions Architect', location: 'Toronto, ON', countries: ['CA'], url: 'https://databricks.com/company/careers/open-positions/job?gh_jid=2' },
+    { id: 'c', company: 'Databricks', title: 'Account Executive', location: 'Vancouver, BC', countries: ['CA'], url: 'https://databricks.com/company/careers/open-positions/job?gh_jid=3' },
+  ]);
+  assert.equal(out.length, 3);
+  assert.ok(out.every(j => j.duplicates === 0));
+});
+
+test('one posting reached by two tracked links is still one job', () => {
+  const out = dedupe([
+    { id: 'a', company: 'Acme', title: 'Engineer', location: 'Toronto, ON', countries: ['CA'], url: 'https://boards.greenhouse.io/acme/jobs/5' },
+    { id: 'b', company: 'Acme', title: 'Engineer', location: 'Toronto, ON', countries: ['CA'], url: 'https://boards.greenhouse.io/acme/jobs/5?utm_source=indeed' },
+  ]);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].duplicates, 1);
+});

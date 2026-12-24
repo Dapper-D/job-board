@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isCanada, htmlToText, makeJob, decodeEntities, salaryText, salaryFromText } from '../src/scan/job.mjs';
+import { isCanada, htmlToText, makeJob, decodeEntities, salaryText, salaryFromText, urlKey } from '../src/scan/job.mjs';
 import { SOURCES } from '../src/scan/sources/index.mjs';
 
 test('isCanada: provinces, codes, cities, remote', () => {
@@ -89,4 +89,31 @@ test('a reported country survives a location that names nowhere', () => {
     url: 'https://x.wd3.myworkdayjobs.com/s/job/R3', location: '3 Locations', country: 'GB' });
   assert.deepEqual(j.countries, ['GB']);
   assert.equal(j.canada, false);
+});
+
+// A job whose link identifies it only in the query string ("…/job?gh_jid=123", Taleo's "…jobdetail.ftl?job=X",
+// UltiPro's "…OpportunityDetail?opportunityId=…"). urlKey used to keep only host and path, so every job on such a
+// board shared one key and dedupe kept one of them: 925 real listings a day, across 23 employers, were discarded
+// with no trace (the merged links are not even kept in alsoAt). Tracking parameters still have to come off, which
+// is what dropping the query was for.
+test('urlKey keeps what identifies the job and drops what only tracks it', () => {
+  const k = urlKey;
+  // Identifying: two different jobs must not share a key.
+  assert.notEqual(k('https://databricks.com/company/careers/open-positions/job?gh_jid=1'),
+    k('https://databricks.com/company/careers/open-positions/job?gh_jid=2'));
+  assert.notEqual(k('https://x.taleo.net/careersection/2/jobdetail.ftl?job=HEA00397&lang=en'),
+    k('https://x.taleo.net/careersection/2/jobdetail.ftl?job=HEA00398&lang=en'));
+  assert.notEqual(k('https://recruiting.ultipro.ca/B/JobBoard/G/OpportunityDetail?opportunityId=aaa'),
+    k('https://recruiting.ultipro.ca/B/JobBoard/G/OpportunityDetail?opportunityId=bbb'));
+  // Tracking: the same posting reached by two links is still one key.
+  assert.equal(k('https://boards.greenhouse.io/acme/jobs/5?utm_source=newsletter&utm_medium=email'),
+    k('https://boards.greenhouse.io/acme/jobs/5'));
+  assert.equal(k('https://jobs.lever.co/acme/abc?lever-source=Indeed'), k('https://jobs.lever.co/acme/abc'));
+  assert.equal(k('https://jobs.apple.com/en-ca/details/200-1/specialist?team=SFTWR'),
+    k('https://jobs.apple.com/en-ca/details/200-1/specialist'));
+  // Parameter order and a repeated pair are the same link (Elastic sends "?gh_jid=8509511&gh_jid=8509511").
+  assert.equal(k('https://jobs.elastic.co/jobs?gh_jid=8509511&gh_jid=8509511'), k('https://jobs.elastic.co/jobs?gh_jid=8509511'));
+  assert.equal(k('https://x.com/j?a=1&b=2'), k('https://x.com/j?b=2&a=1'));
+  // What it always did: host, trailing slash and case.
+  assert.equal(k('https://WWW.Okta.com/company/careers/job-listing/?gh_jid=8498492'), k('https://okta.com/company/careers/job-listing?gh_jid=8498492'));
 });

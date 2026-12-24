@@ -132,7 +132,24 @@ export function titleKey(t) {
     .replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
-// The same posting reached by two links (tracking parameters, trailing slashes, upper/lower case).
+// Parameters that say how a link was reached, not which job it points to. Everything NOT on this list is kept, and
+// that direction matters: plenty of boards identify a job only in the query ("…/job?gh_jid=", Taleo's
+// "jobdetail.ftl?job=", UltiPro's "OpportunityDetail?opportunityId="), so a parameter we do not recognise is kept
+// rather than dropped. An unknown tracking parameter leaves two links to one posting unmerged, which shows; an
+// unknown identifying parameter thrown away collapses a whole board into one job, which does not.
+const TRACKING = new Set(['utm', 'gh_src', 'lever-source', 'lever-origin', 'src', 'source', 'ref', 'referrer', 'referral',
+  'recruiter', 'fbclid', 'gclid', 'msclkid', 'mc_cid', 'mc_eid', '_ga', 'trk', 'trackingid',
+  'team']); // Apple repeats one posting under each team; the id is already in the path.
+const tracking = k => k.startsWith('utm_') || TRACKING.has(k);
+
+// The same posting reached by two links (tracking parameters, parameter order, trailing slashes, upper/lower case).
 export function urlKey(u) {
-  try { const x = new URL(u); return (x.hostname.replace(/^www\./, '') + x.pathname.replace(/\/+$/, '')).toLowerCase(); } catch { return String(u || ''); }
+  try {
+    const x = new URL(u);
+    const base = (x.hostname.replace(/^www\./, '') + x.pathname.replace(/\/+$/, '')).toLowerCase();
+    // Values keep their case: a job id can be case-sensitive (Taleo sends "HEA00397").
+    const pairs = [...new Set([...x.searchParams].map(([k, v]) => [k.toLowerCase(), v])
+      .filter(([k]) => !tracking(k)).map(([k, v]) => `${k}=${v}`))].sort();
+    return pairs.length ? `${base}?${pairs.join('&')}` : base;
+  } catch { return String(u || ''); }
 }
