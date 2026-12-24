@@ -12,6 +12,22 @@ ledger of the run that declined them.
 
 ---
 
+## 2026-12-20 — The board can no longer look at one country without removing it
+
+From [`work/2026-12-20-board-country-picker.md`](work/2026-12-20-board-country-picker.md).
+
+- **The country chips replaced the country filter, and nothing replaced it as a view.** Before, a dropdown in
+  the filter row let a person look at one country while both pools kept downloading and scoring; flipping back
+  was instant and changed nothing. A native `<select>` cannot carry a remove button per option, so the chips
+  took its place. The x on a chip is not the same thing: it edits the profile, stops that country's pool being
+  downloaded, drops its jobs from the merge and kicks a full refresh and re-score. The region dropdowns cannot
+  substitute, because a country's dropdown offers "anywhere in it" or one of its regions and has no "none of
+  these". So there is now no way to hide one country's jobs short of removing the country. **Raised with the
+  owner on 2026-12-20 and accepted**: he would rather see both countries than carry a second control, and the
+  answers are kept either way. *If wrong:* he wants to narrow to one country, finds the x is the only way, and
+  pays a refresh each direction. The fix, if it ever bites, is the chip doing double duty - the label dims that
+  country out of view, the x still removes it - which is a round of design, not a patch.
+
 ## 2026-12-15 — The unfiltered pass stays, priced
 
 From [`work/2026-12-14-workday-uk.md`](work/2026-12-14-workday-uk.md), measured by the 2026-12-15 run of `Measure Workday per-country pass`.

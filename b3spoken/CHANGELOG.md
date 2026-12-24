@@ -1,5 +1,44 @@
 # B3spoken changelog
 
+## 0.1.24
+
+### Pick your countries on the board, not in Setup
+- **Your countries are chips in the filter row now.** 0.1.23 added a second country but left the picker in Edit
+  setup, and the board hid its country control whenever you had only one - so after upgrading, the board looked
+  exactly as it had before and nothing told you another country was there. The chips sit next to the search box
+  and say which countries you are searching.
+- **Add one without leaving the board.** Pick a country you have not set up and its questions open right there -
+  the same questions Setup asks, because it is the same form: where for on-site or hybrid, remote or not, the
+  pay you would accept and are aiming for, your work authorization and the line about it for your resume. The
+  job list holds still until you save, so nothing re-sorts under you while you type.
+- **Remove one with the x, and your answers are kept.** Switch a country off for a week and back on and it comes
+  back with everything you typed - the pay floor, the regions, the work-authorization answer. It does not ask
+  again. You cannot remove your only country.
+
+### One region list per country
+- **Each country gets its own "where" dropdown**, so Ontario and anywhere-in-the-UK can be true at the same
+  time: the board shows both countries' jobs, each filtered by its own rule. With one country it looks exactly
+  as it did.
+- **A view you saved before this update still works.** A saved Ontario view lands on Canada's dropdown and is
+  not applied to anywhere else.
+
+### While a new country's jobs arrive
+- **The board fills with placeholder cards and the line at the top names the country**, instead of sitting
+  still while a few thousand postings download and are scored. The placeholders go when the work finishes,
+  whether it succeeded or failed, and they do not pulse if your system is set to reduce motion.
+
+### Fixed
+- **A file the app serves was missing from the installer's manifest.** Caught before release: the shared
+  question form would not have loaded in the packaged build, which would have broken Setup. There is now a test
+  that every file the app serves is one the installer carries, so this cannot happen again quietly.
+- **Adding or removing a country no longer resets your Job Bank keywords.**
+- **Re-ticking a switched-off country in Edit setup no longer blanks the answers it was keeping.**
+- **A message about a country that could not be added or removed stays on screen** instead of being wiped by
+  the status line a few seconds later.
+
+### Everything else
+- Your resume, saved answers and tracker are untouched by this update.
+
 ## 0.1.23
 
 ### The big change: B3spoken is no longer Canada-only
