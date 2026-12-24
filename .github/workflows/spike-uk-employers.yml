@@ -1,0 +1,28 @@
+# THROWAWAY SPIKE. Runs b3spoken/scripts/spike-uk-employers.mjs once, to size one question: if the 54 UK seeds
+# became scanned employers, how many jobs would the UK board gain? Reads public job lists only and writes nothing
+# back. Fires on a push to its own branch, because that branch is where it lives; delete both when the number is known.
+name: Spike - UK employers
+on:
+  push:
+    branches: [spike-uk-employers]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  spike:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: b3spoken
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/spike-uk-employers.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spike-uk-employers
+          path: b3spoken/spike-uk-employers.json
+          retention-days: 7
