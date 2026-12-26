@@ -65,7 +65,8 @@ if (want('A')) {
 if (want('B')) {
   head('B  jobvite: the board page and the XML feed');
   out.jobvite = {};
-  for (const e of employers.filter(x => x.source === 'jobvite')) {
+  const slugWanted = (process.argv.find(a => a.startsWith('--slug=')) || '').slice(7);
+  for (const e of employers.filter(x => x.source === 'jobvite' && (!slugWanted || x.target.slug === slugWanted))) {
     const row = { slug: e.target.slug };
     try {
       const page = await fetch(`https://jobs.jobvite.com/${encodeURIComponent(e.target.slug)}/jobs`, { signal: AbortSignal.timeout(30000) });
@@ -85,7 +86,12 @@ if (want('B')) {
         // makeJob drops a job with no usable https link, and the source reads that link from <detail-url>.
         row.tags = [...new Set([...block.matchAll(/<([a-z0-9-]+)>/gi)].map(m => m[1]))];
         row.hasDetailUrl = /<detail-url>/i.test(block);
-        row.parsed = (await import('../src/scan/sources/jobvite.mjs')).default.parse(xml, { name: e.name, slug: e.target.slug }).length;
+        const src = (await import('../src/scan/sources/jobvite.mjs')).default;
+        row.parsed = src.parse(xml, { name: e.name, slug: e.target.slug }).length;
+        // <detail-url> is there and our parse still keeps nothing, so print what the source actually reads out of one
+        // block. makeJob returns null on a missing title or a URL that is not https, and says nothing about which.
+        const grab = n => { const m = block.match(new RegExp(`<${n}>([\\s\\S]*?)</${n}>`, 'i')); return m ? JSON.stringify(m[1].slice(0, 120)) : '(tag absent)'; };
+        row.fields = Object.fromEntries(['id', 'title', 'detail-url', 'apply-url', 'location', 'date'].map(n => [n, grab(n)]));
       }
     } catch (err) { row.error = String(err.message || err).slice(0, 140); }
     out.jobvite[e.name] = row;
