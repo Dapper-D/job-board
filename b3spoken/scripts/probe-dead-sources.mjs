@@ -78,8 +78,14 @@ if (want('B')) {
       if (eid) {
         const feed = await fetch(`https://app.jobvite.com/CompanyJobs/Xml.aspx?c=${encodeURIComponent(eid)}`, { signal: AbortSignal.timeout(30000) });
         const xml = await feed.text();
+        const block = (xml.match(/<job>[\s\S]*?<\/job>/i) || [])[0] || '';
         row.feed = { status: feed.status, type: (feed.headers.get('content-type') || '').split(';')[0], bytes: xml.length,
-          jobBlocks: (xml.match(/<job>/gi) || []).length, starts: xml.slice(0, 300).replace(/\s+/g, ' ') };
+          jobBlocks: (xml.match(/<job>/gi) || []).length };
+        // The feed sends 206 jobs and the scan keeps none, so the question is which tags a job block still carries:
+        // makeJob drops a job with no usable https link, and the source reads that link from <detail-url>.
+        row.tags = [...new Set([...block.matchAll(/<([a-z0-9-]+)>/gi)].map(m => m[1]))];
+        row.hasDetailUrl = /<detail-url>/i.test(block);
+        row.parsed = (await import('../src/scan/sources/jobvite.mjs')).default.parse(xml, { name: e.name, slug: e.target.slug }).length;
       }
     } catch (err) { row.error = String(err.message || err).slice(0, 140); }
     out.jobvite[e.name] = row;
