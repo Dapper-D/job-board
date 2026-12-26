@@ -22,3 +22,4 @@ b3spoken/dist/
 .superpowers/
 # Review diffs are reconstructible with `git diff`; the reports and the ledger are what is kept.
 *.diff
+b3spoken/probe-dead-sources.json

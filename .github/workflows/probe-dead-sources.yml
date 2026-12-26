@@ -1,0 +1,36 @@
+# THROWAWAY. One diagnostic run for four open questions: the four failing jibe employers, the three jobvite feeds
+# that come back empty, City of Edmonton keeping none of its 53 listings, and what no homeCountry costs the 302
+# Canadian employers that have none. Delete this file and the script once the answers are in.
+name: Probe - dead sources
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'Sections to run (A jibe, B jobvite, C edmonton, D homeCountry). Blank runs all four.'
+        required: false
+        default: ''
+  push:
+    branches: [probe-dead-sources]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    defaults:
+      run:
+        working-directory: b3spoken
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+      - run: node scripts/probe-dead-sources.mjs ${{ inputs.only && format('--only={0}', inputs.only) || '' }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: probe-dead-sources
+          path: b3spoken/probe-dead-sources.json
+          retention-days: 14
