@@ -102,10 +102,15 @@ const CA_REGIONS = {
 const REGISTRY = { CA: { REGIONS: CA_REGIONS, regionsOf: provincesOf }, GB: gb };
 const entryFor = country => (Object.hasOwn(REGISTRY, country) ? REGISTRY[country] : null);
 
-/** regionsOf("Leeds, UK", "GB") -> Set {'YH'}. An unknown country has no regions. */
+/**
+ * regionsOf("Leeds, UK", "GB") -> Set {'YH'}. An unknown country has no regions.
+ *
+ * `known: true`: the only caller, inRegion, checks the job is in this country before asking which of its regions, so the
+ * lookup is free to read a bare name the country shares with another ("London" in a British job is London, not Ontario).
+ */
 export function regionsOf(location, country) {
   const e = entryFor(country);
-  return e ? e.regionsOf(location) : new Set();
+  return e ? e.regionsOf(location, { known: true }) : new Set();
 }
 /** regionsFor("GB") -> ['LDN', 'SE', ...] in display order; [] for an unknown country. */
 export function regionsFor(country) {

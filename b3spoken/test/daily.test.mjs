@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { writePools, checkCountries, previousReport } from '../src/scan/daily.mjs';
+import { writePools, checkCountries, previousReport, checkSources } from '../src/scan/daily.mjs';
 import { checkPool } from '../src/helper/pool.mjs';
 
 const job = (id, countries, extra = {}) => ({ id, title: 't' + id, company: 'c', source: 'greenhouse', url: 'https://x/' + id, description: 'd', countries, canada: countries.includes('CA'), ...extra });
@@ -127,4 +127,64 @@ test('Canada is always checked: absent from both maps is a failure, with or with
 test('a country other than Canada that is in neither map produces nothing', () => {
   assert.deepEqual(checkCountries({ CA: 5000 }, { CA: 5000 }), { failures: [], warnings: [] });
   assert.deepEqual(checkCountries({ CA: 5000, GB: 300 }, { CA: 5000 }).failures, []);
+});
+
+// The four silent failures this check was built from, each as the report actually recorded it.
+// Every one of them published a healthy-looking pool and said nothing.
+test('checkSources: a source where nothing answers', () => {
+  const report = [
+    // jibe: four employers, every one failing. The source has been dark for weeks and the run only showed a red X.
+    { name: 'Rivian', source: 'jibe', ok: false, error: 'refused host not allowed for this source' },
+    { name: 'AMD', source: 'jibe', ok: false, error: 'timed out' },
+    // jobvite: three employers, each answering 200 with an empty list, each recorded as a success.
+    { name: 'Dynacare', source: 'jobvite', ok: true, found: 0, kept: 0 },
+    { name: 'DNEG', source: 'jobvite', ok: true, found: 0, kept: 0 },
+    // A healthy source, and one employer of it that legitimately has nothing here: Adyen's board is Amsterdam and
+    // San Francisco, so finding 194 and keeping none is correct and must not warn.
+    { name: 'Adyen', source: 'greenhouse', ok: true, found: 194, kept: 0 },
+    { name: 'Shopify', source: 'greenhouse', ok: true, found: 300, kept: 250 },
+  ];
+  const w = checkSources({ report, pool: Array.from({ length: 240 }, () => ({ source: 'greenhouse' })) });
+  assert.equal(w.filter(x => /jibe/.test(x)).length, 1);
+  assert.equal(w.filter(x => /jobvite/.test(x)).length, 1);
+  assert.equal(w.filter(x => /greenhouse|Adyen/.test(x)).length, 0);
+  // One employer is not a source going dark; a lone board with nothing on it is ordinary.
+  assert.deepEqual(checkSources({ report: [{ name: 'Ada', source: 'lever', ok: true, found: 0, kept: 0 }] }), []);
+});
+
+test('checkSources: jobs kept that never reach a pool', () => {
+  // urlKey dropped the query string, so every Taleo job shared one key and dedupe kept one: 118 kept, 1 pooled.
+  const report = [{ name: 'Agnico Eagle', source: 'taleo', ok: true, found: 122, kept: 118 }];
+  const pool = [{ source: 'taleo' }];
+  const w = checkSources({ report, pool });
+  assert.equal(w.filter(x => /taleo/.test(x) && /118/.test(x)).length, 1);
+  // Workday lists one role per city, so losing a third to deduplication is how it is supposed to work.
+  const wd = checkSources({ report: [{ name: 'X', source: 'workday', ok: true, found: 300, kept: 200 }], pool: Array.from({ length: 130 }, () => ({ source: 'workday' })) });
+  assert.deepEqual(wd, []);
+  // A feed's jobs lose to the employer's own copy of the same posting by design, so a feed is never flagged for it.
+  const feed = checkSources({ report: [{ name: 'Remotive', source: 'remotive', ok: true, found: 90, kept: 90 }], pool: [{ source: 'remotive' }], isFeed: s => s === 'remotive' });
+  assert.deepEqual(feed, []);
+});
+
+test('checkSources: an employer that says where it is and keeps nothing', () => {
+  // City of Edmonton found 53 listings, located every one of them "Permanent", and kept none - while carrying
+  // homeCountry CA, which exists precisely so a job with no place still counts.
+  const w = checkSources({
+    report: [{ name: 'City of Edmonton', source: 'taleo', ok: true, found: 53, kept: 0 }],
+    employers: [{ name: 'City of Edmonton', homeCountry: 'CA' }],
+  });
+  assert.equal(w.filter(x => /City of Edmonton/.test(x)).length, 1);
+  // Without a home country the same row is ordinary: the employer simply has nothing in a country we build.
+  assert.deepEqual(checkSources({ report: [{ name: 'Someone', source: 'taleo', ok: true, found: 53, kept: 0 }], employers: [{ name: 'Someone' }] }), []);
+});
+
+test('checkSources: a board that produced yesterday and produces nothing today', () => {
+  const yesterday = [{ name: 'Scotiabank', source: 'successfactors', ok: true, found: 965, kept: 960 }];
+  const report = [{ name: 'Scotiabank', source: 'successfactors', ok: true, found: 965, kept: 0 }];
+  const w = checkSources({ report, pool: [], yesterday });
+  assert.equal(w.filter(x => /Scotiabank/.test(x) && /960/.test(x)).length, 1);
+  // A board that was already small yesterday is churn, not a cliff.
+  assert.deepEqual(checkSources({ report: [{ name: 'Tiny', source: 'lever', ok: true, found: 2, kept: 0 }], yesterday: [{ name: 'Tiny', source: 'lever', ok: true, kept: 3 }] }), []);
+  // And no baseline at all is not a warning about every employer.
+  assert.deepEqual(checkSources({ report, pool: [] }).filter(x => /Scotiabank/.test(x)), []);
 });

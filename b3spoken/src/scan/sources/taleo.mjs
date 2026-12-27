@@ -23,11 +23,17 @@ export default {
   parse(data, t, headings = []) {
     const idx = res => headings.findIndex(h => res.some(r => r.test(h)));
     const ti = idx([/title/i]), li = idx([/location/i, /city/i]), pi = idx([/post/i, /date/i]);
+    // No column index is guessed from position for the location. City of Edmonton's board has no location column at
+    // all and its second column is the employment type, so a positional guess located 52 jobs "Permanent" - which
+    // names no place, so they were dropped for having no country. With no location the employer's own homeCountry
+    // can stand in instead, which is the recoverable end of the two. Title and date still fall back: a wrong title or
+    // date is visible on the card, while a wrong place silently files a job under the wrong country.
+    const locOf = cols => (li >= 0 ? cols[li] : '') || '';
     return (data?.requisitionList || []).map(row => {
       const cols = (row.column || []).map(text);
       const id = String(row.contestNo ?? row.jobId ?? '').trim();
       if (!id) return null;
-      let loc = cols[li >= 0 ? li : 1] || '';
+      let loc = locOf(cols);
       if (loc.startsWith('[')) { try { loc = JSON.parse(loc).join(' / '); } catch {} }
       return makeJob({
         source: 'taleo', company: t.name || t.host.split('.')[0], nativeId: id, title: cols[ti >= 0 ? ti : 0],

@@ -79,6 +79,73 @@ export async function buildPool(employers, { log = () => {}, known = {}, countri
   return { pool, report, dropped, newBoards, knownBoards, counts: { uniqueJobs: pool.length, listingsSeen: listings, duplicatesMerged: listings - pool.length, siteJobs: fromSites.length, siteVerified: verified.length, siteDropped: dropped.length, bySource } };
 }
 
+// ---- The degradation check ----------------------------------------------------------------------------------
+// Four real failures went unnoticed for weeks each, and all four published a healthy-looking pool: jibe dark across
+// all four of its employers; jobvite answering 200 with an empty list for all three of its; City of Edmonton finding
+// 53 listings, locating every one of them "Permanent" and keeping none; and deduplication discarding 925 listings a
+// day because a link's query string was dropped. Every one was visible in report.json the morning it started. None
+// of them is a failure of the run - the pool was fine - so these warn, and the run publishes.
+//
+// Each rule is calibrated against a real day's report so it does not cry wolf. The tempting rule - an employer that
+// answered and kept nothing - fires 78 times a day and is almost always correct behaviour: Adyen's board is
+// Amsterdam and San Francisco, so keeping none of its 194 is right. These four do not fire on a healthy day.
+export const COLLAPSE_BELOW = 0.25;   // of what a source kept, this little reaching a pool is deduplication eating it
+export const COLLAPSE_FROM = 50;      // below this many kept, the ratio is noise
+export const CLIFF_FROM = 20;         // a board that kept fewer than this yesterday is churn, not a cliff
+
+export function checkSources({ report = [], pool = [], employers = [], yesterday = [], isFeed = () => false } = {}) {
+  const warnings = [];
+  const rows = Array.isArray(report) ? report : [];
+
+  // 1. A source where every employer either failed or answered with nothing. One board with no openings is ordinary;
+  //    every board of a source at once is the source, not the employers.
+  const bySource = new Map();
+  for (const r of rows) {
+    const g = bySource.get(r.source) || { n: 0, dark: 0, kept: 0, failed: 0 };
+    g.n++; g.kept += r.kept || 0;
+    if (!r.ok) { g.dark++; g.failed++; } else if (!(r.found > 0)) g.dark++;
+    bySource.set(r.source, g);
+  }
+  for (const [source, g] of bySource) {
+    if (g.n >= 2 && g.dark === g.n) {
+      warnings.push(`${source}: all ${g.n} of its employers ${g.failed === g.n ? 'failed' : 'returned no listings at all'} - the source, not the employers`);
+    }
+  }
+
+  // 2. Jobs kept that never reached a pool. Deduplication is meant to merge copies of one posting, so a source
+  //    losing most of what it kept means it is merging jobs that are not the same job. Feeds are left out: a feed's
+  //    copy loses to the employer's own posting by design, so a feed always collapses.
+  const pooled = new Map();
+  for (const j of Array.isArray(pool) ? pool : []) pooled.set(j.source, (pooled.get(j.source) || 0) + 1);
+  for (const [source, g] of bySource) {
+    if (isFeed(source) || g.kept < COLLAPSE_FROM) continue;
+    const got = pooled.get(source) || 0;
+    if (got < g.kept * COLLAPSE_BELOW) {
+      warnings.push(`${source}: ${g.kept} listings kept and only ${got} reached a pool - deduplication is merging jobs that are not the same job`);
+    }
+  }
+
+  // 3. An employer that declares where it is and keeps nothing. homeCountry exists so a job with no place still
+  //    counts for that employer, so the two together are a contradiction: the jobs arrived and something read them
+  //    as belonging nowhere.
+  const home = new Map(employers.filter(e => e.homeCountry).map(e => [e.name, e.homeCountry]));
+  for (const r of rows) {
+    if (r.ok && r.found > 0 && !(r.kept > 0) && home.has(r.name)) {
+      warnings.push(`${r.name} (${r.source}): found ${r.found} listings and kept none, though it says it is in ${home.get(r.name)} - its locations are being read as nowhere`);
+    }
+  }
+
+  // 4. A board that produced yesterday and produces nothing today.
+  const before = new Map((Array.isArray(yesterday) ? yesterday : []).map(r => [r.name, r.kept || 0]));
+  for (const r of rows) {
+    const was = before.get(r.name) || 0;
+    if (was >= CLIFF_FROM && !(r.kept > 0)) {
+      warnings.push(`${r.name} (${r.source}): kept ${was} yesterday and none today`);
+    }
+  }
+  return warnings;
+}
+
 // What earlier days learned lives in the last published report.json (job-pool release): boards found through job
 // sites (knownBoards) and hiring systems found for listed employers (discovered). A local file can be given instead.
 // No earlier report (the release has none yet: a 404) is an empty baseline. A report that could not be read (network
@@ -165,7 +232,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const generatedAt = new Date().toISOString();
   const attribution = Object.values(SOURCES).filter(s => s.feed).map(s => ({ source: s.id, name: s.label }));
   const { countsByCountry, files } = writePools(pool, { out, generatedAt, attribution, counts });
-  writeFileSync(join(out, 'report.json'), JSON.stringify({ generatedAt, countsByCountry, employers: report, dropped, newBoards, knownBoards, discovered, firstSeen, descriptionMisses: described.misses }, null, 2));
+  const degradedNow = checkSources({ report, pool, employers, yesterday: prev.employers, isFeed: s => !!SOURCES[s]?.feed });
+  writeFileSync(join(out, 'report.json'), JSON.stringify({ generatedAt, countsByCountry, employers: report, degraded: degradedNow, dropped, newBoards, knownBoards, discovered, firstSeen, descriptionMisses: described.misses }, null, 2));
   const failed = report.filter(r => !r.ok);
   const md = [`## Daily job pool: ${pool.length} unique jobs, ${Object.entries(countsByCountry).map(([k, v]) => k + ' ' + v).join(', ')}`, '',
     `- Unique jobs: ${counts.uniqueJobs} (from ${counts.listingsSeen} listings; ${counts.duplicatesMerged} duplicates merged, so each job is shown and counted once)`,
@@ -180,6 +248,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   console.log('NEWBOARDS ' + JSON.stringify(newBoards));
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
   const guard = checkCountries(countsByCountry, prev.countsByCountry, { baselineUnreadable: !!prev.unreadable });
+  // Degradation: a source or a board that has stopped producing, and jobs kept that never reached a pool. None of
+  // these stops the run - the pool is fine - so they are warnings, and they go in report.json as well as the log,
+  // where tomorrow's run and anyone reading back can see them.
+  const degraded = degradedNow;
+  if (degraded.length) {
+    const block = ['', '### Sources and boards that have stopped producing', '', ...degraded.map(d => '- ' + d), ''].join('\n');
+    console.warn(block);
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, block);
+  }
   for (const w of guard.warnings) console.warn('Warning: ' + w);
   if (guard.failures.length) { for (const f of guard.failures) console.error('Pool is suspiciously small, not publishing: ' + f); process.exit(1); }
 }

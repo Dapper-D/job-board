@@ -43,7 +43,12 @@ test('every seed and every catalog employer carries a country the build knows', 
   assert.ok(read('seeds').seeds.some(s => s.country === 'GB'));
   const emp = read('employers').employers;
   assert.deepEqual(emp.filter(e => ['CAE', 'PwC Canada'].includes(e.name)).map(e => e.homeCountry), ['CA', 'CA']);
-  assert.equal(emp.filter(e => e.homeCountry).length, 22);
+  // homeCountry hands an employer's own country to a job that came back with no country at all, so it is set on
+  // purpose and counted here: a board that quietly gains one starts claiming jobs it has no evidence for.
+  assert.deepEqual(emp.filter(e => e.homeCountry === 'GB').map(e => e.name).sort(),
+    ['Beauhurst', 'Deliveroo', 'Form3', 'GoCardless', 'Graphcore', 'Isomorphic Labs', 'Man Group', 'Monzo', 'Ocado Group', 'Winton']);
+  assert.equal(emp.filter(e => e.homeCountry === 'CA').length, 22);
+  assert.equal(emp.filter(e => e.homeCountry).length, 32);
 });
 
 test('the careers-page path reads pages through the injected get, never the network', async () => {
