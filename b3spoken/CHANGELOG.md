@@ -11,6 +11,25 @@
   not even kept as alternates. Links now keep what identifies the job and still drop what only tracks how the
   link was reached, so two links to one posting are still one job.
 
+### Jobvite's 215 jobs, Edmonton's 52, and a check so the next one is noticed
+- **Every Jobvite job had been thrown away.** Their feed sends its own links over http, and a job whose link is not
+  https is dropped, so Dynacare's 206 listings and Absolute Software's 9 arrived and vanished - the scan recording
+  "found 0" with no error each time. Jobvite's own hosts answer over https, so their links are read that way now.
+  Anyone else's http link is left as it came.
+- **City of Edmonton's 52 jobs are back.** Its Taleo board has no location column, and the second column was being
+  read as one, so every job was located "Permanent" or "Casual Ongoing". That is not a place, so none of them
+  counted as Canadian. A board with no location column now reports no location, which lets the employer's own
+  country stand in - which is what Edmonton has.
+- **Four dead boards removed**: Rivian, whose careers site now answers with a bot check and so is left alone;
+  Porter Airlines, which is no longer on that hiring system at all; and AMD and Fraser Health, which no longer
+  answer. They were costing the scan three minutes a day and contributing nothing.
+- **The daily scan now says when something has stopped producing.** Four separate failures each went unnoticed for
+  weeks, and every one of them was visible in the report the morning it started. The scan now warns - it still
+  publishes - when a source goes dark across all of its employers, when jobs that were kept never reach a pool,
+  when an employer that says which country it is in keeps nothing, and when a board that produced yesterday
+  produces nothing today. Run against the last published report it raises exactly six warnings, all four of these
+  failures among them, and nothing else.
+
 ### British employers, not just Canadian companies' London offices
 - **53 UK employers added to the daily scan.** Every employer scanned until now was Canadian, so the UK board's
   2,500 jobs were all overseas offices of Canadian companies. These are British boards: Deliveroo, Monzo,

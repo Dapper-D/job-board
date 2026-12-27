@@ -2106,15 +2106,6 @@
       "found": "link on https://jobs.fortinet.com/"
     },
     {
-      "name": "Rivian",
-      "country": "CA",
-      "source": "jibe",
-      "target": {
-        "host": "careers.rivian.com"
-      },
-      "found": "iCIMS (Jibe) site at https://www.rivian.com/careers"
-    },
-    {
       "name": "Autodesk",
       "country": "CA",
       "source": "eightfold",
@@ -2236,15 +2227,6 @@
       "found": "Phenom site at https://careers.omers.com/"
     },
     {
-      "name": "AMD",
-      "country": "CA",
-      "source": "jibe",
-      "target": {
-        "host": "careers.amd.com"
-      },
-      "found": "iCIMS (Jibe) site at https://careers.amd.com/"
-    },
-    {
       "name": "American Express",
       "country": "CA",
       "source": "oraclecloud",
@@ -2306,15 +2288,6 @@
       "found": "Phenom site at https://careers.aircanada.com/"
     },
     {
-      "name": "Porter Airlines",
-      "country": "CA",
-      "source": "jibe",
-      "target": {
-        "host": "careers.flyporter.com"
-      },
-      "found": "iCIMS (Jibe) site at https://careers.flyporter.com/"
-    },
-    {
       "name": "BC Ferries",
       "country": "CA",
       "source": "oraclecloud",
@@ -2365,15 +2338,6 @@
         "prefix": "us/en"
       },
       "found": "Phenom site at https://careers.molsoncoors.com/"
-    },
-    {
-      "name": "Fraser Health",
-      "country": "CA",
-      "source": "jibe",
-      "target": {
-        "host": "jobs.fraserhealth.ca"
-      },
-      "found": "iCIMS (Jibe) site at https://jobs.fraserhealth.ca/"
     },
     {
       "name": "Zymeworks",

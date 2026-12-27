@@ -182,3 +182,42 @@ test('successfactors search table rows', async () => {
   assert.equal(r.id, '605929917'); assert.equal(r.title, 'QA & Testing'); assert.equal(r.location, 'Mt. Laurel, NJ, US');
   assert.equal(r.url, 'https://jobs.scotiabank.com/job/Toronto-QA-ON/605929917/'); assert.ok(r.postedAt.startsWith('2026-11-0'));
 });
+
+// Jobvite's feed sends its own links over http ("<detail-url><![CDATA[http://app.jobvite.com/CompanyJobs/Job.aspx?c=
+// qiFaVfwM&j=oPOpAfwm]]>"), and makeJob drops a job whose URL is not https, so every Jobvite job was being thrown
+// away: Dynacare's feed carries 206 and the daily scan recorded "ok, found 0" with no error. app.jobvite.com answers
+// over https - the source fetches the feed itself that way - so its own hosts' links are read as https.
+test('jobvite: the feed\'s own http links are read as https, and nobody else\'s are touched', async () => {
+  const block = (url, apply) => `<job><id>o1</id><title>System Validation Analyst</title><location>Brampton, ON, Canada</location>`
+    + `<date>12/8/2026</date><detail-url><![CDATA[${url}]]></detail-url><apply-url><![CDATA[${apply}]]></apply-url></job>`;
+  const feed = `<?xml version="1.0" encoding="UTF-8"?><result>${block('http://app.jobvite.com/CompanyJobs/Job.aspx?c=qiFaVfwM&j=o1', 'http://app.jobvite.com/CompanyJobs/Careers.aspx?c=qiFaVfwM&j=o1&k=Apply')}</result>`;
+  const [j] = SOURCES.jobvite.parse(feed, { name: 'Dynacare', slug: 'dynacare' });
+  assert.equal(j.url, 'https://app.jobvite.com/CompanyJobs/Job.aspx?c=qiFaVfwM&j=o1');
+  assert.equal(j.applyUrl, 'https://app.jobvite.com/CompanyJobs/Careers.aspx?c=qiFaVfwM&j=o1&k=Apply');
+  assert.equal(j.canada, true);
+  // A link somewhere else is left exactly as it came, and a job that has only such a link is still dropped.
+  const other = `<result>${block('http://careers.example.com/job/1', 'http://careers.example.com/job/1/apply')}</result>`;
+  assert.deepEqual(SOURCES.jobvite.parse(other, { slug: 'x' }), []);
+  // An https link is unchanged.
+  const safe = `<result>${block('https://jobs.jobvite.com/dynacare/job/o1', 'https://jobs.jobvite.com/dynacare/job/o1/apply')}</result>`;
+  assert.equal(SOURCES.jobvite.parse(safe, { slug: 'dynacare' })[0].url, 'https://jobs.jobvite.com/dynacare/job/o1');
+});
+
+// City of Edmonton's Taleo board has no location column: its second column is the employment type, so every one of
+// its 52 listings arrived located "Permanent" or "Casual Ongoing". That is not a place, so the jobs had no country
+// and were all dropped - the scan reported "ok, found 53, kept 0". A column index guessed from position is worse
+// than no location at all: with none, the employer's own homeCountry can stand in, which is what Edmonton has.
+test('taleo: a board with no location column reports no location, not the wrong column', async () => {
+  const t = { name: 'City of Edmonton', host: 'edmonton.taleo.net', section: '2', lang: 'en' };
+  const rows = { requisitionList: [{ contestNo: '52000', column: ['311 & Customer Access Team Leader', 'Permanent', 'Dec 8, 2026'] }] };
+  const [j] = SOURCES.taleo.parse(rows, t, ['Job Title', 'Employment Type', 'Date Posted']);
+  assert.equal(j.title, '311 & Customer Access Team Leader');
+  assert.equal(j.location, '');
+  const { homeFallbackApplies } = await import('../src/scan/scan.mjs');
+  assert.equal(homeFallbackApplies(j.location, 'CA'), true, 'with no location the employer\'s own country can stand in');
+  // A board that does name its location column still reads it, from the column the heading points at.
+  const [k] = SOURCES.taleo.parse({ requisitionList: [{ contestNo: '1', column: ['Mine Engineer', '["Canada-Nunavut-Baker Lake"]', 'Nov 2, 2026'] }] },
+    { host: 'agnicoeagle.taleo.net', section: 'ext', lang: 'en' }, ['Job Title', 'Location', 'Posting Date']);
+  assert.equal(k.location, 'Canada-Nunavut-Baker Lake');
+  assert.equal(k.canada, true);
+});

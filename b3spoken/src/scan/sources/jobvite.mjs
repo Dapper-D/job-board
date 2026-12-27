@@ -8,6 +8,16 @@ import { makeJob, decodeEntities, htmlToText } from '../job.mjs';
 const HOSTS = ['app.jobvite.com', 'jobs.jobvite.com'];
 const tag = (b, n) => { const m = b.match(new RegExp(`<${n}>([\\s\\S]*?)</${n}>`, 'i')); if (!m) return ''; const c = m[1].match(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/); return (c ? c[1] : decodeEntities(m[1])).trim(); };
 
+// The feed sends its own links over http, and makeJob drops anything that is not https, so every Jobvite job was
+// being thrown away. These hosts answer over https - fetchJobs reads the feed itself that way - so their own links
+// are read as https. A link anywhere else is left as it came: upgrading a stranger's URL is a guess about a server
+// we know nothing about, and a job whose only link is http is still dropped, which is the safe end of that.
+const httpsOwn = url => {
+  const u = String(url || '').trim();
+  const m = u.match(/^http:\/\/([^/?#]+)/i);
+  return m && HOSTS.includes(m[1].toLowerCase()) ? 'https://' + u.slice('http://'.length) : u;
+};
+
 export default {
   id: 'jobvite',
   label: 'Jobvite',
@@ -23,7 +33,7 @@ export default {
       const d = tag(b, 'date').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
       return makeJob({
         source: 'jobvite', company: t.name || t.slug || '', nativeId: tag(b, 'id'), title: tag(b, 'title'),
-        url: tag(b, 'detail-url'), applyUrl: tag(b, 'apply-url') || undefined, location: tag(b, 'location'),
+        url: httpsOwn(tag(b, 'detail-url')), applyUrl: httpsOwn(tag(b, 'apply-url')) || undefined, location: tag(b, 'location'),
         postedAt: d ? `${d[3]}-${d[1].padStart(2, '0')}-${d[2].padStart(2, '0')}` : null,
         description: htmlToText(tag(b, 'description')), department: tag(b, 'category'), employment: tag(b, 'jobtype'),
       });
