@@ -89,7 +89,11 @@ export async function buildPool(employers, { log = () => {}, known = {}, countri
 // Each rule is calibrated against a real day's report so it does not cry wolf. The tempting rule - an employer that
 // answered and kept nothing - fires 78 times a day and is almost always correct behaviour: Adyen's board is
 // Amsterdam and San Francisco, so keeping none of its 194 is right. These four do not fire on a healthy day.
-export const COLLAPSE_BELOW = 0.25;   // of what a source kept, this little reaching a pool is deduplication eating it
+// 0.10, not a quarter: the first live run warned about jobvite at 24.7%, which was deduplication working - Dynacare
+// posts one title across dozens of towns and they are meant to merge into one job with many locations. The real
+// failures this rule exists for sat at 0.8% (taleo) and 1.0% (ultipro), so a tenth separates them with room either
+// way: ten times under the honest case, ten times over the broken ones.
+export const COLLAPSE_BELOW = 0.10;   // of what a source kept, this little reaching a pool is deduplication eating it
 export const COLLAPSE_FROM = 50;      // below this many kept, the ratio is noise
 export const CLIFF_FROM = 20;         // a board that kept fewer than this yesterday is churn, not a cliff
 

@@ -164,6 +164,10 @@ test('checkSources: jobs kept that never reach a pool', () => {
   // A feed's jobs lose to the employer's own copy of the same posting by design, so a feed is never flagged for it.
   const feed = checkSources({ report: [{ name: 'Remotive', source: 'remotive', ok: true, found: 90, kept: 90 }], pool: [{ source: 'remotive' }], isFeed: s => s === 'remotive' });
   assert.deepEqual(feed, []);
+  // The live run's own false positive: jobvite kept 227 and pooled 56, because Dynacare posts one title across
+  // dozens of towns and those are meant to become one job with many locations. A quarter flagged it; a tenth does not.
+  const jv = checkSources({ report: [{ name: 'Dynacare', source: 'jobvite', ok: true, found: 399, kept: 227 }], pool: Array.from({ length: 56 }, () => ({ source: 'jobvite' })) });
+  assert.deepEqual(jv, []);
 });
 
 test('checkSources: an employer that says where it is and keeps nothing', () => {
