@@ -1,6 +1,6 @@
 # B3spoken changelog
 
-## Unreleased
+## 0.1.25
 
 ### 925 jobs a day were being thrown away
 - **A board that identifies its jobs in the link's query string lost all but one of them.** Deduplication read a

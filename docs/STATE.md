@@ -3,7 +3,7 @@
 This is state, not rules. Rules are in [`../CLAUDE.md`](../CLAUDE.md); decisions already made are in
 [`DECISIONS.md`](DECISIONS.md). Rewrite this file whenever one of the lines below moves.
 
-Last checked: 2026-12-24, against the releases, the branches and the Actions runs that day.
+Last checked: 2026-12-28, against the releases, the branches and the Actions runs that day.
 
 ## Live
 
@@ -11,9 +11,10 @@ Last checked: 2026-12-24, against the releases, the branches and the Actions run
   `pool.json.gz` (Canada) and `pool-GB.json.gz`, each with its own meta file, plus `report.json`. Verified
   2026-12-18: two runs since the countries code merged, both publishing both pools with the gzips uploaded
   ahead of the metadata, `countsByCountry` at CA 11,573 and GB 2,506.
-- **The public build**, from `main`, at 0.1.24. `b3spoken-v0.1.24` was tagged on 2026-12-24 (the board's
-  country picker) and its release build was running at the time of writing; `b3spoken-v0.1.23` was the Latest
-  release until it publishes: countries (the UK second) and Workday searched per country. 0.1.21 shipped with the resume and cover-letter download buttons broken,
+- **The public build**, from `main`, at 0.1.25. `b3spoken-v0.1.23` is still the Latest release: 0.1.24 was
+  tagged on 2026-12-24 and its publish was never approved, so nobody installing fresh has the countries work.
+  0.1.25 carries everything since: four silent failures found and fixed, 53 British employers, and the check
+  that would have caught all four. 0.1.21 shipped with the resume and cover-letter download buttons broken,
   because `download()` was deleted by a line-range removal that took it along with an unrelated panel; 0.1.22
   was the fix. Delete by what the code is, not by line range.
 - **The private build**, from `private-job-city-address`. Latest release `b3spoken-v0.1.22-private`, a
@@ -30,6 +31,28 @@ Last checked: 2026-12-24, against the releases, the branches and the Actions run
 ## In flight
 
 Nothing is in flight.
+
+Shipped in 0.1.25 on 2026-12-28, all four found by a throwaway probe after `live-check` came back red:
+
+- **Links kept what identifies a job.** `urlKey` read a link as host and path only, so a board that names its
+  jobs in the query string gave every posting one key and deduplication kept one of them. 925 listings a day
+  across 23 employers - Stripe, Databricks, Elastic, Okta, MongoDB, MDA Space, Agnico Eagle - and the copies
+  were not even recorded in `alsoAt`, so the loss left no trace anywhere.
+- **Jobvite's 215 jobs.** Its feed sends its own links over http and a job whose link is not https is dropped,
+  so all three employers reported "ok, found 0" with no error. Dynacare alone had 206.
+- **City of Edmonton's 52.** Its Taleo board has no location column and column index 1 was read as one, so
+  every job was located "Permanent" or "Casual Ongoing", named no place, and was dropped.
+- **Four dead jibe boards removed.** Rivian's careers host now answers behind a bot check, so it is left alone.
+  Porter Airlines is no longer on that system; AMD and Fraser Health do not answer.
+- **53 British employers** in the catalogue, ten of them carrying `homeCountry: 'GB'`. 992 UK jobs measured end
+  to end. The UK pool was 2,516 Canadian companies' overseas offices; it is 2,953 and a third British now.
+- **UK regions read for a job already known to be British**, so a bare "London" is London and not every region
+  at once. 127 jobs put in their own region, and six towns added to the map.
+- **`checkSources`**, which warns - never fails - when a source goes dark across all its employers, when kept
+  jobs never reach a pool, when an employer that names its country keeps nothing, or when a board that
+  produced yesterday produces nothing. Over the last published report it raised six warnings, all six real.
+  Its collapse threshold was retuned from a quarter to a tenth after the first live run flagged jobvite at
+  24.7%, which was deduplication working.
 
 Shipped in 0.1.24 on 2026-12-24:
 
