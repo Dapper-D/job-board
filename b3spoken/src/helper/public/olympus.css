@@ -100,16 +100,6 @@ header {
   background-size: 16px 16px;
   background-position: left bottom;
 }
-/* Each view is titled over a short length of the same frieze. */
-.view-title::after {
-  content: "";
-  display: block;
-  width: 112px;
-  max-width: 60%;
-  height: 16px;
-  margin-top: var(--s2);
-  background: var(--oly-meander) repeat-x left center / 16px 16px;
-}
 /* The navigation rail: a column beside the page, and below 900px one row along the top that scrolls sideways.
    body.shell is the board only; the setup pages load this file too and have no rail. */
 .shell { display: grid; grid-template-columns: var(--rail-w) minmax(0, 1fr); }
@@ -164,6 +154,9 @@ header {
   #rail ul + ul { margin: 0 0 0 8px; padding: 0 0 0 8px; border-top: 0; border-left: 1px solid var(--oly-line); }
   #rail a { white-space: nowrap; border-left: 0; border-bottom: 3px solid transparent; }
   #rail a[aria-current="page"] { border-bottom-color: var(--oly-gold); }
+  /* With the rail lying along the top, its frieze and the top bar's would stack within a few lines of each
+     other and read as pattern rather than as ornament. One band at the top of the page, and it is the rail's. */
+  header { background-image: none; padding-bottom: 12px; }
 }
 /* The dashboard. The figure tiles are dark like the rail; the rows under them are the board's own cards, so
    their badges and warnings keep the colours that were chosen for that ground. */

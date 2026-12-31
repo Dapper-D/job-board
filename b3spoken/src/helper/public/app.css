@@ -1,5 +1,9 @@
 /* Design tokens. Every size and colour below comes from here, so spacing stays even and the two
-   themes stay in step. Scale: 4px steps, named so the intent is readable (s1 = tight, s5 = section). */
+   themes stay in step. Scale: 4px steps, named so the intent is readable (s1 = tight, s5 = section).
+   These two themes are not what you see: olympus.css is linked after this file on both pages and redefines
+   the colours on :root, so the app is dark whatever the system is set to. They are kept as the legible
+   fallback if that stylesheet ever fails to load, and because they are the colours every rule below was
+   written against. Change a colour in olympus.css, not here. */
 :root {
   --bad: #b42318; --bg: #f7f7f5; --card: #fff; --ink: #1d1d1b; --muted: #66665f; --line: #e2e2dc;
   --accent: #2a5bd7; --on-accent: #ffffff; --ok: #1d7a46; --warn: #9a5b00;

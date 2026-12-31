@@ -65,9 +65,26 @@ const hiddenAbove = () => page.evaluate(() => ['skel', 'count'].filter(id => {
 // Contrast. Everything a person reads has to clear 4.5:1 against what is actually painted behind it. The December
 // audit found an Apply button at 2.49:1 and nothing in the repository would have caught it; this is what catches it
 // now. The measured ratio is printed whether the assertion passes or fails, so a value that only just clears is
-// visible rather than hidden behind an "ok". Backgrounds are composited up the ancestors with their alpha, and
-// where a surface carries a gradient its background-color is set to that gradient's darkest stop, so what is
-// measured here is the worst case on the surface rather than an average of it.
+// visible rather than hidden behind an "ok". Backgrounds are composited up the ancestors with their alpha.
+//
+// TWO LIMITS, BOTH DELIBERATE. Read them before trusting a number here.
+//
+// 1. No gradient is sampled: only background-color is read. Where a surface carries a gradient, olympus.css
+//    declares its background-color as that gradient's DARKEST stop, which makes the measurement the worst case
+//    *only for dark text on a light surface* — .apply (#bd9949, the dark end of the gilding) and .crest
+//    (--oly-marble-dim, the shaded end of the stone). Darkening the ground is the worst case there.
+//    For LIGHT text on a DARK surface the relation inverts: the darkest stop is the BEST case, and a gradient
+//    that lightens the surface is not seen at all. .job carries a rgba(237, 232, 218, .045) wash across its top
+//    90px, so the real colour under a title is #202637, not the #161d2f printed below — 12.31:1 against the
+//    13.71:1 this prints. Enormous margin either way, so nothing is breached today; but a surface where light
+//    text sits on a lightening gradient could pass here and fail in front of a person. If one is added, give it
+//    a background-color at the LIGHTEST stop instead, or sample the painted pixel.
+// 2. behind() walks ancestors' background-color and nothing else, so a background-image on an ancestor is
+//    invisible to it. The one that matters is the rail: its marble column is five gradient layers over
+//    --oly-panel, and 24px of #e2dccb stone sits at the right of the shaft. A rail label crossing it would be
+//    #ede8da on near-white and unreadable, and this check would still print 13.71:1 against the panel. The only
+//    thing keeping labels off the stone is #rail's 34px of right padding. Change that padding and read the rail
+//    with your eyes, because nothing here will tell you.
 const AA = 4.5;
 const measure = (pairs) => page.evaluate((wanted) => {
   const chan = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
@@ -96,6 +113,31 @@ const measure = (pairs) => page.evaluate((wanted) => {
     return { name, ratio: ratio(fg, bg), fg: hex(fg), bg: hex(bg) };
   });
 }, pairs);
+// The fit ring's medallion. Its edge is a box-shadow rim, not a fill difference: the disc used to be filled
+// with the card's own colour at 1.04:1, so the edge vanished and only the arc said a ring was there. A rim is
+// easy to delete by accident and nothing above would notice, so it is measured here against the card behind it.
+// 3:1 is the floor for a boundary a person has to see but does not read, and the rim is drawn inside the disc,
+// so what is compared is the rim as painted against the card as painted.
+const ringRim = () => page.evaluate(() => {
+  const chan = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const lum = ([r, g, b]) => 0.2126 * chan(r) + 0.7152 * chan(g) + 0.0722 * chan(b);
+  const parse = (s) => { const n = (s.match(/[\d.]+/g) || []).map(Number); return n.length < 3 ? null : [n[0], n[1], n[2], n.length > 3 ? n[3] : 1]; };
+  const over = (top, under) => top.slice(0, 3).map((c, i) => c * top[3] + under[i] * (1 - top[3]));
+  const disc = document.querySelector('#list li.job .fit-disc');
+  if (!disc) return { missing: true };
+  // The rim is the first inset layer of the disc's box-shadow: "inset 0 0 0 1px <colour>" in any order.
+  const inset = (getComputedStyle(disc).boxShadow || '').split(/,(?![^(]*\))/).map((s) => s.trim()).filter((s) => s.includes('inset'));
+  const spread = inset.find((s) => /\b0px 0px 0px 1px\b/.test(s));
+  const card = parse(getComputedStyle(disc.closest('.job')).backgroundColor);
+  // The colour has to be cut out of the layer first: the offsets are numbers too, and parse() takes the first
+  // three it finds, which would read "0px" as the alpha and make the rim come out as the card.
+  const colour = spread && parse((spread.match(/rgba?\([^)]*\)/) || [])[0] || '');
+  if (!colour || !card) return { none: true, shadow: getComputedStyle(disc).boxShadow };
+  const rim = over(colour, card);
+  const [hi, lo] = [lum(rim), lum(card.slice(0, 3))].sort((x, y) => y - x);
+  const hex = (c) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+  return { ratio: (hi + 0.05) / (lo + 0.05), rim: hex(rim), card: hex(card.slice(0, 3)) };
+});
 const contrastOk = async (pairs) => {
   for (const r of await measure(pairs)) {
     if (r.missing) { ok(false, `contrast: ${r.name} — nothing on the page matches it`); continue; }
@@ -246,6 +288,11 @@ try {
     .flatMap(d => d.split(',')).map(d => parseFloat(d) * (d.includes('ms') ? 1 : 1000))));
   ok(slowest <= 0.01, `with reduced motion asked for, the longest transition or animation is ${slowest}ms`);
   await page.emulateMedia({ reducedMotion: null });
+
+  const rim = await ringRim();
+  if (rim.missing) ok(false, 'the fit ring: no medallion on the board to measure');
+  else if (rim.none) ok(false, `the fit ring's medallion has no rim of its own (${rim.shadow})`);
+  else ok(rim.ratio >= 3, `the fit ring's medallion has an edge of its own at ${rim.ratio.toFixed(2)}:1 against the card (${rim.rim} on ${rim.card}, needs 3) — without it the disc is the card's colour at 1.04:1 and only the arc shows`);
 
   await page.unroute('**/api/jobs?*');
   await openMatches();
