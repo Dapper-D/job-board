@@ -445,6 +445,8 @@ function documentControls(j) {
       });
       showFiles(files, j.id, d);
       make.textContent = "Make them again";
+      // The answer to Make carries no caution; the tracker's list of documents does.
+      loadDue().then(() => docs[j.id] && ready(docs[j.id])).catch(() => {});
     } catch (e) {
       make.textContent = e.message;
     } finally {
@@ -453,7 +455,7 @@ function documentControls(j) {
   });
   let stop;
   const ready = (d) => {
-    showFiles(files, j.id, { files: d, note: d.note });
+    showFiles(files, j.id, { ...d, files: d });
     make.textContent = "Make them again";
     stop?.();
   };
@@ -589,6 +591,8 @@ async function download(jobId, kind, name) {
 
 function showFiles(box, jobId, d) {
   box.replaceChildren();
+  // A warning about something he is about to send an employer, so it does not look like the note under it.
+  if (d.caution) box.append(el("span", "trap caution", `Warning: ${d.caution}`));
   if (d.note) box.append(el("span", "problems", d.note));
   const both = el("button", "small", "Download both");
   both.type = "button";
@@ -1621,7 +1625,7 @@ async function drawPicker(box, onPick) {
   const mine = (box.seq = (box.seq || 0) + 1);
   let tracked, others;
   try {
-    const rest = query("", 0, PER_PAGE);
+    const rest = query("", 0, 200); // the most one request gives; the best are picked out below
     // What is typed or narrowed on Job Matches is for that list, not for this one.
     rest.set("q", "");
     rest.set("minLabel", "");
@@ -1630,13 +1634,18 @@ async function drawPicker(box, onPick) {
       api(`/api/jobs?${new URLSearchParams({ view: "tracked", sort: "score", limit: 200 })}`),
       api(`/api/jobs?${rest}`),
     ]);
+    // Best first by B3spoken's own score alone. The server's order is not usable here: for a job an AI has read it
+    // sorts on fit x 10, which would rank one scale against the other.
+    const own = (j) => (j.match?.byAi ? j.match.ruleScore : j.match?.score) ?? 0;
+    const best = (x, y) => own(y) - own(x) || String(y.postedAt || "").localeCompare(String(x.postedAt || ""));
     const rank = (j) => PICK_ORDER.indexOf(j.track?.status || "");
-    tracked = a.jobs.sort((x, y) => rank(x) - rank(y));
+    tracked = a.jobs.sort((x, y) => rank(x) - rank(y) || best(x, y));
     const have = new Set(tracked.map((j) => j.id));
-    // The server has already put these best first. A job nothing has scored is not a match to offer.
-    others = b.jobs.filter(
-      (j) => !have.has(j.id) && (Number.isFinite(j.match?.score) || Number.isFinite(j.review?.fitScore)),
-    );
+    // A job nothing has scored is not a match to offer.
+    others = b.jobs
+      .filter((j) => !have.has(j.id) && (Number.isFinite(j.match?.score) || Number.isFinite(j.review?.fitScore)))
+      .sort(best)
+      .slice(0, PER_PAGE);
   } catch (e) {
     if (mine !== box.seq) return;
     const note = el("div", "problems", `Couldn't load your jobs (${e.message}). `);

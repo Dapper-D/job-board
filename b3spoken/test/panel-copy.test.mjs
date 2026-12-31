@@ -183,3 +183,9 @@ test('"What the labels mean" explains the ring and its two scales', () => {
 test('a picker with nothing to pick says so in words', () => {
   assert.match(appJs, /Nothing to pick yet: no job is tracked and none has been scored\./);
 });
+
+test('the sole-authorship caution is worded as it was, and the board shows it as a warning', () => {
+  assert.match(read('src/helper/main.mjs'), /Your cover letter says you built \$\{claimed\} alone, and you have it marked as built with someone else\. Worth a look before you send it\./);
+  const files = appJs.slice(appJs.indexOf('function showFiles('), appJs.indexOf('function drawContacts('));
+  assert.match(files, /if \(d\.caution\)[^\n]*"trap caution", `Warning: \$\{d\.caution\}`/);
+});

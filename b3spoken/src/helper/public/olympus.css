@@ -78,3 +78,4 @@
 .picker button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
 .picker button[aria-pressed="true"]:focus-visible { box-shadow: var(--ring), inset 3px 0 0 var(--accent); }
 .pick-empty { color: var(--muted); }
+.files .caution { flex: 1 1 100%; max-width: var(--measure); margin: 0 0 var(--s1); }

@@ -501,20 +501,54 @@ try {
   // two tracked and two scored: tracked first, then the scored ones; an unscored, untracked job is not offered
   app.track(jobs[0].id, { status: 'applied' });
   app.track(jobs[1].id, { status: 'interview' });
-  const scoredAs = { [jobs[0].id]: 40, [jobs[2].id]: 90, [jobs[3].id]: 60 };
+  // Data Analyst has been reviewed: the helper puts its fit x 10 in match.score and keeps B3spoken's own as
+  // ruleScore. The server sorts on match.score, so its order is wrong here: 30 is below 60 on B3spoken's scale.
+  const rule = score => ({ label: 'Good', score });
+  const reviewed = (fit, ruleScore) => ({ label: 'Strong', score: fit * 10, ruleScore, byAi: true });
+  let scoredAs = { [jobs[0].id]: rule(40), [jobs[2].id]: reviewed(8, 30), [jobs[3].id]: rule(60) };
   await page.route('**/api/jobs?*', async route => {
     const json = await (await route.fetch()).json();
-    for (const j of json.jobs) if (scoredAs[j.id]) j.match = { label: 'Good', score: scoredAs[j.id] };
+    for (const j of json.jobs) if (scoredAs[j.id]) j.match = scoredAs[j.id];
+    json.jobs.sort((a, b) => (b.match?.score ?? 0) - (a.match?.score ?? 0)); // as the server would have
     await route.fulfill({ json });
   });
   await stubFeatures();
-  const wanted = JSON.stringify([['Your tracked jobs', ['Security Analyst', 'Software Developer']], ['Best matches', ['Data Analyst', 'Support Engineer']]]);
+  const wanted = JSON.stringify([['Your tracked jobs', ['Security Analyst', 'Software Developer']], ['Best matches', ['Support Engineer', 'Data Analyst']]]);
   for (const id of PAGES) {
     await open(id);
     await seen(picks(id).first());
     ok(JSON.stringify(await groups(id)) === wanted, `#${id}: the picker lists tracked jobs, then scored ones (${JSON.stringify(await groups(id))})`);
     ok(await page.locator(`#${id} .picked`).innerText() === '', `#${id}: nothing is shown below until a job is picked`);
   }
+  // inside one status the same rule holds: B3spoken's own score, never a fit x 10 beside it
+  app.track(jobs[1].id, { status: 'applied' });
+  scoredAs = { [jobs[0].id]: reviewed(9, 20), [jobs[1].id]: rule(50) };
+  await open('docs');
+  await seen(picks('docs').first());
+  ok((await groups('docs'))[0][1].join() === 'Security Analyst,Software Developer', `tracked jobs of one status go by B3spoken's own score too (${(await groups('docs'))[0][1]})`);
+  app.track(jobs[1].id, { status: 'interview' });
+  scoredAs = { [jobs[0].id]: rule(40), [jobs[2].id]: reviewed(8, 30), [jobs[3].id]: rule(60) };
+
+  // a visit to a pick page asks for the jobs twice (tracked, and the rest), and picking a job asks no more
+  await openMatches();
+  await rowsAre(10);
+  let asks3 = 0;
+  const count3 = r => { if (new URL(r.url()).pathname === '/api/jobs') asks3++; };
+  page.on('request', count3);
+  for (const visit of ['first', 'second']) {
+    asks3 = 0;
+    await go('#docs');
+    await seen(picks('docs').first());
+    await page.waitForTimeout(700);
+    ok(asks3 === 2, `the ${visit} visit to #docs asks for the jobs twice (${asks3})`);
+    asks3 = 0;
+    await pick('docs', 'Support Engineer');
+    await page.waitForTimeout(700);
+    ok(asks3 === 0, `and picking a job there asks for none (${asks3})`);
+    await go('#settings');
+  }
+  page.off('request', count3);
+
   // a search left in Job Matches does not narrow the picker
   await openMatches();
   await page.fill('#q', 'zzzz');
@@ -604,6 +638,37 @@ try {
   await page.unroute('**/api/status');
   await page.unroute('**/api/tracker');
   app.track(jobs[2].id, { status: '' });
+
+  // a letter that claims he built shared work alone: he is told, wherever the files are offered
+  const caution = 'Your cover letter says you built FAKE Project alone, and you have it marked as built with someone else. Worth a look before you send it.';
+  let cautioned = [jobs[8].id];
+  await page.route('**/api/tracker', async route => {
+    const json = await (await route.fetch()).json();
+    for (const id of cautioned) json.documents[id] = { ...stubs.documents.files, note: 'FAKE note', caution };
+    await route.fulfill({ json });
+  });
+  const warned = scope => scope.locator('.files .caution');
+  const says = async scope => await seen(warned(scope)) && await warned(scope).innerText() === `Warning: ${caution}`;
+  await openMatches();
+  await rowsAre(12);
+  ok(await says(card('#list', jobs[8])), 'the card shows the sole-authorship caution');
+  ok(await card('#list', jobs[8]).locator('.files .problems').innerText() === 'FAKE note', 'and the note, apart from it');
+  const edge = loc => loc.evaluate(e => getComputedStyle(e).borderLeftColor);
+  ok(await edge(warned(card('#list', jobs[8]))) !== await edge(card('#list', jobs[8]).locator('.files .problems')), 'the caution does not look like a note');
+  app.track(jobs[8].id, { status: 'saved' });
+  await go('#docs');
+  await pick('docs', jobs[8].title);
+  ok(await says(page.locator('#docs .picked')), 'and so does the documents page');
+  app.track(jobs[8].id, { status: '' });
+  // just made: the answer to Make carries no caution, so the board asks for it
+  cautioned = [];
+  await page.route('**/api/jobs/*/documents', r => { cautioned = [jobs[9].id]; return r.fulfill({ json: stubs.documents }); });
+  await openMatches();
+  await rowsAre(12);
+  await card('#list', jobs[9]).getByRole('button', { name: 'Make my resume and cover letter', exact: true }).click();
+  ok(await says(card('#list', jobs[9])), 'documents just made show the caution too');
+  await page.unroute('**/api/jobs/*/documents');
+  await page.unroute('**/api/tracker');
 
   // and every card entry point still works from the list
   await openMatches();
