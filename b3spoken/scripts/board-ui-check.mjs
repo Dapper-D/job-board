@@ -42,6 +42,13 @@ const go = async (hash, id = hash.slice(1)) => {
   await page.evaluate(h => { location.hash = h; }, hash);
   return until(want => [...document.querySelectorAll('.view')].filter(v => !v.hidden).map(v => v.id).join() === want, id);
 };
+// The dashboard is on screen and has something on it. What that is belongs to the dashboard, not to the router.
+const dashboardFilled = () => page.evaluate(() => {
+  const d = document.getElementById('dashboard');
+  return d.checkVisibility() && d.innerText.trim() !== '';
+});
+// A direct load is settled once the router has run and the first load has written the count.
+const loaded = () => until(() => document.getElementById('count').textContent !== '');
 const hiddenAbove = () => page.evaluate(() => ['skel', 'count'].filter(id => {
   const parent = document.getElementById(id).parentElement;
   return parent.closest('[hidden]') || parent.closest('.view');
@@ -135,7 +142,7 @@ try {
 
   // the router
   await page.goto(`${base}/`);
-  ok(await rowsAre(10) && await shownViews() === 'dashboard', 'the default route shows exactly one view, the dashboard');
+  ok(await loaded() && await shownViews() === 'dashboard' && await dashboardFilled(), 'the default route shows exactly one view, the dashboard');
   ok(await hiddenAbove() === '', '#skel and #count are in no view and under nothing hidden');
 
   ok(await go('#matches') && await shownViews() === 'matches', '#matches shows Job Matches alone');
@@ -164,10 +171,10 @@ try {
   }
 
   ok(await go('#nonsense', 'dashboard') && await shownViews() === 'dashboard', 'an unknown hash falls back to the dashboard');
-  ok(await rowsAre(10) && await page.locator('#list').isVisible(), 'and the page is not blank');
+  ok(await dashboardFilled(), 'and the page is not blank');
   await page.goto(`${base}/#nonsense`);
   await page.reload();
-  ok(await rowsAre(10) && await shownViews() === 'dashboard', 'loading an unknown hash directly does the same');
+  ok(await loaded() && await shownViews() === 'dashboard' && await dashboardFilled(), 'loading an unknown hash directly does the same');
   await page.goto('about:blank');
   await page.goto(`${base}/#followups`);
   ok(await rowsAre(1) && await shownViews() === 'followups', 'loading #followups directly opens it');
@@ -175,7 +182,9 @@ try {
   // Settings: the four controls that left the header, each still working from there
   const settings = page.locator('#settings');
   ok(await page.locator('header').locator('#checkUpdate, #healthGo, #kw, .setup-link').count() === 0, 'the header no longer holds the four settings controls');
-  await go('#settings');
+  // by its name, so this holds for whatever link leads there
+  await page.getByRole('link', { name: 'Settings', exact: true }).click();
+  ok(await until(() => !document.getElementById('settings').hidden) && await shownViews() === 'settings', 'a link called Settings opens it');
   await page.fill('#kw', 'welder, baker');
   await settings.getByRole('button', { name: 'Save', exact: true }).click();
   for (let i = 0; i < 50 && app.settings().keywords.join() !== 'welder,baker'; i++) await page.waitForTimeout(100);

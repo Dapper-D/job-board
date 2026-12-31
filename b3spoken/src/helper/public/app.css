@@ -104,7 +104,7 @@ details { margin: 10px 0; }
 .bullet.flagged span:not(.badge) { text-decoration: underline wavy var(--warn); }
 .badge.warn { color: var(--warn); border-color: var(--warn); }
 #libraryBox .job { margin: 8px 0; }
-.setup-link { color: var(--accent); font-weight: 600; }
+.setup-link, #settingsLink { color: var(--accent); font-weight: 600; }
 .pair { display: flex; gap: var(--s2); min-width: 0; }
 .pair input { flex: 1; min-width: 0; width: 100%; }
 .pair select { flex: none; width: auto; }
