@@ -27,13 +27,16 @@ test('every script, stylesheet and page the two pages load is carried by the .ex
   }
 });
 
-test('every STATIC route has a file in ASSET_FILES', () => {
-  const m = read('src/helper/server.mjs').match(/const STATIC = \{([^}]*)\}/);
-  assert.ok(m, 'STATIC is found in server.mjs');
-  const routes = [...m[1].matchAll(/'(\/[^']+)'\s*:/g)].map(x => x[1]);
-  assert.ok(routes.length >= 5, 'the STATIC keys were read');
-  for (const route of routes) {
-    const file = PUB + route.split('/').pop();
-    assert.ok(ASSET_FILES.includes(file), `STATIC serves ${route}, but ${file} is not in ASSET_FILES`);
+test('every script, stylesheet and link the two pages load is a route the server serves', () => {
+  const server = read('src/helper/server.mjs');
+  const routes = ['STATIC', 'PAGES'].flatMap(name => {
+    const m = server.match(new RegExp(`const ${name} = \\{([^}]*)\\}`));
+    assert.ok(m, `${name} is found in server.mjs`);
+    return [...m[1].matchAll(/'(\/[^']*)'\s*:/g)].map(x => x[1]);
+  });
+  for (const page of ['index.html', 'setup.html']) {
+    const refs = [...read(PUB + page).matchAll(/\b(?:src|href)="(\/[^"#?]*)/g)].map(x => x[1]);
+    assert.ok(refs.length >= 3, `${page}: references were read`);
+    for (const r of refs) assert.ok(routes.includes(r), `${page} loads ${r}, which the server does not serve`);
   }
 });
