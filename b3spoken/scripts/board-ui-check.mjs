@@ -36,6 +36,16 @@ const tab = view => page.click(`.tabs button[data-view="${view}"]`);
 const titles = () => page.locator('#list li.job h2').allTextContents();
 const BOARD_FILTERS = ['#countries', '#regions', '#remote', '#minLabel', '#age'];
 const visible = async ids => Promise.all(ids.map(id => page.locator(id).isVisible()));
+// The router: which containers are on screen, and a move to another one.
+const shownViews = () => page.evaluate(() => [...document.querySelectorAll('.view')].filter(v => v.checkVisibility()).map(v => v.id).join());
+const go = async (hash, id = hash.slice(1)) => {
+  await page.evaluate(h => { location.hash = h; }, hash);
+  return until(want => [...document.querySelectorAll('.view')].filter(v => !v.hidden).map(v => v.id).join() === want, id);
+};
+const hiddenAbove = () => page.evaluate(() => ['skel', 'count'].filter(id => {
+  const parent = document.getElementById(id).parentElement;
+  return parent.closest('[hidden]') || parent.closest('.view');
+}).join());
 
 try {
   app.saveProfile({ ...app.profile(), countries: [{ code: 'CA', mode: 'any' }, { code: 'GB', mode: 'any' }] });
@@ -109,6 +119,7 @@ try {
   ok(await rowsAre(10) && await countIs('10 jobs'), 'tracked jobs leave To apply: ten rows are left');
   ok((await visible(BOARD_FILTERS)).every(Boolean), 'the board shows its own filters');
 
+  await go('#tracked');
   await tab('applied');
   ok(await rowsAre(2) && await countIs('2 jobs'), 'the Applied tab shows the two applied jobs');
   ok((await titles()).sort().join('|') === 'Security Analyst|Software Developer', 'and they are the ones that were tracked');
@@ -122,9 +133,69 @@ try {
   await tab('');
   ok(await rowsAre(10) && (await visible(BOARD_FILTERS)).every(Boolean), 'back on To apply the rows and filters return');
 
+  // the router
+  await page.goto(`${base}/`);
+  ok(await rowsAre(10) && await shownViews() === 'dashboard', 'the default route shows exactly one view, the dashboard');
+  ok(await hiddenAbove() === '', '#skel and #count are in no view and under nothing hidden');
+
+  ok(await go('#matches') && await shownViews() === 'matches', '#matches shows Job Matches alone');
+  await page.fill('#q', 'developer');
+  ok(await rowsAre(3), 'a search on Job Matches narrows the list');
+  ok(await go('#tracked') && await shownViews() === 'tracked', '#tracked shows Tracked and hides Job Matches');
+  ok(await go('#matches') && await shownViews() === 'matches' && await page.inputValue('#q') === 'developer' && await rowsAre(3), 'back on Job Matches the search text is still there');
+  await page.fill('#q', '');
+  ok(await rowsAre(10), 'and clearing it brings the rows back');
+
+  ok(await go('#followups') && await rowsAre(1) && (await titles()).join() === 'Security Analyst', '#followups lists what is due');
+  ok((await visible(BOARD_FILTERS)).every(v => !v) && (await visible(['#q', '#sort', '#list', '#count'])).every(Boolean), 'with search, sort and the list, without the board filters');
+  ok(await go('#matches') && await rowsAre(10) && (await visible(BOARD_FILTERS)).every(Boolean), 'Job Matches goes back to the untracked list');
+
+  await go('#tracked');
+  await tab('applied');
+  ok(await rowsAre(2), 'Tracked shows the tab picked there');
+  await go('#matches');
+  ok(await rowsAre(10), 'leaving it, Job Matches is not stuck on that tab');
+  await go('#tracked');
+  ok(await rowsAre(2) && await page.locator('.tabs button.on').getAttribute('data-view') === 'applied', 'and Tracked comes back on it');
+
+  for (const id of ['docs', 'prep', 'contacts', 'settings']) {
+    ok(await go(`#${id}`) && await shownViews() === id && (await visible(['#list', '#q', '#count'])).every(v => !v), `#${id} shows its own view without the job list`);
+    ok(await hiddenAbove() === '', `#skel and #count stay outside hidden containers on #${id}`);
+  }
+
+  ok(await go('#nonsense', 'dashboard') && await shownViews() === 'dashboard', 'an unknown hash falls back to the dashboard');
+  ok(await rowsAre(10) && await page.locator('#list').isVisible(), 'and the page is not blank');
+  await page.goto(`${base}/#nonsense`);
+  await page.reload();
+  ok(await rowsAre(10) && await shownViews() === 'dashboard', 'loading an unknown hash directly does the same');
+  await page.goto('about:blank');
+  await page.goto(`${base}/#followups`);
+  ok(await rowsAre(1) && await shownViews() === 'followups', 'loading #followups directly opens it');
+
+  // Settings: the four controls that left the header, each still working from there
+  const settings = page.locator('#settings');
+  ok(await page.locator('header').locator('#checkUpdate, #healthGo, #kw, .setup-link').count() === 0, 'the header no longer holds the four settings controls');
+  await go('#settings');
+  await page.fill('#kw', 'welder, baker');
+  await settings.getByRole('button', { name: 'Save', exact: true }).click();
+  for (let i = 0; i < 50 && app.settings().keywords.join() !== 'welder,baker'; i++) await page.waitForTimeout(100);
+  ok(app.settings().keywords.join() === 'welder,baker', 'Settings saves the Job Bank keywords');
+  const asked2 = page.waitForRequest('**/api/update?force=1', { timeout: 5000 }).then(() => true, () => false);
+  await page.route('**/api/update?force=1', r => r.fulfill({ json: { available: false } }));
+  await settings.getByRole('button', { name: 'Check for updates', exact: true }).click();
+  ok(await asked2 && await until(() => document.getElementById('checkUpdate').textContent === 'You have the newest version'), 'Check for updates asks and answers');
+  await page.unroute('**/api/update?force=1');
+  await settings.getByRole('button', { name: 'Health check', exact: true }).click();
+  ok(await until(() => document.getElementById('health').dataset.done === '1') && await page.locator('#health').isVisible(), 'Health check draws its report');
+  await settings.getByRole('link', { name: 'Edit setup', exact: true }).click();
+  ok(await page.waitForURL('**/setup', { timeout: 5000 }).then(() => true, () => false), 'Edit setup opens setup');
+
   await page.setViewportSize({ width: 400, height: 900 });
   await page.goto(`${base}/`);
   ok(await rowsAre(10), 'the board loads at 400px');
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   ok(over <= 0, `no horizontal page scroll at 400px (${over}px over)`);
+  await go('#settings');
+  const overSettings = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  ok(overSettings <= 0, `nor on Settings at 400px (${overSettings}px over)`);
 } catch (e) { ok(false, `the check stopped early: ${e.stack}`); } finally { await done(); }

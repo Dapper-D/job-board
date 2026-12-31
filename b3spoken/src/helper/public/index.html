@@ -15,23 +15,59 @@
 <header>
   <div class="brand">B3spoken <span id="version" class="tag">preview</span></div>
   <div id="status" class="status" aria-live="polite">Starting…</div>
-  <button id="checkUpdate" type="button" class="link">Check for updates</button>
-  <button id="healthGo" type="button" class="link">Health check</button>
-  <a class="setup-link" href="/setup">Edit setup</a>
   <button id="refresh" type="button">Refresh</button>
 </header>
 <div id="update" class="update" hidden><span id="updateText"></span> <button id="updateGo" type="button" class="small primary">Update now</button></div>
 <main>
   <section id="health" class="health" hidden aria-live="polite"></section>
-  <nav class="tabs" aria-label="Views">
-    <button type="button" data-view="" class="on" aria-current="true">To apply <span class="n" data-count=""></span></button>
-    <button type="button" data-view="applied">Applied <span class="n" data-count="applied"></span></button>
-    <button type="button" data-view="interview">Interview <span class="n" data-count="interview"></span></button>
-    <button type="button" data-view="offer">Offer <span class="n" data-count="offer"></span></button>
-    <button type="button" data-view="rejected">Rejected <span class="n" data-count="rejected"></span></button>
-    <button type="button" data-view="not-interested">Not interested <span class="n" data-count="not-interested"></span></button>
-    <button type="button" data-view="due">Follow-ups <span id="dueCount"></span></button>
-  </nav>
+  <!-- One view shows at a time (show() in app.js). The job list below these is not inside any of them: several
+       views share it, and #skel and #count have to stay where they can still be announced. -->
+  <section id="dashboard" class="view" aria-labelledby="dashboardTitle">
+    <h1 id="dashboardTitle" class="view-title">Dashboard</h1>
+  </section>
+  <section id="matches" class="view" aria-labelledby="matchesTitle" hidden>
+    <h1 id="matchesTitle" class="view-title">Job Matches</h1>
+  </section>
+  <section id="tracked" class="view" aria-labelledby="trackedTitle" hidden>
+    <h1 id="trackedTitle" class="view-title">Tracked</h1>
+    <nav class="tabs" aria-label="Views">
+      <button type="button" data-view="" class="on" aria-current="true">To apply <span class="n" data-count=""></span></button>
+      <button type="button" data-view="applied">Applied <span class="n" data-count="applied"></span></button>
+      <button type="button" data-view="interview">Interview <span class="n" data-count="interview"></span></button>
+      <button type="button" data-view="offer">Offer <span class="n" data-count="offer"></span></button>
+      <button type="button" data-view="rejected">Rejected <span class="n" data-count="rejected"></span></button>
+      <button type="button" data-view="not-interested">Not interested <span class="n" data-count="not-interested"></span></button>
+      <button type="button" data-view="due">Follow-ups <span id="dueCount"></span></button>
+    </nav>
+  </section>
+  <section id="followups" class="view" aria-labelledby="followupsTitle" hidden>
+    <h1 id="followupsTitle" class="view-title">Follow-Ups</h1>
+  </section>
+  <section id="docs" class="view" aria-labelledby="docsTitle" hidden>
+    <h1 id="docsTitle" class="view-title">Resume &amp; Cover Letter</h1>
+    <p>For now, open Job Matches and use Make my resume and cover letter on a job's card.</p>
+  </section>
+  <section id="prep" class="view" aria-labelledby="prepTitle" hidden>
+    <h1 id="prepTitle" class="view-title">Interview Prep</h1>
+    <p>For now, open Job Matches and use Interview prep on a job's card.</p>
+  </section>
+  <section id="contacts" class="view" aria-labelledby="contactsTitle" hidden>
+    <h1 id="contactsTitle" class="view-title">Contacts</h1>
+    <p>For now, open Job Matches and use Recruiter contacts on a job's card.</p>
+  </section>
+  <section id="settings" class="view" aria-labelledby="settingsTitle" hidden>
+    <h1 id="settingsTitle" class="view-title">Settings</h1>
+    <p><a class="setup-link" href="/setup">Edit setup</a></p>
+    <section class="keywords">
+      <label for="kw">Job Bank keywords (comma separated, up to 12):</label>
+      <input id="kw" type="text" placeholder="software developer, security analyst">
+      <button id="saveKw" type="button">Save</button>
+    </section>
+    <p class="settings-actions">
+      <button id="checkUpdate" type="button" class="link">Check for updates</button>
+      <button id="healthGo" type="button" class="link">Health check</button>
+    </p>
+  </section>
   <section class="paste" aria-label="Paste a job link">
     <input id="pasteUrl" type="url" placeholder="Paste a job link from the employer's own site to check and tailor it" aria-label="Job link">
     <button id="pasteGo" type="button">Check link</button>
@@ -66,11 +102,6 @@
     </select>
   </section>
   <div id="countryAdd" class="countryAdd"></div>
-  <section class="keywords">
-    <label for="kw">Job Bank keywords (comma separated, up to 12):</label>
-    <input id="kw" type="text" placeholder="software developer, security analyst">
-    <button id="saveKw" type="button">Save</button>
-  </section>
   <div id="problems" class="problems" hidden></div>
   <details id="key" class="key">
     <summary>What the labels mean</summary>

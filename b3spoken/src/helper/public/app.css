@@ -128,6 +128,10 @@ details { margin: 10px 0; }
 .health .PASS { color: var(--ok); } .health .WARN { color: var(--warn); } .health .FAIL { color: var(--bad); }
 .health .fix { grid-column: 2; color: var(--muted); font-size: 13px; }
 button.link { background: none; border: none; color: var(--accent); font-weight: 600; text-decoration: underline; cursor: pointer; }
+/* views: one shows at a time; the job list beneath them is left off the views that have no use for it */
+.view-title { font-size: 20px; margin: 0 0 var(--s3); }
+.settings-actions { display: flex; gap: var(--s3); flex-wrap: wrap; }
+main.no-board > :is(.paste, #pasteMsg, #pasted, .filters, #countryAdd, .key, #count, #skel, #list, #pager) { display: none; }
 .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
 .tabs .n { color: var(--muted); font-weight: 400; }
 .badge.stage { color: var(--accent); border-color: var(--accent); font-weight: 600; flex: 0 0 auto; white-space: nowrap; align-self: center; }

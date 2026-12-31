@@ -100,6 +100,7 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('#countries .chip').length === 2);
   const opts = id => page.$$eval(`#${id} option`, o => o.map(x => x.textContent));
   const chips = () => page.$$eval('#countries .chip > span', o => o.map(x => x.textContent));
+  const toView = hash => page.evaluate(async h => { location.hash = h; await new Promise(r => setTimeout(r)); }, hash); // a move in the page, no reload
   ok((await chips()).join('|') === 'Canada|United Kingdom', 'the board shows a chip for each of the two searched countries');
   await page.waitForSelector('#region-CA'); await page.waitForSelector('#region-GB');
   ok(await page.locator('#regions select').count() === 2 && (await opts('region-CA'))[0] === 'Anywhere in Canada' && (await opts('region-GB'))[0] === 'Anywhere in the United Kingdom', 'with two countries each has its own region dropdown, reading Anywhere in <country>');
@@ -192,7 +193,7 @@ try {
   await page.goto(`${base}/`);
   await page.waitForFunction(() => (document.getElementById('region-CA')?.options.length || 0) > 1);
   ok(await page.locator('#countries .chipx').isDisabled() && await page.locator('#region-CA').isVisible(), 'one country: remove disabled, regions shown');
-  await page.fill('#kw', 'developer'); await page.click('#saveKw');
+  await toView('#settings'); await page.fill('#kw', 'developer'); await page.click('#saveKw');
   await page.waitForFunction(() => document.getElementById('saveKw'));
   for (let i = 0; i < 50 && app.settings().keywords.join() !== 'developer'; i++) await new Promise(r => setTimeout(r, 100));
   ok(app.settings().country === '' && app.settings().viewSaved === false, 'saving without choosing a country or remote writes neither');
@@ -200,11 +201,11 @@ try {
   await page.goto(`${base}/`);
   await page.waitForFunction(() => document.querySelectorAll('#countries .chip').length === 2);
   ok(await page.locator('#region-CA').inputValue() === '' && await page.locator('#region-GB').inputValue() === '', 'adding the United Kingdom later: the board opens on anywhere in both, not Canada');
-  await page.selectOption('#remote', 'only'); await page.click('#saveKw');
+  await page.selectOption('#remote', 'only'); await toView('#settings'); await page.click('#saveKw');
   for (let i = 0; i < 50 && !app.settings().viewSaved; i++) await new Promise(r => setTimeout(r, 100));
   ok(app.settings().remote === 'only' && app.settings().country === '', 'a remote choice the person made is saved as their view');
   // regions chosen per country are saved per country, and come back on the right dropdown
-  await page.selectOption('#region-GB', 'LDN'); await page.selectOption('#region-CA', 'ON'); await page.click('#saveKw');
+  await toView('#matches'); await page.selectOption('#region-GB', 'LDN'); await page.selectOption('#region-CA', 'ON'); await toView('#settings'); await page.click('#saveKw');
   for (let i = 0; i < 50 && !Object.keys(app.settings().regions || {}).length; i++) await new Promise(r => setTimeout(r, 100));
   ok(JSON.stringify(app.settings().regions) === '{"CA":"ON","GB":"LDN"}' && app.settings().country === '' && app.settings().region === '', 'the view saves a region for each country');
   await page.goto(`${base}/`);
@@ -241,6 +242,7 @@ try {
     await page.evaluate(() => status());
     const tab = page.locator('[data-view]:not([data-view=""])').first();
     if (await tab.count()) {
+      await toView('#tracked'); // the tabs live on the Tracked view
       await tab.click();
       ok(await page.locator('#skel .skel').count() === 0, 'on a tracked tab no skeleton shows above the tracker');
       await page.locator('[data-view=""]').first().click();

@@ -155,8 +155,8 @@ function trackerControls(j) {
   more.open = !!t.notes;
   more.append(el("summary", null, "Notes"), notes);
   box.append(lab("Status", sel), lab("Follow up on", date), due, more);
-  // A card shows the job and its documents. Tracking lives behind one button, and the tabs along the top
-  // are where you look at everything you've applied to.
+  // A card shows the job and its documents. Tracking lives behind one button, and the Tracked view
+  // is where you look at everything you've applied to.
   const wrap = el("div", "trackwrap");
   const open = el("button", "small track-open", t.status || t.notes ? "Tracking" : "Track this");
   open.type = "button";
@@ -1496,6 +1496,54 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 
+// The views, in the order and groups the navigation lists them: the job flow, documents and preparation, settings.
+const ROUTES = [
+  { hash: "#dashboard", label: "Dashboard", group: 1 },
+  { hash: "#matches", label: "Job Matches", group: 1 },
+  { hash: "#tracked", label: "Tracked", group: 1 },
+  { hash: "#followups", label: "Follow-Ups", group: 1 },
+  { hash: "#docs", label: "Resume & Cover Letter", group: 2 },
+  { hash: "#prep", label: "Interview Prep", group: 2 },
+  { hash: "#contacts", label: "Contacts", group: 2 },
+  { hash: "#settings", label: "Settings", group: 3 },
+];
+// The views that show the job list, with its search, filters, paste box and pager. The dashboard is one of them
+// until it has content of its own.
+const BOARD_ROUTES = new Set(["#dashboard", "#matches", "#tracked", "#followups"]);
+let route = "#dashboard";
+const currentRoute = () => route;
+
+// Shows one view and hides the rest; anything unrecognised is the dashboard, never a blank page. The list is only
+// loaded again when the view it has to show changes, so moving around keeps your page of results.
+function show(hash) {
+  route = ROUTES.some((r) => r.hash === hash) ? hash : "#dashboard";
+  for (const v of document.querySelectorAll(".view")) v.hidden = `#${v.id}` !== route;
+  const onBoard = BOARD_ROUTES.has(route);
+  // A class, not `hidden`: #skel and #pager use `hidden` to say whether they have anything to show.
+  document.querySelector("main").classList.toggle("no-board", !onBoard);
+  if (!onBoard) return;
+  // Tracked keeps the tab last picked on it; its tabs are the only thing that changes which one that is.
+  const want =
+    route === "#tracked"
+      ? document.querySelector(".tabs button.on").dataset.view
+      : route === "#followups" ? "due" : "";
+  if (want !== view) showList(want);
+}
+
+// Puts one tracked view in the list: "" is To apply, "due" is Follow-ups, the rest are statuses.
+function showList(wanted) {
+  view = wanted;
+  drawSkeletons(skelWant);
+  // Tracked tabs ignore the filters (see jobs.mjs), so the filter row is hidden there, but search and sort
+  // still work and a long Applied list is unusable without them.
+  // Only the board's own filters are hidden on a tracked tab; search and sort still work there.
+  for (const el2 of document.querySelectorAll(".filters > *"))
+    el2.hidden = !!view && !["q", "sort"].includes(el2.id || el2.querySelector?.("select,input")?.id);
+  document.querySelector(".filters").hidden = false;
+  if (view && !tabSorted.has(view)) { $("sort").value = "date"; tabSorted.add(view); }
+  load();
+}
+
 // The countries the person picked in setup, and what the board knows about each (its regions, with names).
 let boardCountries = [],
   countryMeta = [];
@@ -1721,21 +1769,12 @@ async function init() {
   });
   for (const b of document.querySelectorAll(".tabs button"))
     b.addEventListener("click", () => {
-      view = b.dataset.view;
-      drawSkeletons(skelWant);
       for (const x of document.querySelectorAll(".tabs button")) {
         x.classList.toggle("on", x === b);
         if (x === b) x.setAttribute("aria-current", "true");
         else x.removeAttribute("aria-current");
       }
-      // Tracked tabs ignore the filters (see jobs.mjs), so the filter row is hidden there, but search and sort
-      // still work and a long Applied list is unusable without them.
-      // Only the board's own filters are hidden on a tracked tab; search and sort still work there.
-      for (const el2 of document.querySelectorAll(".filters > *"))
-        el2.hidden = !!view && !["q", "sort"].includes(el2.id || el2.querySelector?.("select,input")?.id);
-      document.querySelector(".filters").hidden = false;
-      if (view && !tabSorted.has(view)) { $("sort").value = "date"; tabSorted.add(view); }
-      load();
+      showList(b.dataset.view);
     });
   $("pasteGo").addEventListener("click", async () => {
     const url = $("pasteUrl").value.trim();
@@ -1783,6 +1822,8 @@ async function init() {
     await api("/api/refresh", { method: "POST" });
     poll();
   });
+  show(location.hash);
+  window.addEventListener("hashchange", () => show(location.hash));
   poll();
 }
 init().catch((e) => {
