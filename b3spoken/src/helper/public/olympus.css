@@ -1,34 +1,96 @@
-/* The Olympus identity: a dark ground, gold, and stone. The --oly-* tokens below are the palette; the block after
-   them is where app.css's own tokens are pointed at these, so one change of colour reaches both stylesheets and
-   both pages. Nothing here fetches anything: the ornament is gradients and SVG written into this file. */
+/* The Olympus identity, ported from the mockup the owner signed off (docs/superpowers/specs/2026-12-31-olympus-ui-design.md
+   names it as the visual reference). Everything here is paint: colours, stone, gold and ornament. The ornament is
+   CSS gradients and SVG written into this file, and the one binary the identity needs — the Cormorant Garamond
+   face — ships with the app and is served from it. Nothing is fetched from the network at runtime.
+   The --oly-* tokens are the palette; the block after them points app.css's own tokens at these, so one change of
+   colour reaches both stylesheets and both pages. */
+
+/* The serif the identity is set in. The mockup linked Google Fonts; a desktop app that reads the network for its
+   typeface is a desktop app that looks wrong offline, so the two weights the design uses ship as files
+   (b3spoken/src/helper/public/fonts, registered in STATIC and ASSET_FILES, served under /fonts). Both are woff2,
+   which every Chromium in an Electron-era shell reads. Only 600 and 700 exist, which is why nothing below is set
+   in the serif at a lighter weight: a lighter one would be synthesised. The fallbacks are real Garamond-adjacent
+   faces, so a failed load degrades to a serif of the same colour rather than to the system sans. */
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("/fonts/CormorantGaramond-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("/fonts/CormorantGaramond-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --oly-bg: #0d1220;        /* the page */
   --oly-panel: #161d2f;     /* cards, rail, top bar */
-  --oly-ink: #ede8da;       /* body text */
-  --oly-muted: #a9aabb;     /* secondary text */
+  --oly-ink: #f3ede1;       /* body text */
+  --oly-muted: #93a3b7;     /* secondary text */
   --oly-line: #2e3850;      /* decorative borders and dividers */
-  --oly-gold: #d9b45f;      /* accent: text, rings, the active item */
+  --oly-hair: rgba(142, 168, 204, .19);  /* the divider between a row's bays */
+  --oly-gold: #d9b878;      /* accent: text, rings, the active item */
+  --oly-gold-hi: #f8e8c2;   /* the lit end of a gilded face */
+  --oly-gold-mid: #c4a267;  /* a rim or a medallion's edge */
   --oly-gold-dim: #a68d57;  /* quieter gold: ornament and secondary labels */
   --oly-gold-deep: #9a803f; /* the darkest gold that still reads against a card: edges and rims */
-  --oly-gold-cast: #bd9949; /* the dark end of a gilded face; dark text on it is 6.95:1 */
+  --oly-gold-cast: #a8863f; /* the dark end of a gilded face; dark text on it is 5.13:1 */
+  --oly-hair-gold: rgba(201, 167, 108, .34);
   --oly-ok: #6fcf97;
   --oly-warn: #f0a35a;      /* oranger than the gold, so a warning does not read as an accent */
   --oly-bad: #ff8a80;
   --rail-w: 232px;          /* the navigation rail */
   --oly-ground:
-    radial-gradient(130% 70% at 50% -16%, rgba(217, 180, 95, .07), transparent 62%),
-    radial-gradient(100% 60% at 50% 112%, rgba(0, 0, 0, .5), transparent 72%);
-  /* Aged marble, lit from the top left: the column, the capital and base, and the job plates are cut from these. */
+    radial-gradient(1200px 620px at 22% -10%, rgba(37, 60, 94, .55) 0%, transparent 62%),
+    radial-gradient(900px 520px at 96% 0%, rgba(28, 46, 74, .45) 0%, transparent 58%);
+  /* Cast metal, lit from above: the active rail item, a primary button, the way to apply. */
+  --oly-gold-face: linear-gradient(177deg, #f3dfb2 0%, #ddb978 34%, #c29e60 66%, #a8863f 100%);
+  /* A card's face: the ground showing through dark glass, lighter at the top left corner. */
+  --oly-card-face: linear-gradient(161deg, rgba(23, 34, 52, .88) 0%, rgba(12, 19, 31, .92) 58%, rgba(8, 13, 22, .95) 100%);
+  /* Aged marble, lit from the top left: the job plates are cut from these. */
   --oly-marble: #e2dccb;    /* the lit face */
   --oly-marble-dim: #a69c86;/* the shaded face, and the worst case a plate's letter has to read against */
-  --oly-marble-deep: #3b3324;
   --oly-stone-ink: #241f14; /* a letter cut into marble */
   --oly-well: #0b101e;      /* sunk below a card: the fit ring's medallion */
-  /* Ornament, inline in this stylesheet so nothing is fetched and no image file ships.
-     The meander is a running Greek key: a dark copy a pixel low, then the gold one, so it reads as cut rather
-     than printed. The wreath is two laurel branches, each leaf pointed at both ends with its midrib drawn. */
+  /* Veining. A fractal-noise turbulence displaces a set of straight strokes, which is what makes a vein wander
+     and fork the way stone does rather than reading as a scratch. Two sizes: the large one is the page's ground,
+     the small one is the rail's wall and the veil over the column's shaft. Both are drawn here, as data, so no
+     image file ships and nothing is fetched. */
+  --oly-vein: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1500' height='1500' viewBox='0 0 1500 1500'%3E%3Cfilter id='f' x='-30%25' y='-30%25' width='160%25' height='160%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0022 0.0042' numOctaves='5' seed='9' result='t'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='t' scale='205' xChannelSelector='R' yChannelSelector='G'/%3E%3CfeGaussianBlur stdDeviation='0.85'/%3E%3C/filter%3E%3Cg filter='url(%23f)' stroke='%239db4d2' fill='none' stroke-linecap='round'%3E%3Cpath d='M-320 -401 L1820 -1051' stroke-width='2.1' opacity='0.5'/%3E%3Cpath d='M-320 -195 L1820 -1093' stroke-width='2.0' opacity='0.39'/%3E%3Cpath d='M-320 -43 L1820 -801' stroke-width='2.2' opacity='0.29'/%3E%3Cpath d='M-320 21 L1820 -579' stroke-width='1.0' opacity='0.37'/%3E%3Cpath d='M-320 211 L1820 -503' stroke-width='1.8' opacity='0.41'/%3E%3Cpath d='M-320 346 L1820 -548' stroke-width='1.2' opacity='0.3'/%3E%3Cpath d='M-320 627 L1820 -285' stroke-width='1.5' opacity='0.49'/%3E%3Cpath d='M-320 684 L1820 93' stroke-width='1.9' opacity='0.36'/%3E%3Cpath d='M-320 856 L1820 336' stroke-width='2.6' opacity='0.19'/%3E%3Cpath d='M-320 1104 L1820 474' stroke-width='2.5' opacity='0.25'/%3E%3Cpath d='M-320 1191 L1820 523' stroke-width='1.4' opacity='0.27'/%3E%3Cpath d='M-320 1447 L1820 580' stroke-width='1.9' opacity='0.26'/%3E%3Cpath d='M-320 1588 L1820 968' stroke-width='2.5' opacity='0.52'/%3E%3Cpath d='M-320 1703 L1820 1172' stroke-width='1.5' opacity='0.25'/%3E%3Cpath d='M-320 1848 L1820 1193' stroke-width='0.9' opacity='0.31'/%3E%3Cpath d='M1035 1000 L1237 869' stroke-width='1.2' opacity='0.12'/%3E%3Cpath d='M527 1476 L849 1246' stroke-width='0.8' opacity='0.23'/%3E%3Cpath d='M1243 160 L1447 -14' stroke-width='1.4' opacity='0.34'/%3E%3Cpath d='M532 1530 L844 1211' stroke-width='1.3' opacity='0.2'/%3E%3Cpath d='M984 1522 L1181 1378' stroke-width='1.2' opacity='0.26'/%3E%3Cpath d='M202 43 L677 -364' stroke-width='1.3' opacity='0.22'/%3E%3Cpath d='M849 526 L1423 131' stroke-width='1.3' opacity='0.13'/%3E%3Cpath d='M1332 1399 L1843 1000' stroke-width='0.8' opacity='0.21'/%3E%3Cpath d='M-14 226 L326 -9' stroke-width='0.9' opacity='0.14'/%3E%3Cpath d='M364 1692 L860 1356' stroke-width='0.8' opacity='0.18'/%3E%3Cpath d='M163 1435 L399 1285' stroke-width='1.2' opacity='0.18'/%3E%3Cpath d='M790 130 L1220 -299' stroke-width='1.5' opacity='0.24'/%3E%3Cpath d='M631 -135 L944 -313' stroke-width='0.8' opacity='0.17'/%3E%3Cpath d='M1133 663 L1355 441' stroke-width='1.4' opacity='0.11'/%3E%3Cpath d='M810 484 L1311 41' stroke-width='1.5' opacity='0.25'/%3E%3Cpath d='M71 1091 L684 755' stroke-width='0.6' opacity='0.21'/%3E%3Cpath d='M105 -80 L643 -482' stroke-width='0.6' opacity='0.34'/%3E%3Cpath d='M1070 1545 L1366 1409' stroke-width='1.0' opacity='0.23'/%3E%3Cpath d='M1294 450 L1665 138' stroke-width='1.0' opacity='0.33'/%3E%3Cpath d='M30 572 L631 300' stroke-width='1.5' opacity='0.26'/%3E%3Cpath d='M822 1577 L1128 1300' stroke-width='1.0' opacity='0.23'/%3E%3Cpath d='M922 1576 L1313 1269' stroke-width='1.3' opacity='0.3'/%3E%3Cpath d='M1222 1003 L1629 591' stroke-width='0.8' opacity='0.25'/%3E%3Cpath d='M1168 375 L1712 -10' stroke-width='1.3' opacity='0.28'/%3E%3Cpath d='M401 496 L825 112' stroke-width='1.4' opacity='0.22'/%3E%3Cpath d='M1384 313 L1731 102' stroke-width='1.0' opacity='0.31'/%3E%3Cpath d='M1125 1179 L1634 778' stroke-width='0.8' opacity='0.19'/%3E%3Cpath d='M1496 636 L1873 454' stroke-width='0.7' opacity='0.32'/%3E%3C/g%3E%3C/svg%3E");
+  --oly-vein-s: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='620' height='620' viewBox='0 0 620 620'%3E%3Cfilter id='f' x='-30%25' y='-30%25' width='160%25' height='160%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0022 0.0042' numOctaves='5' seed='9' result='t'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='t' scale='205' xChannelSelector='R' yChannelSelector='G'/%3E%3CfeGaussianBlur stdDeviation='0.6'/%3E%3C/filter%3E%3Cg filter='url(%23f)' stroke='%239db4d2' fill='none' stroke-linecap='round'%3E%3Cpath d='M-320 -459 L940 -1193' stroke-width='2.0' opacity='0.46'/%3E%3Cpath d='M-320 -254 L940 -884' stroke-width='2.6' opacity='0.39'/%3E%3Cpath d='M-320 -85 L940 -698' stroke-width='1.7' opacity='0.29'/%3E%3Cpath d='M-320 15 L940 -512' stroke-width='1.5' opacity='0.44'/%3E%3Cpath d='M-320 188 L940 -406' stroke-width='2.2' opacity='0.29'/%3E%3Cpath d='M-320 374 L940 -501' stroke-width='0.9' opacity='0.52'/%3E%3Cpath d='M-320 604 L940 -310' stroke-width='2.4' opacity='0.45'/%3E%3Cpath d='M-320 679 L940 -9' stroke-width='1.8' opacity='0.48'/%3E%3Cpath d='M-320 923 L940 215' stroke-width='0.8' opacity='0.5'/%3E%3Cpath d='M-320 1016 L940 433' stroke-width='2.3' opacity='0.21'/%3E%3Cpath d='M-320 1190 L940 388' stroke-width='2.1' opacity='0.36'/%3E%3Cpath d='M-320 1354 L940 739' stroke-width='2.0' opacity='0.39'/%3E%3Cpath d='M-320 1604 L940 964' stroke-width='0.9' opacity='0.28'/%3E%3Cpath d='M-320 1751 L940 895' stroke-width='2.2' opacity='0.51'/%3E%3Cpath d='M-320 1904 L940 1011' stroke-width='0.9' opacity='0.43'/%3E%3Cpath d='M372 646 L699 355' stroke-width='1.4' opacity='0.34'/%3E%3Cpath d='M219 98 L605 -82' stroke-width='1.0' opacity='0.19'/%3E%3Cpath d='M296 195 L559 -72' stroke-width='0.6' opacity='0.3'/%3E%3Cpath d='M307 -198 L657 -541' stroke-width='1.1' opacity='0.25'/%3E%3Cpath d='M385 423 L720 199' stroke-width='1.1' opacity='0.16'/%3E%3Cpath d='M-26 441 L344 246' stroke-width='0.8' opacity='0.31'/%3E%3Cpath d='M113 51 L329 -145' stroke-width='1.4' opacity='0.16'/%3E%3Cpath d='M239 183 L514 17' stroke-width='1.2' opacity='0.35'/%3E%3Cpath d='M47 216 L693 -75' stroke-width='1.5' opacity='0.27'/%3E%3Cpath d='M154 302 L548 -3' stroke-width='0.7' opacity='0.34'/%3E%3Cpath d='M-34 375 L187 212' stroke-width='0.9' opacity='0.31'/%3E%3Cpath d='M-142 657 L132 384' stroke-width='0.8' opacity='0.19'/%3E%3Cpath d='M229 54 L489 -144' stroke-width='1.4' opacity='0.28'/%3E%3Cpath d='M-51 807 L224 650' stroke-width='1.0' opacity='0.18'/%3E%3Cpath d='M465 338 L1076 -14' stroke-width='0.5' opacity='0.17'/%3E%3Cpath d='M174 614 L458 471' stroke-width='1.1' opacity='0.22'/%3E%3Cpath d='M395 724 L943 332' stroke-width='0.6' opacity='0.27'/%3E%3Cpath d='M-58 586 L366 149' stroke-width='1.2' opacity='0.36'/%3E%3Cpath d='M-176 70 L247 -270' stroke-width='0.7' opacity='0.36'/%3E%3Cpath d='M231 63 L700 -292' stroke-width='1.5' opacity='0.35'/%3E%3Cpath d='M-64 -55 L165 -229' stroke-width='0.7' opacity='0.28'/%3E%3Cpath d='M605 -56 L851 -180' stroke-width='1.2' opacity='0.14'/%3E%3Cpath d='M351 764 L674 518' stroke-width='1.4' opacity='0.27'/%3E%3Cpath d='M-15 -12 L522 -427' stroke-width='1.2' opacity='0.26'/%3E%3Cpath d='M-153 418 L341 73' stroke-width='1.2' opacity='0.12'/%3E%3Cpath d='M-192 196 L233 -20' stroke-width='0.9' opacity='0.26'/%3E%3Cpath d='M528 38 L862 -116' stroke-width='1.1' opacity='0.31'/%3E%3Cpath d='M50 198 L297 -3' stroke-width='1.4' opacity='0.19'/%3E%3C/g%3E%3C/svg%3E");
+  /* Ornament. The meander is a running Greek key: a dark copy a pixel low, then the gold one, so it reads as cut
+     rather than printed. The laurel wreath is two branches, each leaf pointed at both ends. The spray is the
+     same hand, opened out, and sits at the end of the dashboard's hero. */
   --oly-meander: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='16'%20height='16'%20viewBox='0%200%2016%2016'%3E%3Cg%20fill='none'%20stroke-width='2'%3E%3Cpath%20d='M0%2012h16M2%2012V2h10v8H6V6h4'%20stroke='%23070b14'%20transform='translate(0%201.3)'/%3E%3Cpath%20d='M0%2012h16M2%2012V2h10v8H6V6h4'%20stroke='%23a68d57'/%3E%3C/g%3E%3C/svg%3E");
-  --oly-wreath: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='40'%20height='38'%20viewBox='0%200%2040%2038'%3E%3Cg%3E%3Cpath%20d='M19.6%2034.8C26.4%2033.6%2030.8%2028.4%2032.2%2022C33%2018%2032.8%2013.4%2031.8%209.4'%20fill='none'%20stroke='%23d9b45f'%20stroke-width='1.6'%20stroke-linecap='round'/%3E%3Cg%20transform='translate(19.4%2034.2)%20rotate(-22)%20scale(1.6)'%3E%3Cpath%20d='M0%200C3.2%20-1.6%207%20-3.6%2010.4%20-4.4C8.6%20-1.2%204.4%201.1%200%200Z'%20fill='%23d9b45f'/%3E%3Cpath%20d='M0.6%20-0.4C3.6%20-1.8%207.2%20-3.3%209.8%20-4.1'%20fill='none'%20stroke='%238a6f33'%20stroke-width='.6'/%3E%3C/g%3E%3Cg%20transform='translate(25.8%2030.2)%20rotate(-50)%20scale(1.6)'%3E%3Cpath%20d='M0%200C3.2%20-1.6%207%20-3.6%2010.4%20-4.4C8.6%20-1.2%204.4%201.1%200%200Z'%20fill='%23d9b45f'/%3E%3Cpath%20d='M0.6%20-0.4C3.6%20-1.8%207.2%20-3.3%209.8%20-4.1'%20fill='none'%20stroke='%238a6f33'%20stroke-width='.6'/%3E%3C/g%3E%3Cg%20transform='translate(30.4%2023.4)%20rotate(-80)%20scale(1.5)'%3E%3Cpath%20d='M0%200C3.2%20-1.6%207%20-3.6%2010.4%20-4.4C8.6%20-1.2%204.4%201.1%200%200Z'%20fill='%23d9b45f'/%3E%3Cpath%20d='M0.6%20-0.4C3.6%20-1.8%207.2%20-3.3%209.8%20-4.1'%20fill='none'%20stroke='%238a6f33'%20stroke-width='.6'/%3E%3C/g%3E%3Cg%20transform='translate(31.4%2014.2)%20rotate(-110)%20scale(1.35)'%3E%3Cpath%20d='M0%200C3.2%20-1.6%207%20-3.6%2010.4%20-4.4C8.6%20-1.2%204.4%201.1%200%200Z'%20fill='%23d9b45f'/%3E%3Cpath%20d='M0.6%20-0.4C3.6%20-1.8%207.2%20-3.3%209.8%20-4.1'%20fill='none'%20stroke='%238a6f33'%20stroke-width='.6'/%3E%3C/g%3E%3C/g%3E%3Cg%20transform='translate(40%200)%20scale(-1%201)'%3E%3Cg%3E%3Cpath%20d='M19.6%2034.8C26.4%2033.6%2030.8%2028.4%2032.2%2022C33%2018%2032.8%2013.4%2031.8%209.4'%20fill='none'%20stroke='%23d9b45f'%20stroke-width='1.6'%20stroke-linecap='round'/%3E%3Cg%20transform='translate(19.4%2034.2)%20rotate(-22)%20scale(1.6)'%3E%3Cpath%20d='M0%200C3.2%20-1.6%207%20-3.6%2010.4%20-4.4C8.6%20-1.2%204.4%201.1%200%200Z'%20fill='%23d9b45f'/%3E%3Cpath%20d='M0.6%20-0.4C3.6%20-1.8%207.2%20-3.3%209.8%20-4.1'%20fill='none'%20stroke='%238a6f33'%20stroke-width='.6'/%3E%3C/g%3E%3Cg%20transform='translate(25.8%2030.2)%20rotate(-50)%20scale(1.6)'%3E%3Cpath%20d='M0%200C3.2%20-1.6%207%20-3.6%2010.4%20-4.4C8.6%20-1.2%204.4%201.1%200%200Z'%20fill='%23d9b45f'/%3E%3Cpath%20d='M0.6%20-0.4C3.6%20-1.8%207.2%20-3.3%209.8%20-4.1'%20fill='none'%20stroke='%238a6f33'%20stroke-width='.6'/%3E%3C/g%3E%3Cg%20transform='translate(30.4%2023.4)%20rotate(-80)%20scale(1.5)'%3E%3Cpath%20d='M0%200C3.2%20-1.6%207%20-3.6%2010.4%20-4.4C8.6%20-1.2%204.4%201.1%200%200Z'%20fill='%23d9b45f'/%3E%3Cpath%20d='M0.6%20-0.4C3.6%20-1.8%207.2%20-3.3%209.8%20-4.1'%20fill='none'%20stroke='%238a6f33'%20stroke-width='.6'/%3E%3C/g%3E%3Cg%20transform='translate(31.4%2014.2)%20rotate(-110)%20scale(1.35)'%3E%3Cpath%20d='M0%200C3.2%20-1.6%207%20-3.6%2010.4%20-4.4C8.6%20-1.2%204.4%201.1%200%200Z'%20fill='%23d9b45f'/%3E%3Cpath%20d='M0.6%20-0.4C3.6%20-1.8%207.2%20-3.3%209.8%20-4.1'%20fill='none'%20stroke='%238a6f33'%20stroke-width='.6'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3Cpath%20d='M16.4%2035.2h7.2'%20stroke='%23d9b45f'%20stroke-width='1.8'%20stroke-linecap='round'/%3E%3C/svg%3E");
+  --oly-key: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Cpath d='M4 30V5h26v22H11V11h13v9h-6v-4' fill='none' stroke='%23d2b075' stroke-width='3'/%3E%3C/svg%3E");
+  --oly-wreath: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-52 -48 104 92'%3E%3Cdefs%3E%3ClinearGradient id='lg' x1='0' y1='1' x2='0' y2='0'%3E%3Cstop offset='0' stop-color='%238a6f3f'/%3E%3Cstop offset='.48' stop-color='%23d7b878'/%3E%3Cstop offset='1' stop-color='%23f6e4bb'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg%3E%3Cg fill='url(%23lg)'%3E%3Cpath d='M9.47 31.21C15.92 28.18 14.22 19.13 11.78 13.86C8.04 18.31 4.03 26.6 9.47 31.21Z'/%3E%3Cpath d='M14.47 32.35C13.95 38.18 20.94 40.38 25.61 40.61C24.03 36.22 19.89 30.16 14.47 32.35Z'/%3E%3Cpath d='M16.41 27.77C21.54 23.54 17.91 15.75 14.47 11.55C12.12 16.44 10.42 24.86 16.41 27.77Z'/%3E%3Cpath d='M21.29 27.79C22.22 33.16 29.04 33.46 33.29 32.54C30.82 28.97 25.64 24.52 21.29 27.79Z'/%3E%3Cpath d='M21.81 23.01C25.36 17.96 20.19 11.88 16.08 8.97C15.18 13.92 15.73 21.89 21.81 23.01Z'/%3E%3Cpath d='M26.43 21.84C28.6 26.39 34.76 24.97 38.32 23.1C35.23 20.52 29.5 17.84 26.43 21.84Z'/%3E%3Cpath d='M25.63 17.14C27.54 11.77 21.44 7.64 17.07 6.06C17.49 10.69 19.95 17.64 25.63 17.14Z'/%3E%3Cpath d='M29.78 14.76C32.81 18.27 37.93 15.51 40.64 12.99C37.27 11.45 31.54 10.46 29.78 14.76Z'/%3E%3Cpath d='M27.81 10.32C28.24 5.12 21.86 2.89 17.62 2.52C19.08 6.52 22.89 12.1 27.81 10.32Z'/%3E%3Cpath d='M31.25 6.8C34.72 9.23 38.63 5.63 40.46 2.78C37.13 2.19 31.83 2.6 31.25 6.8Z'/%3E%3Cpath d='M28.26 2.74C27.53 -1.96 21.41 -2.55 17.59 -1.97C19.74 1.26 24.3 5.36 28.26 2.74Z'/%3E%3Cpath d='M30.77 -1.78C34.32 -0.34 37.04 -4.31 38.07 -7.19C35.01 -7.04 30.43 -5.6 30.77 -1.78Z'/%3E%3Cpath d='M26.88 -5.42C25.33 -9.41 19.85 -8.76 16.59 -7.51C19.1 -5.09 23.9 -2.35 26.88 -5.42Z'/%3E%3Cpath d='M28.27 -10.74C31.64 -10.13 33.31 -14.09 33.69 -16.8C31.04 -16.12 27.28 -14.02 28.27 -10.74Z'/%3E%3Cpath d='M23.56 -13.95C21.54 -17.17 16.86 -15.67 14.23 -14.02C16.83 -12.34 21.49 -10.77 23.56 -13.95Z'/%3E%3Cpath d='M23.7 -19.86C26.72 -19.87 27.53 -23.58 27.43 -25.99C25.24 -24.97 22.32 -22.55 23.7 -19.86Z'/%3E%3Cpath d='M18.2 -22.64C15.97 -25.1 12.16 -23.11 10.15 -21.29C12.64 -20.23 16.89 -19.58 18.2 -22.64Z'/%3E%3Cpath d='M16.99 -28.93C19.58 -29.36 19.74 -32.65 19.32 -34.7C17.59 -33.52 15.43 -31.04 16.99 -28.93Z'/%3E%3Cpath d='M10.7 -31.25C8.49 -33.04 5.53 -30.84 4.06 -29.04C6.31 -28.48 10 -28.48 10.7 -31.25Z'/%3E%3C/g%3E%3Cpath d='M5 34C34 28 40 -6 10 -34' fill='none' stroke='url(%23lg)' stroke-width='2.0' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='scale(-1,1)'%3E%3Cg fill='url(%23lg)'%3E%3Cpath d='M9.47 31.21C15.92 28.18 14.22 19.13 11.78 13.86C8.04 18.31 4.03 26.6 9.47 31.21Z'/%3E%3Cpath d='M14.47 32.35C13.95 38.18 20.94 40.38 25.61 40.61C24.03 36.22 19.89 30.16 14.47 32.35Z'/%3E%3Cpath d='M16.41 27.77C21.54 23.54 17.91 15.75 14.47 11.55C12.12 16.44 10.42 24.86 16.41 27.77Z'/%3E%3Cpath d='M21.29 27.79C22.22 33.16 29.04 33.46 33.29 32.54C30.82 28.97 25.64 24.52 21.29 27.79Z'/%3E%3Cpath d='M21.81 23.01C25.36 17.96 20.19 11.88 16.08 8.97C15.18 13.92 15.73 21.89 21.81 23.01Z'/%3E%3Cpath d='M26.43 21.84C28.6 26.39 34.76 24.97 38.32 23.1C35.23 20.52 29.5 17.84 26.43 21.84Z'/%3E%3Cpath d='M25.63 17.14C27.54 11.77 21.44 7.64 17.07 6.06C17.49 10.69 19.95 17.64 25.63 17.14Z'/%3E%3Cpath d='M29.78 14.76C32.81 18.27 37.93 15.51 40.64 12.99C37.27 11.45 31.54 10.46 29.78 14.76Z'/%3E%3Cpath d='M27.81 10.32C28.24 5.12 21.86 2.89 17.62 2.52C19.08 6.52 22.89 12.1 27.81 10.32Z'/%3E%3Cpath d='M31.25 6.8C34.72 9.23 38.63 5.63 40.46 2.78C37.13 2.19 31.83 2.6 31.25 6.8Z'/%3E%3Cpath d='M28.26 2.74C27.53 -1.96 21.41 -2.55 17.59 -1.97C19.74 1.26 24.3 5.36 28.26 2.74Z'/%3E%3Cpath d='M30.77 -1.78C34.32 -0.34 37.04 -4.31 38.07 -7.19C35.01 -7.04 30.43 -5.6 30.77 -1.78Z'/%3E%3Cpath d='M26.88 -5.42C25.33 -9.41 19.85 -8.76 16.59 -7.51C19.1 -5.09 23.9 -2.35 26.88 -5.42Z'/%3E%3Cpath d='M28.27 -10.74C31.64 -10.13 33.31 -14.09 33.69 -16.8C31.04 -16.12 27.28 -14.02 28.27 -10.74Z'/%3E%3Cpath d='M23.56 -13.95C21.54 -17.17 16.86 -15.67 14.23 -14.02C16.83 -12.34 21.49 -10.77 23.56 -13.95Z'/%3E%3Cpath d='M23.7 -19.86C26.72 -19.87 27.53 -23.58 27.43 -25.99C25.24 -24.97 22.32 -22.55 23.7 -19.86Z'/%3E%3Cpath d='M18.2 -22.64C15.97 -25.1 12.16 -23.11 10.15 -21.29C12.64 -20.23 16.89 -19.58 18.2 -22.64Z'/%3E%3Cpath d='M16.99 -28.93C19.58 -29.36 19.74 -32.65 19.32 -34.7C17.59 -33.52 15.43 -31.04 16.99 -28.93Z'/%3E%3Cpath d='M10.7 -31.25C8.49 -33.04 5.53 -30.84 4.06 -29.04C6.31 -28.48 10 -28.48 10.7 -31.25Z'/%3E%3C/g%3E%3Cpath d='M5 34C34 28 40 -6 10 -34' fill='none' stroke='url(%23lg)' stroke-width='2.0' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E");
+  --oly-spray: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-122 -62 244 74'%3E%3Cdefs%3E%3ClinearGradient id='lg' x1='0' y1='1' x2='0' y2='0'%3E%3Cstop offset='0' stop-color='%238a6f3f'/%3E%3Cstop offset='.48' stop-color='%23d7b878'/%3E%3Cstop offset='1' stop-color='%23f6e4bb'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg%3E%3Cg fill='url(%23lg)'%3E%3Cpath d='M9.39 -1.96C18.77 -2.18 22.85 -14.54 23.57 -22.55C16.34 -19.02 6.25 -10.8 9.39 -1.96Z'/%3E%3Cpath d='M17.32 0.49C15.64 7.98 24.6 13.2 30.78 15.05C29.43 8.75 24.92 -0.6 17.32 0.49Z'/%3E%3Cpath d='M24.41 -3.2C33.14 -3.84 36.41 -15.57 36.73 -23.08C30.15 -19.46 21.09 -11.31 24.41 -3.2Z'/%3E%3Cpath d='M31.82 -1.09C30.64 5.96 39.25 10.39 45.1 11.82C43.51 6.01 38.84 -2.46 31.82 -1.09Z'/%3E%3Cpath d='M38.08 -5.08C46.15 -6.17 48.55 -17.25 48.44 -24.24C42.53 -20.5 34.58 -12.43 38.08 -5.08Z'/%3E%3Cpath d='M45.04 -3.33C44.4 3.26 52.64 6.84 58.14 7.81C56.3 2.53 51.44 -5.02 45.04 -3.33Z'/%3E%3Cpath d='M50.46 -7.63C57.81 -9.2 59.28 -19.59 58.71 -26.03C53.52 -22.17 46.74 -14.16 50.46 -7.63Z'/%3E%3Cpath d='M57.02 -6.29C56.94 -0.19 64.79 2.49 69.92 2.97C67.82 -1.74 62.77 -8.31 57.02 -6.29Z'/%3E%3Cpath d='M61.58 -10.89C68.16 -12.95 68.65 -22.59 67.6 -28.44C63.18 -24.46 57.65 -16.55 61.58 -10.89Z'/%3E%3Cpath d='M67.8 -10.01C68.3 -4.47 75.7 -2.73 80.41 -2.75C78.06 -6.83 72.85 -12.36 67.8 -10.01Z'/%3E%3Cpath d='M71.47 -14.89C77.21 -17.42 76.71 -26.22 75.2 -31.42C71.6 -27.37 67.37 -19.64 71.47 -14.89Z'/%3E%3Cpath d='M77.42 -14.56C78.47 -9.63 85.33 -8.84 89.58 -9.34C87.02 -12.77 81.71 -17.2 77.42 -14.56Z'/%3E%3Cpath d='M80.18 -19.68C85.01 -22.61 83.58 -30.45 81.64 -34.95C78.88 -30.9 75.99 -23.47 80.18 -19.68Z'/%3E%3Cpath d='M85.9 -19.97C87.44 -15.73 93.65 -15.84 97.38 -16.79C94.67 -19.53 89.4 -22.82 85.9 -19.97Z'/%3E%3Cpath d='M87.76 -25.3C91.64 -28.5 89.39 -35.26 87.13 -39C85.22 -35.07 83.61 -28.13 87.76 -25.3Z'/%3E%3Cpath d='M93.27 -26.3C95.18 -22.8 100.63 -23.69 103.78 -25C101.04 -27.03 95.98 -29.23 93.27 -26.3Z'/%3E%3Cpath d='M94.27 -31.78C97.19 -35.08 94.36 -40.69 91.91 -43.66C90.78 -39.98 90.31 -33.71 94.27 -31.78Z'/%3E%3Cpath d='M99.55 -33.59C101.66 -30.84 106.26 -32.31 108.82 -33.83C106.18 -35.22 101.51 -36.44 99.55 -33.59Z'/%3E%3Cpath d='M99.75 -39.2C101.8 -42.39 98.67 -46.84 96.21 -49.08C95.73 -45.79 96.15 -40.36 99.75 -39.2Z'/%3E%3C/g%3E%3Cpath d='M0 0C54 -2 86 -13 102 -40' fill='none' stroke='url(%23lg)' stroke-width='2.2' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='scale(-1,1)'%3E%3Cg fill='url(%23lg)'%3E%3Cpath d='M9.39 -1.96C18.77 -2.18 22.85 -14.54 23.57 -22.55C16.34 -19.02 6.25 -10.8 9.39 -1.96Z'/%3E%3Cpath d='M17.32 0.49C15.64 7.98 24.6 13.2 30.78 15.05C29.43 8.75 24.92 -0.6 17.32 0.49Z'/%3E%3Cpath d='M24.41 -3.2C33.14 -3.84 36.41 -15.57 36.73 -23.08C30.15 -19.46 21.09 -11.31 24.41 -3.2Z'/%3E%3Cpath d='M31.82 -1.09C30.64 5.96 39.25 10.39 45.1 11.82C43.51 6.01 38.84 -2.46 31.82 -1.09Z'/%3E%3Cpath d='M38.08 -5.08C46.15 -6.17 48.55 -17.25 48.44 -24.24C42.53 -20.5 34.58 -12.43 38.08 -5.08Z'/%3E%3Cpath d='M45.04 -3.33C44.4 3.26 52.64 6.84 58.14 7.81C56.3 2.53 51.44 -5.02 45.04 -3.33Z'/%3E%3Cpath d='M50.46 -7.63C57.81 -9.2 59.28 -19.59 58.71 -26.03C53.52 -22.17 46.74 -14.16 50.46 -7.63Z'/%3E%3Cpath d='M57.02 -6.29C56.94 -0.19 64.79 2.49 69.92 2.97C67.82 -1.74 62.77 -8.31 57.02 -6.29Z'/%3E%3Cpath d='M61.58 -10.89C68.16 -12.95 68.65 -22.59 67.6 -28.44C63.18 -24.46 57.65 -16.55 61.58 -10.89Z'/%3E%3Cpath d='M67.8 -10.01C68.3 -4.47 75.7 -2.73 80.41 -2.75C78.06 -6.83 72.85 -12.36 67.8 -10.01Z'/%3E%3Cpath d='M71.47 -14.89C77.21 -17.42 76.71 -26.22 75.2 -31.42C71.6 -27.37 67.37 -19.64 71.47 -14.89Z'/%3E%3Cpath d='M77.42 -14.56C78.47 -9.63 85.33 -8.84 89.58 -9.34C87.02 -12.77 81.71 -17.2 77.42 -14.56Z'/%3E%3Cpath d='M80.18 -19.68C85.01 -22.61 83.58 -30.45 81.64 -34.95C78.88 -30.9 75.99 -23.47 80.18 -19.68Z'/%3E%3Cpath d='M85.9 -19.97C87.44 -15.73 93.65 -15.84 97.38 -16.79C94.67 -19.53 89.4 -22.82 85.9 -19.97Z'/%3E%3Cpath d='M87.76 -25.3C91.64 -28.5 89.39 -35.26 87.13 -39C85.22 -35.07 83.61 -28.13 87.76 -25.3Z'/%3E%3Cpath d='M93.27 -26.3C95.18 -22.8 100.63 -23.69 103.78 -25C101.04 -27.03 95.98 -29.23 93.27 -26.3Z'/%3E%3Cpath d='M94.27 -31.78C97.19 -35.08 94.36 -40.69 91.91 -43.66C90.78 -39.98 90.31 -33.71 94.27 -31.78Z'/%3E%3Cpath d='M99.55 -33.59C101.66 -30.84 106.26 -32.31 108.82 -33.83C106.18 -35.22 101.51 -36.44 99.55 -33.59Z'/%3E%3Cpath d='M99.75 -39.2C101.8 -42.39 98.67 -46.84 96.21 -49.08C95.73 -45.79 96.15 -40.36 99.75 -39.2Z'/%3E%3C/g%3E%3Cpath d='M0 0C54 -2 86 -13 102 -40' fill='none' stroke='url(%23lg)' stroke-width='2.2' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E");
+  /* The column, in three pieces: an Ionic capital with a real volute, a fluted shaft whose flutes compress
+     toward the silhouette (the axis sits off the left edge, so what is seen is a foreshortened slice), and a
+     stepped plinth. */
+  --oly-cap: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 112 104' preserveAspectRatio='none' aria-hidden='true'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%230a0b0e'/%3E%3Cstop offset='.3' stop-color='%231c1e22'/%3E%3Cstop offset='.64' stop-color='%23303238'/%3E%3Cstop offset='.88' stop-color='%2316171b'/%3E%3Cstop offset='1' stop-color='%230a0b0e'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%2308090b'/%3E%3Cstop offset='.32' stop-color='%2317181c'/%3E%3Cstop offset='.66' stop-color='%23272930'/%3E%3Cstop offset='.9' stop-color='%23121316'/%3E%3Cstop offset='1' stop-color='%2308090b'/%3E%3C/linearGradient%3E%3CradialGradient id='c' cx='.34' cy='.28' r='.85'%3E%3Cstop offset='0' stop-color='%2334363c'/%3E%3Cstop offset='.55' stop-color='%23202227'/%3E%3Cstop offset='1' stop-color='%230d0e11'/%3E%3C/radialGradient%3E%3CradialGradient id='d' cx='.36' cy='.3' r='.8'%3E%3Cstop offset='0' stop-color='%231d1f24'/%3E%3Cstop offset='1' stop-color='%230a0b0e'/%3E%3C/radialGradient%3E%3ClinearGradient id='sh' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23cfc7b8' stop-opacity='.16'/%3E%3Cstop offset='1' stop-color='%23cfc7b8' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='110' height='15' fill='url(%23a)'/%3E%3Crect x='0' y='0' width='110' height='3' fill='url(%23sh)'/%3E%3Crect x='0' y='13.4' width='110' height='1.8' fill='%2304070b' opacity='.9'/%3E%3Cpath d='M0 15.2h107c-2.6 2.8-4.2 5.6-5 8.8H0Z' fill='url(%23b)'/%3E%3Crect x='0' y='24' width='100' height='1.6' fill='%2304070b' opacity='.75'/%3E%3Cpath d='M0 25.6h94c-3 7-5 14-6 23-1 10-7 17-17 19H0Z' fill='url(%23b)'/%3E%3Ccircle cx='72' cy='40' r='18' fill='url(%23d)'/%3E%3Ccircle cx='72' cy='40' r='18' fill='none' stroke='%2307080a' stroke-width='.9'/%3E%3Cg fill='url(%23c)' stroke='%230a0b0e' stroke-width='.45' stroke-linejoin='round'%3E%3Cpath d='M65.82 24.7L67.65 24.2L69.51 23.92L71.38 23.86L73.23 24.01L75.04 24.37L76.78 24.93L78.43 25.69L79.98 26.62L81.39 27.72L82.66 28.96L83.77 30.33L84.7 31.81L85.46 33.38L86.02 35.01L86.39 36.68L86.56 38.37L86.54 40.05L86.32 41.71L85.92 43.32L85.33 44.85L84.58 46.3L83.68 47.64L82.64 48.86L81.47 49.94L80.19 50.87L78.83 51.64L77.4 52.24L75.92 52.67L74.42 52.93L72.91 53L71.41 52.91L69.95 52.64L68.55 52.21L67.21 51.62L65.96 50.9L64.82 50.04L63.79 49.06L62.89 47.98L62.13 46.81L61.51 45.58L61.05 44.29L60.74 42.98L60.58 41.65L60.59 40.32L60.74 39.01L61.04 37.75L61.48 36.54L62.05 35.4L62.75 34.35L63.55 33.4L64.45 32.55L65.42 31.82L66.47 31.22L67.57 30.74L68.7 30.41L69.85 30.2L71 30.13L72.14 30.2L73.25 30.4L74.32 30.71L75.33 31.15L76.27 31.69L77.13 32.34L77.9 33.06L78.58 33.87L79.15 34.73L79.6 35.65L79.95 36.59L80.17 37.56L80.29 38.54L80.28 39.51L80.17 40.46L79.95 41.37L79.63 42.25L79.21 43.06L78.71 43.81L78.14 44.49L77.5 45.09L76.8 45.6L76.06 46.02L75.29 46.34L74.5 46.57L73.7 46.7L72.9 46.74L72.12 46.68L71.36 46.54L70.64 46.31L69.96 46L69.33 45.62L68.76 45.18L68.26 44.68L67.83 44.14L67.47 43.56L67.19 42.96L66.99 42.34L66.86 41.71L66.82 41.08L66.84 40.47L66.94 39.88L67.1 39.31L67.32 38.78L67.6 38.29L67.93 37.85L68.3 37.46L68.7 37.13L69.13 36.86L69.58 36.64L70.04 36.49L70.5 36.39L70.95 36.35L71.4 36.37L71.83 36.44L72.23 36.56L72.6 36.72L72.94 36.92L73.24 37.16L73.5 37.42L73.72 37.7L73.89 38L74.02 38.3L72.78 39.35L72.75 39.2L72.71 39.06L72.63 38.91L72.54 38.77L72.42 38.64L72.27 38.52L72.1 38.42L71.92 38.34L71.72 38.28L71.5 38.25L71.27 38.24L71.03 38.27L70.79 38.33L70.55 38.42L70.32 38.54L70.1 38.7L69.89 38.89L69.7 39.11L69.53 39.36L69.4 39.63L69.29 39.93L69.22 40.25L69.19 40.59L69.2 40.93L69.25 41.28L69.35 41.63L69.49 41.98L69.68 42.31L69.91 42.62L70.18 42.91L70.49 43.18L70.84 43.41L71.22 43.6L71.63 43.74L72.07 43.84L72.52 43.89L72.98 43.88L73.45 43.82L73.92 43.7L74.37 43.52L74.81 43.28L75.23 42.99L75.62 42.65L75.97 42.26L76.28 41.82L76.54 41.33L76.74 40.82L76.88 40.27L76.96 39.71L76.97 39.12L76.92 38.53L76.79 37.95L76.59 37.37L76.33 36.81L75.99 36.28L75.59 35.78L75.12 35.33L74.6 34.93L74.03 34.59L73.42 34.32L72.76 34.11L72.08 33.98L71.38 33.93L70.67 33.96L69.96 34.08L69.26 34.28L68.58 34.56L67.92 34.93L67.31 35.38L66.75 35.9L66.24 36.49L65.8 37.14L65.44 37.84L65.15 38.59L64.96 39.38L64.85 40.2L64.84 41.03L64.93 41.87L65.12 42.7L65.4 43.51L65.78 44.29L66.26 45.03L66.82 45.71L67.46 46.34L68.18 46.89L68.97 47.36L69.81 47.73L70.7 48.01L71.63 48.19L72.58 48.26L73.54 48.22L74.5 48.06L75.44 47.8L76.35 47.42L77.23 46.93L78.04 46.35L78.79 45.66L79.47 44.89L80.05 44.03L80.54 43.11L80.92 42.12L81.18 41.09L81.33 40.03L81.35 38.95L81.25 37.87L81.02 36.79L80.66 35.74L80.18 34.73L79.58 33.77L78.87 32.88L78.06 32.08L77.15 31.36L76.15 30.76L75.09 30.26L73.96 29.89L72.8 29.65L71.6 29.55L70.39 29.59L69.18 29.76L67.99 30.08Z'/%3E%3C/g%3E%3Ccircle cx='72' cy='40' r='2.4' fill='%233a3d44'/%3E%3Ccircle cx='72' cy='40' r='1' fill='%230b0c0f'/%3E%3Cpath d='M0 66h58c-3.4 6-5.4 11.6-6 18H0Z' fill='url(%23b)'/%3E%3Cpath d='M0 68h55c-1 1.8-1.9 3.6-2.6 5.4H0Z' fill='%23cfc7b8' opacity='.07'/%3E%3Crect x='0' y='84' width='62' height='5.4' fill='url(%23a)'/%3E%3Crect x='0' y='84' width='62' height='1.3' fill='%23cfc7b8' opacity='.16'/%3E%3Crect x='0' y='91' width='59' height='4.2' fill='url(%23b)'/%3E%3Crect x='0' y='97' width='57' height='3.4' fill='url(%23b)' opacity='.9'/%3E%3Crect x='0' y='0' width='110' height='1.4' fill='%23c8a76c' opacity='.2'/%3E%3Crect x='0' y='101.6' width='56' height='1' fill='%23c8a76c' opacity='.12'/%3E%3C/svg%3E");
+  --oly-shaft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 120' preserveAspectRatio='none' aria-hidden='true'%3E%3Cdefs%3E%3ClinearGradient id='cyl' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23090a0d'/%3E%3Cstop offset='.12' stop-color='%23111216'/%3E%3Cstop offset='.34' stop-color='%231e2024'/%3E%3Cstop offset='.58' stop-color='%232b2d33'/%3E%3Cstop offset='.76' stop-color='%2336383f'/%3E%3Cstop offset='.88' stop-color='%231e2024'/%3E%3Cstop offset='.955' stop-color='%230e0f12'/%3E%3Cstop offset='.99' stop-color='%23191a1e'/%3E%3Cstop offset='1' stop-color='%23090a0d'/%3E%3C/linearGradient%3E%3ClinearGradient id='fl' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23000' stop-opacity='.42'/%3E%3Cstop offset='.16' stop-color='%23000' stop-opacity='.12'/%3E%3Cstop offset='.44' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.66' stop-color='%23f2ece0' stop-opacity='.09'/%3E%3Cstop offset='.86' stop-color='%23000' stop-opacity='.16'/%3E%3Cstop offset='1' stop-color='%23000' stop-opacity='.42'/%3E%3C/linearGradient%3E%3ClinearGradient id='ar' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23cfc7b8' stop-opacity='.06'/%3E%3Cstop offset='1' stop-color='%23cfc7b8' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='tp' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23000' stop-opacity='.75'/%3E%3Cstop offset='1' stop-color='%23000' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='56' height='120' fill='url(%23cyl)'/%3E%3Crect x='0' y='0' width='1.49' height='120' fill='url(%23fl)'/%3E%3Crect x='0' y='0' width='1.1' height='120' fill='url(%23ar)'/%3E%3Crect x='1.49' y='0' width='18.86' height='120' fill='url(%23fl)'/%3E%3Crect x='1.49' y='0' width='1.1' height='120' fill='url(%23ar)'/%3E%3Crect x='20.35' y='0' width='17.12' height='120' fill='url(%23fl)'/%3E%3Crect x='20.35' y='0' width='1.1' height='120' fill='url(%23ar)'/%3E%3Crect x='37.47' y='0' width='12.5' height='120' fill='url(%23fl)'/%3E%3Crect x='37.47' y='0' width='1.1' height='120' fill='url(%23ar)'/%3E%3Crect x='49.97' y='0' width='5.78' height='120' fill='url(%23fl)'/%3E%3Crect x='49.97' y='0' width='1.1' height='120' fill='url(%23ar)'/%3E%3Crect width='56' height='14' fill='url(%23tp)'/%3E%3C/svg%3E");
+  --oly-plinth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 56' preserveAspectRatio='none' aria-hidden='true'%3E%3Cdefs%3E%3ClinearGradient id='p' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23070a10'/%3E%3Cstop offset='.3' stop-color='%23222b37'/%3E%3Cstop offset='.62' stop-color='%233f4c5e'/%3E%3Cstop offset='.88' stop-color='%231a212b'/%3E%3Cstop offset='1' stop-color='%23070a10'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='0' y='0' width='58' height='9' fill='url(%23p)'/%3E%3Crect x='0' y='9' width='64' height='5' fill='url(%23p)'/%3E%3Crect x='0' y='15' width='68' height='17' fill='url(%23p)'/%3E%3Crect x='0' y='15' width='68' height='1.4' fill='%23cfc7b8' opacity='.14'/%3E%3Crect x='0' y='33' width='72' height='23' fill='url(%23p)'/%3E%3Crect x='0' y='33' width='72' height='1.4' fill='%23cfc7b8' opacity='.12'/%3E%3C/svg%3E");
+  --oly-temple: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 46' aria-hidden='true'%3E %3Cdefs%3E%3ClinearGradient id='g1' x1='0' y1='0' x2='0' y2='1'%3E %3Cstop offset='0' stop-color='%23f8e8c2'/%3E%3Cstop offset='.5' stop-color='%23d4ad6c'/%3E%3Cstop offset='1' stop-color='%238d7340'/%3E %3C/linearGradient%3E%3C/defs%3E %3Cg fill='url(%23g1)'%3E %3Cpath d='M26 1.5 49.5 13.2H2.5Z'/%3E %3Crect x='5' y='15' width='42' height='3.4' rx='1'/%3E %3Crect x='9' y='20' width='5' height='16' rx='1.4'/%3E %3Crect x='19' y='20' width='5' height='16' rx='1.4'/%3E %3Crect x='28' y='20' width='5' height='16' rx='1.4'/%3E %3Crect x='38' y='20' width='5' height='16' rx='1.4'/%3E %3Crect x='5' y='37.4' width='42' height='3.2' rx='1'/%3E %3Crect x='1.5' y='41.6' width='49' height='3.4' rx='1.2'/%3E %3C/g%3E %3C/svg%3E");
+  /* Glyphs. Each is a solid shape with the holes cut by fill-rule, drawn in black and used as a mask, so the
+     colour comes from the element and one file serves both the gold and the dark-on-gold state. */
+  --ic-home: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23000' fill-rule='evenodd'%3E%3Cpath d='M10 1.5 1 9.6a1 1 0 0 0 .67 1.74h1.5V17a1.1 1.1 0 0 0 1.1 1.1h11.46A1.1 1.1 0 0 0 16.83 17v-5.66h1.5A1 1 0 0 0 19 9.6ZM8.1 12.6h3.8a.7.7 0 0 1 .7.7v4.8H7.4v-4.8a.7.7 0 0 1 .7-.7Z'/%3E%3C/svg%3E");
+  --ic-case: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23000' fill-rule='evenodd'%3E%3Cpath d='M7.1 5.5V4.2A1.9 1.9 0 0 1 9 2.3h2a1.9 1.9 0 0 1 1.9 1.9v1.3h-1.7V4.3a.45.45 0 0 0-.45-.45H9.25a.45.45 0 0 0-.45.45v1.2ZM2.2 6.4h15.6A1.2 1.2 0 0 1 19 7.6v8.1a1.2 1.2 0 0 1-1.2 1.2H2.2A1.2 1.2 0 0 1 1 15.7V7.6a1.2 1.2 0 0 1 1.2-1.2ZM8.6 10.1h2.8v2H8.6Z'/%3E%3C/svg%3E");
+  --ic-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23000' fill-rule='evenodd'%3E%3Cpath d='M3.9 2.3h12.2A1.6 1.6 0 0 1 17.7 3.9v12.2a1.6 1.6 0 0 1-1.6 1.6H3.9a1.6 1.6 0 0 1-1.6-1.6V3.9A1.6 1.6 0 0 1 3.9 2.3ZM8.6 13.9 15 7.5l-1.55-1.55L8.6 10.8 6.55 8.75 5 10.3Z'/%3E%3C/svg%3E");
+  --ic-cal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23000' fill-rule='evenodd'%3E%3Cpath d='M5.6 1.3h1.7v2.1H5.6ZM12.7 1.3h1.7v2.1h-1.7ZM2.6 3.4h14.8A1.6 1.6 0 0 1 19 5v11.1a1.6 1.6 0 0 1-1.6 1.6H2.6A1.6 1.6 0 0 1 1 16.1V5a1.6 1.6 0 0 1 1.6-1.6ZM2.4 6.9h15.2v1.3H2.4ZM4.5 10.1h2.4v2.2H4.5ZM8.8 10.1h2.4v2.2H8.8ZM13.1 10.1h2.4v2.2h-2.4ZM4.5 13.6h2.4v2.1H4.5ZM8.8 13.6h2.4v2.1H8.8ZM13.1 13.6h2.4v2.1h-2.4Z'/%3E%3C/svg%3E");
+  --ic-doc: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23000' fill-rule='evenodd'%3E%3Cpath d='M5 1.6h6.3L17 7.3V17a1.4 1.4 0 0 1-1.4 1.4H5A1.4 1.4 0 0 1 3.6 17V3a1.4 1.4 0 0 1 1.4-1.4ZM10.9 1.9h1.5v4.6a.4.4 0 0 0 .4.4h4.5v1.5h-5.6a.8.8 0 0 1-.8-.8ZM6.2 9.6h7.4v1.4H6.2ZM6.2 12.3h7.4v1.4H6.2ZM6.2 15h4.6v1.4H6.2Z'/%3E%3C/svg%3E");
+  --ic-mic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23000' fill-rule='evenodd'%3E%3Cpath d='M10 1.6a2.7 2.7 0 0 1 2.7 2.7v4.9a2.7 2.7 0 0 1-5.4 0V4.3A2.7 2.7 0 0 1 10 1.6ZM4.6 8.6h1.7a3.7 3.7 0 0 0 7.4 0h1.7a5.4 5.4 0 0 1-4.55 5.33V16.3h2.75V18H6.4v-1.7h2.75v-2.37A5.4 5.4 0 0 1 4.6 8.6Z'/%3E%3C/svg%3E");
+  --ic-people: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23000' fill-rule='evenodd'%3E%3Cpath d='M7.3 9.7A3.25 3.25 0 1 0 7.3 3.2a3.25 3.25 0 0 0 0 6.5ZM7.3 11c-3.35 0-6 2.1-6 4.7V17.8h12V15.7c0-2.6-2.65-4.7-6-4.7ZM14.8 9.2a2.65 2.65 0 1 0 0-5.3 2.65 2.65 0 0 0 0 5.3ZM13.7 10.5c.36-.07.73-.11 1.1-.11 2.25 0 4 1.65 4 3.9V17.8h-3.9v-2.1a6.1 6.1 0 0 0-1.2-3.6Z'/%3E%3C/svg%3E");
+  --ic-gear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23000' fill-rule='evenodd'%3E%3Cpath d='M18.92 8.84L18.92 11.16L16.31 11.57L15.57 13.35L17.13 15.49L15.49 17.13L13.35 15.57L11.57 16.31L11.16 18.92L8.84 18.92L8.43 16.31L6.65 15.57L4.51 17.13L2.87 15.49L4.43 13.35L3.69 11.57L1.08 11.16L1.08 8.84L3.69 8.43L4.43 6.65L2.87 4.51L4.51 2.87L6.65 4.43L8.43 3.69L8.84 1.08L11.16 1.08L11.57 3.69L13.35 4.43L15.49 2.87L17.13 4.51L15.57 6.65L16.31 8.43ZM7.1 10A2.9 2.9 0 1 0 12.9 10A2.9 2.9 0 1 0 7.1 10Z'/%3E%3C/svg%3E");
+  --ic-plane: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23000' fill-rule='evenodd'%3E%3Cpath d='M19 1.5a.75.75 0 0 0-1-.93L1.6 7.4a.72.72 0 0 0 .03 1.33l5.5 2.05 8.8-6.44-6.8 7.4 2.05 5.5a.72.72 0 0 0 1.33.03Z'/%3E%3C/svg%3E");
+  --ic-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23000' fill-rule='evenodd'%3E%3Cpath d='M10 1.1L12.17 7.01L18.46 7.25L13.52 11.14L15.23 17.2L10 13.7L4.77 17.2L6.48 11.14L1.54 7.25L7.83 7.01Z'/%3E%3C/svg%3E");
+  /* A place, and the employer's own words. */
+  --oly-pin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 .9a5.3 5.3 0 0 0-5.3 5.3c0 3.9 4.6 9.1 4.8 9.3a.7.7 0 0 0 1 0c.2-.2 4.8-5.4 4.8-9.3A5.3 5.3 0 0 0 8 .9Zm0 7.4a2.1 2.1 0 1 1 0-4.2 2.1 2.1 0 0 1 0 4.2Z' fill='%23d9b878'/%3E%3C/svg%3E");
+  --oly-quote: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5.9 4.3V3.5A1.5 1.5 0 0 1 7.4 2h1.2a1.5 1.5 0 0 1 1.5 1.5v.8H8.8v-.7a.35.35 0 0 0-.35-.35H7.55a.35.35 0 0 0-.35.35v.7Z' fill='%23d9b878'/%3E%3Cpath d='M1.8 5.2h12.4a1 1 0 0 1 1 1v6.3a1 1 0 0 1-1 1H1.8a1 1 0 0 1-1-1V6.2a1 1 0 0 1 1-1Zm5.1 3.1h2.2v1.6H6.9Z' fill='%23d9b878' fill-rule='evenodd'/%3E%3C/svg%3E");
 }
 /* How the two palettes resolve. app.css ships a light palette with its own dark media query; Olympus is dark
    whatever the system is set to, so there is no second theme to keep in step. Rather than fork every rule, the
@@ -36,9 +98,8 @@
    after app.css on both pages and both blocks are :root, so these win over the light defaults AND over the dark
    media query, and every rule in app.css — the board's and the setup pages' — comes out in the identity with no
    duplication. Changing a colour means changing it here only.
-   color-scheme belongs on :root now, not on #rail. On #rail it was right only while the rail was the one dark
-   surface; with the page dark, a person whose system is in light mode would get light native selects and
-   scrollbars on a dark page. */
+   color-scheme belongs on :root, not on #rail: with the page dark, a person whose system is in light mode would
+   otherwise get light native selects and scrollbars on a dark page. */
 :root {
   color-scheme: dark;
   --bg: var(--oly-bg);
@@ -47,20 +108,23 @@
   --muted: var(--oly-muted);
   --line: var(--oly-line);
   --accent: var(--oly-gold);
-  --on-accent: var(--oly-bg);
+  --on-accent: #231709;
   --ok: var(--oly-ok);
   --warn: var(--oly-warn);
   --bad: var(--oly-bad);
   /* Weight: a card sits on the ground and casts a shadow, with its top edge catching the light. */
-  --lift: inset 0 1px 0 rgba(237, 232, 218, .06), 0 2px 4px rgba(0, 0, 0, .45), 0 10px 22px rgba(0, 0, 0, .3);
+  --lift: inset 0 1px 0 rgba(255, 255, 255, .04), 0 12px 30px rgba(0, 0, 0, .46);
   --ring: 0 0 0 2px color-mix(in srgb, var(--oly-gold) 70%, transparent);
-  --serif: Georgia, "Times New Roman", "Nimbus Roman", "Liberation Serif", serif;
+  --serif: "Cormorant Garamond", Garamond, Georgia, "Times New Roman", serif;
 }
-/* The ground is not a flat fill: a cold light from above and the floor falling away below it. Fixed, so it does
-   not slide under a long list. */
+/* The ground is not a flat fill: a cold light from the upper left, a second from the upper right, and marble
+   under both. Fixed, so the veining does not slide under a long list. The background-colour stays the flat
+   Olympus ground, because that is what the contrast check reads behind everything on the page. */
 body {
   background-color: var(--oly-bg);
-  background-image: var(--oly-ground);
+  background-image: var(--oly-ground), var(--oly-vein);
+  background-size: auto, auto, cover;
+  background-repeat: no-repeat;
   background-attachment: fixed;
 }
 /* The rail is sticky and exactly one viewport tall, which is right for the column: a column is one object and
@@ -70,24 +134,45 @@ body {
 @media (min-width: 900px) {
   body.shell {
     background-image:
-      linear-gradient(90deg, var(--oly-panel) 0 calc(var(--rail-w) - 1px), #070b14 calc(var(--rail-w) - 1px) var(--rail-w), transparent var(--rail-w)),
-      var(--oly-ground);
-    background-attachment: scroll, fixed, fixed;
+      linear-gradient(90deg, #0a111d 0 calc(var(--rail-w) - 1px), #070b14 calc(var(--rail-w) - 1px) var(--rail-w), transparent var(--rail-w)),
+      var(--oly-ground),
+      var(--oly-vein);
+    background-size: auto, auto, auto, cover;
+    background-attachment: scroll, fixed, fixed, fixed;
   }
 }
-/* Headings are cut, not typed: a serif for the words, and the numbers left in the interface face so a figure
-   still reads as a figure. */
+
+/* ---- Type ---------------------------------------------------------------------------------------------------
+   Headings are cut, not typed: the serif for the words. Figures that are read as quantities keep the interface
+   face where they sit in running text (pay, counts), and take the serif where they are the object itself (a
+   tile's number, a ring's score), which is what the mockup does. */
 .brand, .view-title, .job h2, .dash-bar h2, .step h1, .step h2, .prep h3, h1, h2, h3 { font-family: var(--serif); letter-spacing: .005em; }
-.figure-value, .fit-figure, .meta .pay, .count { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-.brand { letter-spacing: .02em; }
+.job h2, .dash-bar h2 { font-weight: 700; }
+.job h2 { font-size: 19px; line-height: 1.25; }
+.meta .pay, .count, .figure-note, .fit-tech, .figure-label { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+.brand { letter-spacing: .02em; font-size: 21px; }
+/* Gold leaf: the two places the mockup sets type in gilt rather than ink — the name, and the heading of the
+   page you are on. The gradient is clipped to the glyphs, so `color` is transparent and a contrast reading of
+   these two would measure nothing; both are display sizes and the darkest stop of the gradient is 6.5:1 on the
+   ground, so the floor is met by the paint rather than by the measurement. forced-colors throws the gradient
+   away and puts the system's own colour back. */
+.brand, #dashboard .view-title {
+  background-image: linear-gradient(176deg, var(--oly-gold-hi) 0%, #e3c389 46%, #bd9a5d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@media (forced-colors: active) {
+  .brand, #dashboard .view-title { background-image: none; color: CanvasText; forced-color-adjust: auto; }
+}
 /* The emblem: a laurel wreath beside the name, on the board and on setup alike. */
 .brand::before {
   content: "";
   display: inline-block;
-  width: 38px;
+  width: 40px;
   height: 36px;
   margin-right: 10px;
-  vertical-align: -10px;
+  vertical-align: -9px;
   background: var(--oly-wreath) no-repeat center / contain;
 }
 /* The top bar stands on a frieze: a running meander, dark copy under gold, so it reads as a carved band and not
@@ -95,43 +180,128 @@ body {
 header {
   padding-bottom: 24px;
   border-bottom-color: #070b14;
+  background-color: rgba(10, 16, 26, .82);
+  backdrop-filter: blur(8px);
   background-image: var(--oly-meander);
   background-repeat: repeat-x;
   background-size: 16px 16px;
   background-position: left bottom;
 }
-/* The navigation rail: a column beside the page, and below 900px one row along the top that scrolls sideways.
+
+/* ---- The rail -------------------------------------------------------------------------------------------
+   A wall with a fluted column standing against it, and below 900px one row along the top that scrolls sideways.
    body.shell is the board only; the setup pages load this file too and have no rail. */
 .shell { display: grid; grid-template-columns: var(--rail-w) minmax(0, 1fr); }
-/* The rail is a wall with a fluted column standing against its inner edge: a capital, a shaft of three flutes and
-   a base, all background layers so they stay put while the rail's own items scroll past them. The marble is lit
-   from the left, each flute a groove and a ridge, so it reads as turned stone rather than three grey bars. The
-   items are kept clear of it by the right padding, so no label ever runs across the shaft. */
+/* The column is three background layers — plinth, capital, shaft, in that paint order, exactly as the three
+   spans stack in the mockup — over the wall: the wall's own veining, a dark wash over it, and the stone. They
+   are the element's background rather than its content, so they stay put while the rail's items scroll past.
+   The shaft is 56px of dark granite at the left edge and the items begin at 41px, so a label crosses the lit
+   side of it: #ccd5e1 on the shaft's lightest stop is 7.9:1, which is why the column is drawn dark. */
 #rail {
   background-color: var(--oly-panel);
-  color: var(--oly-ink);
+  color: #ccd5e1;
   background-image:
-    linear-gradient(180deg, #d9d2bd 0 2px, #e8e2cf 2px 6px, #c7bfa7 6px 12px, #8d856f 12px 14px, rgba(16, 13, 7, .85) 14px 15px),   /* capital */
-    linear-gradient(0deg, #d9d2bd 0 2px, #e8e2cf 2px 5px, #c7bfa7 5px 11px, #8d856f 11px 13px, rgba(16, 13, 7, .85) 13px 14px),      /* base */
-    repeating-linear-gradient(90deg, rgba(32, 27, 16, .55) 0 1px, rgba(32, 27, 16, .2) 1px 2px, rgba(238, 232, 216, .5) 3.5px 4.5px, rgba(206, 198, 178, .3) 6px 7px, rgba(32, 27, 16, .5) 8px 8px),  /* flutes */
-    linear-gradient(90deg, rgba(138, 129, 108, .9), rgba(226, 219, 202, .92) 42%, rgba(132, 123, 103, .9)),                          /* the shaft */
-    linear-gradient(90deg, transparent, rgba(0, 0, 0, .5));                                                                          /* what it casts on the wall */
+    var(--oly-plinth),
+    var(--oly-cap),
+    var(--oly-shaft),
+    linear-gradient(180deg, rgba(9, 14, 23, .42), rgba(6, 10, 17, .54)),
+    var(--oly-vein-s),
+    linear-gradient(180deg, #0c1523 0%, #070c15 100%);
   background-repeat: no-repeat;
-  background-size: 30px 15px, 30px 14px, 24px 100%, 24px 100%, 38px 100%;
-  background-position: right 0 top, right 0 bottom, right 0 top, right 0 top, right 0 top;
+  background-size: 72px 56px, 112px 104px, 56px calc(100% - 112px), auto, 760px auto, auto;
+  background-position: left 0 bottom 0, left 0 top -30px, left 0 top 70px, 0 0, 0 0, 0 0;
   border-right: 1px solid #070b14;
+  box-shadow: 16px 0 44px rgba(0, 0, 0, .55);
   position: sticky;
   top: 0;
   align-self: start;
   height: 100vh;
   overflow-y: auto;
-  padding: 12px 34px 12px 8px;
+  padding: 86px 10px 34px 30px;
 }
-#rail ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-#rail ul + ul { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--oly-line); }
-#rail a { display: block; color: inherit; text-decoration: none; font-weight: 600; padding: 8px 12px; border-left: 3px solid transparent; border-radius: 6px; }
-#rail a:hover { background: var(--oly-bg); }
-#rail a[aria-current="page"] { color: var(--oly-gold); background: var(--oly-bg); border-left-color: var(--oly-gold); }
+/* Marble laid over the shaft and masked to it, so the veining fades out at the curved edges instead of stopping
+   at them. Screen, because a vein in stone is lighter than the stone, never a line drawn on top of it. */
+#rail::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 70px;
+  bottom: 42px;
+  width: 56px;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--oly-vein-s) 0 0 / 200px auto;
+  opacity: .24;
+  mix-blend-mode: screen;
+  -webkit-mask-image: linear-gradient(90deg, transparent 2%, #000 28%, #000 78%, transparent 97%);
+  mask-image: linear-gradient(90deg, transparent 2%, #000 28%, #000 78%, transparent 97%);
+}
+/* The band the column stands on, the mockup's railfoot: one run of the Greek key across the foot of the rail,
+   the plinth included. */
+#rail::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 26px;
+  z-index: 1;
+  pointer-events: none;
+  background: rgba(6, 10, 17, .7) var(--oly-key) 0 0 / 26px 26px repeat-x;
+  border-top: 1px solid var(--oly-hair-gold);
+  border-bottom: 1px solid var(--oly-hair-gold);
+  opacity: .85;
+}
+#rail ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; position: relative; z-index: 1; }
+#rail ul + ul { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--oly-hair-gold); }
+#rail a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 13.5px;
+  line-height: 1.2;
+  padding: 7px 11px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+/* The glyph. One mask per section, chosen by where the link goes, so the rail needs no extra markup and the
+   accessible name stays the section's name alone. */
+#rail a::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  flex: none;
+  background-color: var(--oly-gold);
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .6));
+  -webkit-mask: center / 20px 20px no-repeat;
+  mask: center / 20px 20px no-repeat;
+}
+#rail a[href="#dashboard"]::before { -webkit-mask-image: var(--ic-home); mask-image: var(--ic-home); }
+#rail a[href="#matches"]::before { -webkit-mask-image: var(--ic-case); mask-image: var(--ic-case); }
+#rail a[href="#tracked"]::before { -webkit-mask-image: var(--ic-check); mask-image: var(--ic-check); }
+#rail a[href="#followups"]::before { -webkit-mask-image: var(--ic-cal); mask-image: var(--ic-cal); }
+#rail a[href="#docs"]::before { -webkit-mask-image: var(--ic-doc); mask-image: var(--ic-doc); }
+#rail a[href="#prep"]::before { -webkit-mask-image: var(--ic-mic); mask-image: var(--ic-mic); }
+#rail a[href="#contacts"]::before { -webkit-mask-image: var(--ic-people); mask-image: var(--ic-people); }
+#rail a[href="#settings"]::before { -webkit-mask-image: var(--ic-gear); mask-image: var(--ic-gear); }
+#rail a .count { margin-left: auto; padding-left: 4px; color: var(--oly-muted); font-variant-numeric: tabular-nums; font-size: 11.5px; }
+#rail a:hover { background: rgba(201, 167, 108, .10); }
+/* The page you are on is a gilded face, not a tinted one: cast metal lit from above, with dark text on it. The
+   background-colour is the dark end of the casting, so a contrast reading measures the worst of it. */
+#rail a[aria-current="page"] {
+  color: #20160a;
+  background-color: var(--oly-gold-cast);
+  background-image: var(--oly-gold-face);
+  border-color: rgba(248, 232, 194, .55);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .55);
+  font-weight: 600;
+}
+#rail a[aria-current="page"]::before { background-color: #1b1105; filter: none; }
+#rail a[aria-current="page"] .count { color: rgba(32, 22, 10, .72); }
 /* Drawn inside the link, so the scrolling rail cannot clip it, and in gold, which shows on the dark panel. */
 #rail a:focus-visible { outline: 2px solid var(--oly-gold); outline-offset: -2px; box-shadow: none; }
 @media (max-width: 899.98px) {
@@ -143,44 +313,164 @@ header {
     display: flex;
     overflow-x: auto;
     padding: 8px 8px 22px;
+    /* no column lying down, so no room is kept for one */
     border-right: 0;
     border-bottom: 1px solid #070b14;
+    box-shadow: none;
     background-image: var(--oly-meander);
     background-repeat: repeat-x;
     background-size: 16px 16px;
     background-position: left bottom;
   }
+  #rail::before, #rail::after { display: none; }
   #rail ul { display: flex; flex: none; }
   #rail ul + ul { margin: 0 0 0 8px; padding: 0 0 0 8px; border-top: 0; border-left: 1px solid var(--oly-line); }
-  #rail a { white-space: nowrap; border-left: 0; border-bottom: 3px solid transparent; }
-  #rail a[aria-current="page"] { border-bottom-color: var(--oly-gold); }
+  #rail a { white-space: nowrap; }
   /* With the rail lying along the top, its frieze and the top bar's would stack within a few lines of each
      other and read as pattern rather than as ornament. One band at the top of the page, and it is the rail's.
      Only on the board: the setup pages load this file too and have no rail, so there the header's frieze is the
      only one there is and it stays. */
   .shell header { background-image: none; padding-bottom: 12px; }
 }
-/* The dashboard. The figure tiles are dark like the rail; the rows under them are the board's own cards, so
-   their badges and warnings keep the colours that were chosen for that ground. */
-.figures { list-style: none; margin: 0 0 var(--s5); padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s3); }
-.figure { background: var(--oly-panel); color: var(--oly-ink); border: 1px solid var(--oly-line); border-top: 3px solid var(--oly-gold); border-radius: var(--r3); padding: var(--s3) var(--s4); display: flex; flex-direction: column; gap: var(--s1); }
-.figure-label { font-size: var(--t-small); font-weight: 600; }
-.figure-value { color: var(--oly-gold); font-size: 32px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.figure-note { color: var(--oly-muted); font-size: var(--t-tiny); }
-.dash-bar { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); margin-bottom: var(--s3); }
-.dash-bar h2 { font-size: var(--t-h2); margin: 0; }
-.view-all { color: var(--accent); font-weight: 600; }
+
+/* ---- The dashboard's hero -------------------------------------------------------------------------------
+   A large gilded title, the line under it in italic serif, a rule, and a laurel spray at the end of it. */
+#dashboard .view-title {
+  position: relative;
+  font-size: clamp(28px, 2.4vw + 14px, 45px);
+  line-height: 1.06;
+  margin: 0 0 4px;
+  padding-right: 200px;
+  text-wrap: balance;
+}
+#dashboard .view-title::after {
+  content: "";
+  position: absolute;
+  right: 4px;
+  top: 2px;
+  width: 186px;
+  height: 58px;
+  background: var(--oly-spray) center / contain no-repeat;
+  opacity: .95;
+  pointer-events: none;
+}
+.hero-note {
+  margin: 0 0 var(--s4);
+  color: #cdd6e2;
+  font: italic 600 clamp(16px, .45vw + 13px, 19px)/1.4 var(--serif);
+}
+.hero-note::after {
+  content: "";
+  display: block;
+  width: 112px;
+  height: 2px;
+  margin-top: 9px;
+  background: linear-gradient(90deg, var(--oly-gold-mid), rgba(196, 162, 103, 0));
+}
+/* Every other view's heading is a section head: a laurel, the words, and whatever sits at the end of the line. */
+.view-title { display: flex; align-items: center; gap: 14px; font-size: 25px; line-height: 1.15; color: #f6efe2; }
+.view-title::before {
+  content: "";
+  width: 60px;
+  height: 48px;
+  flex: none;
+  background: var(--oly-wreath) center / contain no-repeat;
+}
+#dashboard .view-title { display: block; }
+#dashboard .view-title::before { content: none; }
+
+/* ---- The figure tiles ------------------------------------------------------------------------------------
+   A glyph, the number in the serif, and what it counts. The gilded fillet is the tile's left edge. The glyph is
+   chosen by the tile's own class rather than by its position, so the order of the tiles can change without the
+   icons following it around. */
+.figures { list-style: none; margin: 0 0 var(--s5); padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 15px; }
+.figure {
+  background-color: var(--oly-panel);
+  background-image: var(--oly-gold-face), linear-gradient(160deg, rgba(14, 21, 34, .94), rgba(7, 11, 19, .96));
+  background-size: 3px 100%, auto;
+  background-position: left top, 0 0;
+  background-repeat: no-repeat;
+  color: var(--oly-ink);
+  border: 1px solid rgba(142, 168, 204, .14);
+  border-radius: var(--r3);
+  padding: 11px 16px 11px 19px;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  column-gap: 15px;
+  align-content: center;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .04);
+}
+.figure > * { grid-column: 2; }
+.figure::before {
+  content: "";
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  align-self: center;
+  width: 34px;
+  height: 34px;
+  background-color: var(--oly-gold);
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .55));
+  -webkit-mask: center / 34px 34px no-repeat;
+  mask: center / 34px 34px no-repeat;
+}
+.fig-matched::before { -webkit-mask-image: var(--ic-case); mask-image: var(--ic-case); }
+.fig-applied::before { -webkit-mask-image: var(--ic-plane); mask-image: var(--ic-plane); }
+.fig-due::before { -webkit-mask-image: var(--ic-cal); mask-image: var(--ic-cal); }
+.fig-fit::before { -webkit-mask-image: var(--ic-star); mask-image: var(--ic-star); }
+.figure-label { font-size: var(--t-tiny); font-weight: 600; color: var(--oly-ink); text-transform: uppercase; letter-spacing: .07em; }
+.figure-value { font: 700 27px/1 var(--serif); color: #f8f2e5; letter-spacing: .01em; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.figure-note { color: var(--oly-muted); font-size: var(--t-tiny); margin-top: 3px; }
+
+/* ---- Section heads --------------------------------------------------------------------------------------- */
+.dash-bar { display: flex; align-items: center; gap: 14px; margin-bottom: var(--s3); }
+.dash-bar::before {
+  content: "";
+  width: 60px;
+  height: 48px;
+  flex: none;
+  background: var(--oly-wreath) center / contain no-repeat;
+}
+.dash-bar h2 { font-size: 25px; line-height: 1.15; margin: 0; color: #f6efe2; letter-spacing: .01em; }
+.view-all { margin-left: auto; color: var(--accent); font: 600 17px/1 var(--serif); text-decoration: none; }
+.view-all:hover { text-decoration: underline; }
 .dash-empty { color: var(--muted); }
+
+/* ---- The job row -----------------------------------------------------------------------------------------
+   Four bays: the employer's plate, the job itself, the fit ring in a bay of its own, and the way to apply at the
+   end. `.top` carries no box of its own — display: contents hands its three children straight to the card's
+   grid — so the plate, the words and the ring are columns of one grid rather than a flex row inside a column,
+   and a title lines up with the title above it whatever either row carries. Everything a card says below the
+   first line (warnings, the AI's reading, the employer's own words) spans the width. */
+.job {
+  box-shadow: var(--lift);
+  background-image: var(--oly-card-face);
+  border-color: rgba(142, 168, 204, .15);
+  display: grid;
+  grid-template-columns: 152px minmax(0, 1fr) auto;
+  column-gap: 18px;
+  align-items: start;
+}
+.job > *:not(.top) { grid-column: 1 / -1; }
+.job > :is(.trap, .problems, .aisum, .reasons, .snippet), .dash-row .cardhead > :is(.trap, .problems, .aisum, .reasons, .snippet) { grid-column: 2 / -1; }
+.dash-row .cardhead { display: grid; grid-template-columns: 152px minmax(0, 1fr) auto auto; column-gap: 18px; row-gap: var(--s2); align-items: start; }
+.dash-row .cardhead > *:not(.top):not(.apply) { grid-column: 1 / -1; }
+.top { display: contents; }
+.crest { grid-column: 1; grid-row: 1; align-self: center; }
+.heading { grid-column: 2; grid-row: 1; align-self: center; }
+.slot { grid-column: 3; grid-row: 1; align-self: stretch; }
+.dash-row .apply { grid-column: 4; grid-row: 1; align-self: center; margin: 0; max-width: 182px; }
+.meta .co { color: var(--oly-gold); font: 600 15.5px/1.3 var(--serif); }
+.meta .loc { padding-left: 17px; background: var(--oly-pin) left 50% / 13px 13px no-repeat; }
+.snippet { padding-left: 22px; background: var(--oly-quote) left 2px / 15px 15px no-repeat; color: #c7d1de; }
 .dash-row { padding-block: var(--s3); }
-.dash-row .cardhead > * + * { margin: var(--s2) 0 0; }
-.dash-row .top { flex-wrap: wrap; }
-.dash-row .top .heading { flex: 1 1 12em; }
 .dash-row .apply { display: inline-block; }
-/* The score column: the ring, with the label or the AI's call under it. It is one width, so titles line up and the
-   scores read straight down. A row nothing has scored leaves it blank; with no score anywhere on the list there is
-   nothing to line up, and on a narrow screen the room is worth more than the alignment, so it goes. */
-.top .slot { flex: 0 0 88px; display: flex; flex-direction: column; align-items: center; gap: var(--s1); text-align: center; }
-.top:has(.fit) { align-items: flex-start; }
+
+/* The score column: the ring in its own bay, with the label or the AI's call under it. It is one width, so
+   titles line up and the scores read straight down. A row nothing has scored leaves it blank; with no score
+   anywhere on the list there is nothing to line up, and on a narrow screen the room is worth more than the
+   alignment, so it goes. */
+.slot { width: 116px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s1); text-align: center; border-left: 1px solid var(--oly-hair); }
+.slot:empty { border-left: 0; }
 .slot .score { white-space: normal; }
 .list:not(:has(.score)) .slot { display: none; }
 @media (max-width: 560px) { .top .slot:empty { display: none; } }
@@ -202,105 +492,179 @@ header {
     0 1px 0 rgba(237, 232, 218, .08);
 }
 .fit-disc svg { display: block; width: 100%; height: 100%; }
-.fit-track, .fit-arc { fill: none; stroke-width: 4; }
-.fit-track { stroke: var(--oly-line); }
-.fit-arc { stroke: var(--oly-gold); }
+.fit-track, .fit-arc { fill: none; }
+.fit-track { stroke: rgba(142, 168, 204, .18); stroke-width: 4; }
+.fit-arc { stroke: var(--oly-gold); stroke-width: 5.5; stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(217, 184, 120, .35)); }
 .fit-figure { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.fit-figure b { font-size: var(--t-body); }
-.fit-figure small { font-size: 10px; color: var(--oly-muted); }
+.fit-figure b { font: 700 20px/1 var(--serif); color: #f8f2e5; }
+.fit-figure small { font-size: 9px; color: #9aa8ba; letter-spacing: .1em; text-transform: uppercase; margin-top: 3px; }
 .fit-tech { font-size: var(--t-tiny); color: var(--muted); }
-/* The job picker on the documents, prep and contacts pages. It scrolls in its own box, so what is shown for the
-   chosen job stays close under it. The padding leaves room for the focus ring, which the box would otherwise clip. */
-.pick-scroll { max-height: 320px; overflow-y: auto; padding: var(--s1); margin-bottom: var(--s4); }
-.picker h2 { font-size: var(--t-small); color: var(--muted); margin: var(--s2) 0; }
-.picker ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
-.picker button { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s3); width: 100%; text-align: left; overflow-wrap: anywhere; }
-.picker button span { color: var(--muted); font-weight: 400; font-size: var(--t-small); }
-.picker button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
-.picker button[aria-pressed="true"]:focus-visible { box-shadow: var(--ring), inset 3px 0 0 var(--accent); }
-.pick-empty { color: var(--muted); }
-.files .caution { flex: 1 1 100%; max-width: var(--measure); margin: 0 0 var(--s1); }
 
-/* ---- Stone, gold and weight -------------------------------------------------------------------------------
-   Everything below is the identity proper: what makes a surface read as cut and set down rather than drawn. The
-   rule is the same throughout — a lit edge where the light falls, a shaded one where it does not, and a shadow
-   on what is underneath. No surface is a single flat fill. */
-
-/* The job plate. An employer's initial cut into a shield of aged marble: one plate per employer, so a row says
-   whose it is at a glance, where one temple repeated down forty-five rows would only have said "a job". The
-   stone is gradients — veins thin and directional, with edges, never the blur that reads as smoke — and the
+/* ---- The job plate ----------------------------------------------------------------------------------------
+   The mockup gave every row the same temple facade. One temple down forty-five rows says "a job", never which
+   job, so the owner ruled on 2026-12-31 for the employer's initial instead, and on 2026-12-31 for it to sit on a
+   slab of marble inside the mockup's own 152x88 frame. The frame is the mockup's: its size, its gold hairline,
+   its radius, its weight on the card, and its medallion at the bottom left, which keeps the temple as the
+   plate's seal now that the letter has the stone to itself.
+   The stone is gradients — veins thin and directional, with edges, never the blur that reads as smoke — and the
    letter is incised: dark, with the light caught on the bottom of the cut. It is a drawing and could not be
    mistaken for a photograph of anywhere, which matters, because there is no photograph of any of these places.
-   The background-color is the darkest the marble gets, so a contrast check measures the worst of it. */
+   The background-colour is the darkest the marble gets, so a contrast check measures the worst of it. */
 .crest {
-  flex: 0 0 46px;
-  align-self: flex-start;
-  width: 46px;
-  height: 52px;
+  position: relative;
+  width: 152px;
+  height: 88px;
   display: grid;
   place-items: center;
-  position: relative;
-  border-radius: 7px 7px 46% 46% / 7px 7px 30% 30%;
-  font: 700 23px/1 var(--serif);
+  border-radius: 8px;
+  border: 1px solid rgba(201, 167, 108, .3);
+  font: 700 40px/1 var(--serif);
   color: var(--oly-stone-ink);
   text-shadow: 0 1px 0 rgba(255, 255, 255, .6), 0 -1px 1px rgba(43, 37, 25, .35);
   background-color: var(--oly-marble-dim);
   background-image:
-    linear-gradient(104deg, transparent 29.4%, rgba(255, 255, 255, .55) 29.8%, transparent 30.6%),
-    linear-gradient(104deg, transparent 37%, rgba(86, 78, 62, .5) 37.5%, rgba(86, 78, 62, .12) 38.4%, transparent 39.2%),
-    linear-gradient(69deg, transparent 58%, rgba(86, 78, 62, .38) 58.5%, transparent 59.4%),
-    linear-gradient(118deg, transparent 72%, rgba(86, 78, 62, .3) 72.4%, transparent 73.2%),
+    var(--oly-vein-s),
+    var(--oly-vein-s),
     radial-gradient(70% 52% at 30% 20%, rgba(255, 255, 255, .5), transparent 72%),
     radial-gradient(64% 50% at 74% 84%, rgba(74, 67, 52, .42), transparent 70%),
     linear-gradient(158deg, var(--oly-marble), #bcb39d 58%, var(--oly-marble-dim));
-  border: 1px solid rgba(43, 37, 25, .6);
+  background-size: 330px auto, 165px auto, auto, auto, auto;
+  background-position: -58px -42px, -20px -12px, 0 0, 0 0, 0 0;
+  background-blend-mode: multiply, multiply, normal, normal, normal;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, .8),
     inset 0 -3px 4px rgba(60, 54, 42, .5),
     inset 2px 0 3px rgba(255, 255, 255, .25),
     inset -3px 0 4px rgba(60, 54, 42, .3),
-    0 2px 3px rgba(0, 0, 0, .55),
-    0 7px 14px rgba(0, 0, 0, .35);
+    0 4px 14px rgba(0, 0, 0, .45);
+  overflow: hidden;
 }
-/* The chased line inside the edge of the shield. */
+/* The medallion, at the mockup's placement and weight: a gold-rimmed roundel at the bottom left of the frame.
+   In the mockup it carried the initial; the initial is cut into the stone now, so the roundel keeps the temple
+   and reads as the plate's seal. */
+.crest::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  bottom: 7px;
+  width: 30px;
+  height: 30px;
+  z-index: 1;
+  border: 1px solid var(--oly-gold-mid);
+  border-radius: 50%;
+  background: rgba(6, 10, 18, .86) var(--oly-temple) center / 17px 15px no-repeat;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .45);
+}
+/* The chased line inside the frame's edge, and the light falling off toward the foot of the slab. */
 .crest::after {
   content: "";
   position: absolute;
-  inset: 3px;
-  border: 1px solid rgba(94, 78, 42, .45);
-  border-radius: 5px 5px 44% 44% / 5px 5px 28% 28%;
+  inset: 0;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgba(94, 78, 42, .4);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 52%, rgba(26, 22, 14, .22) 100%);
   pointer-events: none;
 }
-/* On the dashboard's compact rows the plate is smaller: the rows are a glance, not a reading. */
-.dash-row .crest { flex-basis: 38px; width: 38px; height: 43px; font-size: 19px; }
-@media (max-width: 560px) { .crest { flex-basis: 38px; width: 38px; height: 43px; font-size: 19px; } }
 
-/* Cards: set down on the ground, with the light on the top edge. */
-.job, .health, .figure, .kit, .roles-box { background-image: linear-gradient(180deg, rgba(237, 232, 218, .045), rgba(237, 232, 218, 0) 90px); }
-.job { box-shadow: var(--lift); }
-/* The figure tiles: the same stone, with the gold fillet already on their top edge from Task 2. */
-.figure { box-shadow: var(--lift); }
-.figure-label { color: var(--oly-ink); text-transform: uppercase; letter-spacing: .07em; font-size: var(--t-tiny); }
-
+/* ---- Cards, controls and gold -----------------------------------------------------------------------------
+   The rule is the same throughout: a lit edge where the light falls, a shaded one where it does not, and a
+   shadow on what is underneath. No surface is a single flat fill. */
+.health, .kit, .roles-box { background-image: linear-gradient(180deg, rgba(237, 232, 218, .045), rgba(237, 232, 218, 0) 90px); }
+/* The filter row, the paste row and the job picker are boxes set on the ground, like the mockup's. */
+.filters, .keywords, .paste, .picker:not(:empty) {
+  background-color: rgba(16, 24, 38, .86);
+  border: 1px solid rgba(142, 168, 204, .17);
+  border-radius: var(--r3);
+  padding: 12px;
+  margin-bottom: var(--s4);
+}
+.picker:not(:empty) { padding: 12px 14px; }
 /* Controls are cut from the same block: a lit top edge, a shaded foot. No box-shadow here — the focus ring is a
    box-shadow, and these rules would quietly outrank it. */
-input, select, textarea, button { background-image: linear-gradient(180deg, rgba(237, 232, 218, .07), rgba(0, 0, 0, .22)); border-top-color: #3c4765; }
-button:hover:not(:disabled) { border-color: var(--oly-gold-dim); }
-
-/* Gilded faces: the apply link, a primary button, the page you are on. Cast metal, lit from above. The
-   background-color is the dark end of the casting, so dark text on it measures at its worst: 6.95:1. */
+input, select, textarea { background-image: linear-gradient(180deg, rgba(237, 232, 218, .07), rgba(0, 0, 0, .22)); border-top-color: #3c4765; }
+button {
+  background-color: rgba(14, 22, 35, .6);
+  background-image: linear-gradient(180deg, rgba(237, 232, 218, .07), rgba(0, 0, 0, .22));
+  border-color: var(--oly-hair-gold);
+  border-radius: 7px;
+  font: 600 15px/1.3 var(--serif);
+  color: #ecdfc4;
+}
+button.small { font-size: 14px; padding: 4px 11px; }
+button:hover:not(:disabled) { border-color: var(--oly-gold); background-color: rgba(201, 167, 108, .12); }
+/* The search box is the mockup's pill: a sunk field with the glass at its top edge and a magnifier at the left. */
+#q, #pasteUrl, .filters input[type=search] {
+  border-radius: var(--pill);
+  padding: 7px 17px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+#q {
+  padding-left: 38px;
+  background-image:
+    url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2018%2018'%20fill='none'%20stroke='%23b7c3d2'%20stroke-width='1.8'%3E%3Ccircle%20cx='7.6'%20cy='7.6'%20r='5.4'/%3E%3Cpath%20d='M11.6%2011.6%2016%2016'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, rgba(237, 232, 218, .07), rgba(0, 0, 0, .22));
+  background-size: 15px 15px, auto;
+  background-position: left 15px center, 0 0;
+  background-repeat: no-repeat;
+}
+/* Gilded faces: the way to apply, a primary button, the page you are on. Cast metal, lit from above. The
+   background-colour is the dark end of the casting, so dark text on it measures at its worst: 5.13:1. */
 .apply, button.primary, .pager .page.on, .update {
   background-color: var(--oly-gold-cast);
-  background-image: linear-gradient(180deg, #e9cc86, var(--oly-gold) 52%, var(--oly-gold-cast));
-  color: var(--oly-bg);
-  border-color: #7d6531;
+  background-image: var(--oly-gold-face);
+  color: #231709;
+  border-color: rgba(248, 232, 194, .5);
   text-shadow: 0 1px 0 rgba(255, 255, 255, .22);
 }
-.apply { border: 1px solid #7d6531; }
+.apply {
+  border: 1px solid rgba(248, 232, 194, .5);
+  border-radius: 7px;
+  padding: 7px 15px;
+  min-height: 32px;
+  font: 700 15px/1.3 var(--serif);
+  text-align: center;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 4px 14px rgba(0, 0, 0, .35);
+}
 .update button.primary { background: var(--oly-bg); background-image: none; color: var(--oly-gold); border-color: var(--oly-bg); text-shadow: none; }
+.chip.on, .tabs button.on, .drafts .toolbar button.on { color: #f0ddb5; border-color: var(--oly-hair-gold); background-color: rgba(201, 167, 108, .16); }
+
+/* ---- The pages that ask which job first ------------------------------------------------------------------- */
+.picker h2 { font-size: var(--t-small); color: var(--muted); margin: var(--s2) 0; }
+.picker ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
+.picker button { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s3); width: 100%; text-align: left; overflow-wrap: anywhere; }
+.picker button span { color: var(--muted); font-weight: 400; font-size: var(--t-small); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+.picker button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.picker button[aria-pressed="true"]:focus-visible { box-shadow: var(--ring), inset 3px 0 0 var(--accent); }
+/* The job picker scrolls in its own box, so what is shown for the chosen job stays close under it. The padding
+   leaves room for the focus ring, which the box would otherwise clip. */
+.pick-scroll { max-height: 320px; overflow-y: auto; padding: var(--s1); margin-bottom: var(--s4); }
+.pick-empty { color: var(--muted); }
+.files .caution { flex: 1 1 100%; max-width: var(--measure); margin: 0 0 var(--s1); }
 
 /* The frieze again, closing the page. */
 footer { border-top: 1px solid #070b14; background: var(--oly-meander) repeat-x left top / 16px 16px; padding-top: 32px; }
+
+/* ---- Narrow -------------------------------------------------------------------------------------------------
+   Below 900px the row keeps its plate and its words side by side and puts the ring and the way to apply under
+   them, where there is room for them to be read rather than squeezed. */
+@media (max-width: 899.98px) {
+  .job, .dash-row .cardhead { grid-template-columns: 104px minmax(0, 1fr); column-gap: 14px; }
+  .crest { width: 104px; height: 60px; font-size: 28px; align-self: start; }
+  .crest::before { left: 5px; bottom: 5px; width: 22px; height: 22px; background-size: 12px 11px; }
+  .slot { width: auto; grid-column: 2; grid-row: auto; align-items: flex-start; text-align: left; border-left: 0; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: var(--s1) var(--s3); }
+  .dash-row .apply { grid-column: 2; grid-row: auto; justify-self: start; }
+  #dashboard .view-title { padding-right: 2px; }
+  #dashboard .view-title::after { display: none; }
+  .view-title::before { width: 36px; height: 32px; }
+  .view-title { font-size: 24px; }
+  .dash-bar::before { width: 36px; height: 32px; }
+  .dash-bar h2 { font-size: 24px; }
+}
+@media (max-width: 560px) {
+  .job, .dash-row .cardhead { grid-template-columns: 92px minmax(0, 1fr); }
+  .crest { width: 92px; height: 53px; font-size: 24px; }
+  .figure { padding-left: 14px; column-gap: 11px; }
+}
 
 /* The focus ring is the last word. Several rules above set a box-shadow on things a person can focus, and at
    equal specificity the last one wins — so the ring is restated here, after all of them, and app.css's

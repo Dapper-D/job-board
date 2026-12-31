@@ -14,9 +14,29 @@ marble column, meander borders, gold accents, employer crests. One page, one has
 The card keeps every entry point it had. The new pages are a second way in, for someone who knows what they
 want to do before they know which job they want to do it to.
 
+## The identity, redone against the mockup (2026-12-31)
+
+The first pass shipped a plain dark theme: the brief it was given paraphrased the mockup as "depth and
+restraint, not more ornament", and the implementer built from the paraphrase. He rejected it — "nothing like
+the stuff we agreed upon". The stylesheet has been rebuilt from the mockup's own `<style>` block, value by
+value: the fluted Ionic column with its volute capital, stepped plinth and marble-veiled shaft, in place of a
+24px gradient strip; the turbulence-filter veining on the page's ground and the rail's wall; the gilded serif
+hero with its italic second line and laurel spray; the laurel section heads; the tiles with their glyphs and
+serif figures; and the row as four bays — plate, words, the fit ring in a bordered bay, the way to apply at
+the end. Two of his rulings override the mockup where they differ:
+
+- **Cormorant Garamond ships as a file.** The mockup linked Google Fonts; the two weights it used are
+  vendored under `src/helper/public/fonts`, wired with `@font-face`, registered in `STATIC` and
+  `ASSET_FILES`, and allowed by `font-src 'self'` — without which `default-src 'none'` refuses them in
+  silence and the page falls back to Georgia with no error anywhere. The browser check now asserts the loaded
+  face.
+- **The job plate is the employer's initial on a marble slab**, inside the mockup's own 152x88 frame, keeping
+  its border, its radius and its medallion at the bottom left. The initial is cut into the stone, so the
+  medallion keeps the temple and reads as the plate's seal.
+
 ## Gate
 
-680 unit tests, 282 board-check assertions, 64 setup-check assertions, both guard scripts. The two browser
+680 unit tests, 286 board-check assertions, 64 setup-check assertions, both guard scripts. The two browser
 checks are dev-only and CI never runs them: `npm run ui-check` and `npm run setup-ui-check` from `b3spoken/`.
 
 ## Decisions taken during the build

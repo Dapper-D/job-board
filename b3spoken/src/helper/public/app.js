@@ -318,7 +318,7 @@ function cardHead(j) {
   }
   head.append(top);
   const meta = el("div", "meta");
-  meta.append(el("span", null, j.company), el("span", null, j.location || ""));
+  meta.append(el("span", "co", j.company), el("span", "loc", j.location || ""));
   if (j.remote) meta.append(el("span", null, "Remote"));
   if (j.postedAt) meta.append(el("span", null, ago(j.postedAt)));
   else if (j.firstSeen) meta.append(el("span", null, `first seen ${ago(j.firstSeen)}`));
@@ -1176,16 +1176,18 @@ function compactRow(j) {
 // tile says which. Avg Fit Score is the AI's fit out of 10 and nothing else (never B3spoken's own score out of
 // 100), averaged over the reviewed jobs in this one response, and left out when there are none.
 function drawDashboard(r) {
-  const figure = (label, value, note) => {
-    const li = el("li", "figure");
+  // `glyph` is the name of the tile's icon; the stylesheet draws it from the class, so moving a tile does not
+  // move its icon. The three spans stay the tile's only children: the browser check reads them by position.
+  const figure = (label, value, note, glyph) => {
+    const li = el("li", `figure fig-${glyph}`);
     li.append(el("span", "figure-label", label), el("span", "figure-value", value), el("span", "figure-note", note));
     return li;
   };
   const figures = el("ul", "figures");
   figures.append(
-    figure("Matched Jobs", r.total.toLocaleString(), "with your Job Matches filters"),
-    figure("Applications", r.counts.applied.toLocaleString(), "in Applied \u00b7 all countries"),
-    figure("Follow-Ups", r.counts.due.toLocaleString(), "due now \u00b7 all countries"),
+    figure("Matched Jobs", r.total.toLocaleString(), "with your Job Matches filters", "matched"),
+    figure("Applications", r.counts.applied.toLocaleString(), "in Applied \u00b7 all countries", "applied"),
+    figure("Follow-Ups", r.counts.due.toLocaleString(), "due now \u00b7 all countries", "due"),
   );
   const fits = r.jobs.map((j) => j.review?.fitScore).filter(Number.isFinite);
   if (fits.length)
@@ -1194,6 +1196,7 @@ function drawDashboard(r) {
         "Avg Fit Score",
         (fits.reduce((a, b) => a + b, 0) / fits.length).toFixed(1),
         `out of 10 \u00b7 ${fits.length} AI-reviewed of the top ${r.jobs.length}`,
+        "fit",
       ),
     );
   const bar = el("div", "dash-bar");

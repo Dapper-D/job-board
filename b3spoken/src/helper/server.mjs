@@ -29,9 +29,15 @@ export function countriesPayload(codes = COUNTRIES, warn = console.warn) {
 }
 
 const page = f => readAsset(`src/helper/public/${f}`);
-const STATIC = { '/app.js': 'text/javascript; charset=utf-8', '/roles.js': 'text/javascript; charset=utf-8', '/country.js': 'text/javascript; charset=utf-8', '/app.css': 'text/css; charset=utf-8', '/olympus.css': 'text/css; charset=utf-8', '/setup.js': 'text/javascript; charset=utf-8' };
+// The two serif weights the identity is set in ship with the app and are served from here: the board must look
+// the same with no network, so nothing is fetched from a font host at runtime. They are under public/ so that
+// test/assets.test.mjs's two directions still meet — every STATIC key is a file inside public/, and every file
+// the pages need is in ASSET_FILES, which is what the .exe carries.
+const STATIC = { '/app.js': 'text/javascript; charset=utf-8', '/roles.js': 'text/javascript; charset=utf-8', '/country.js': 'text/javascript; charset=utf-8', '/app.css': 'text/css; charset=utf-8', '/olympus.css': 'text/css; charset=utf-8', '/setup.js': 'text/javascript; charset=utf-8', '/fonts/CormorantGaramond-SemiBold.woff2': 'font/woff2', '/fonts/CormorantGaramond-Bold.woff2': 'font/woff2' };
 const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/setup': 'setup.html' };
-const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+// font-src is 'self' and nothing else: without it default-src 'none' refuses the two woff2 files above and the
+// page falls back to a system serif with no error anywhere.
+const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 const sameToken = (a, b) => { const x = Buffer.from(String(a || '')), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
 

@@ -32,3 +32,11 @@ SOFTWARE.
 ## Carlito font
 
 `b3spoken/fonts/Carlito-Regular.ttf` and `Carlito-Bold.ttf` are Carlito by tyPoland Lukasz Dziedzic, licensed under the SIL Open Font License 1.1 (full text in `b3spoken/fonts/OFL.txt`). Carlito has the same character widths as Calibri. B3spoken embeds a subset of it, holding only the letters each resume or cover letter uses, so the PDFs look the same on every computer.
+
+## Cormorant Garamond font
+
+`b3spoken/src/helper/public/fonts/CormorantGaramond-SemiBold.woff2` and `CormorantGaramond-Bold.woff2` are
+Cormorant Garamond by the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant), licensed under the SIL
+Open Font License 1.1 (full text in `b3spoken/src/helper/public/fonts/OFL-Cormorant.txt`). The two weights are the
+serif the board and the setup pages are set in. They ship with the app and are served by the helper: the mockup
+this identity came from linked Google Fonts, and the app fetches nothing at runtime.

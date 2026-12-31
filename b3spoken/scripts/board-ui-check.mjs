@@ -80,11 +80,14 @@ const hiddenAbove = () => page.evaluate(() => ['skel', 'count'].filter(id => {
 //    text sits on a lightening gradient could pass here and fail in front of a person. If one is added, give it
 //    a background-color at the LIGHTEST stop instead, or sample the painted pixel.
 // 2. behind() walks ancestors' background-color and nothing else, so a background-image on an ancestor is
-//    invisible to it. The one that matters is the rail: its marble column is five gradient layers over
-//    --oly-panel, and 24px of #e2dccb stone sits at the right of the shaft. A rail label crossing it would be
-//    #ede8da on near-white and unreadable, and this check would still print 13.71:1 against the panel. The only
-//    thing keeping labels off the stone is #rail's 34px of right padding. Change that padding and read the rail
-//    with your eyes, because nothing here will tell you.
+//    invisible to it. The one that matters is the rail: the fluted column is three SVG layers over the wall's
+//    own veining and gradient, all of them background-images on #rail, and none of them is read here. The rail
+//    is measured against --oly-panel (#161d2f) while what is actually painted is darker (#0c1523 to #070c15),
+//    so the printed ratio is the pessimistic one for the rail's light labels — except over the column itself.
+//    The shaft is 56px wide at the LEFT edge and the items begin at 41px, so a label does cross its lit side on
+//    purpose: that side tops out at #36383f, where #ccd5e1 is 7.9:1, which is why the column is drawn in dark
+//    granite rather than the white marble it was. Repaint the column lighter, or move the rail's left padding,
+//    and read the rail with your eyes, because nothing here will tell you.
 const AA = 4.5;
 const measure = (pairs) => page.evaluate((wanted) => {
   const chan = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
@@ -265,6 +268,26 @@ try {
     ["a dashboard row's title", "#dashboard .dash-row h2"],
     ["the rail's current item on the dashboard", '#rail a[aria-current="page"]'],
   ]);
+
+  // The serif the identity is set in ships as a file and is served by the helper. The mockup linked Google
+  // Fonts; the app may not fetch anything at runtime, so the two weights are vendored. The page's CSP is
+  // default-src 'none', and without font-src 'self' the browser refuses the woff2 silently and everything falls
+  // back to a system serif that looks nearly right — which is why the loaded face is asserted, not eyeballed.
+  const face = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return {
+      loaded: [...document.fonts].filter(f => f.status === 'loaded').map(f => `${f.family} ${f.weight}`).join(', '),
+      bold: document.fonts.check('700 20px "Cormorant Garamond"'),
+      semi: document.fonts.check('600 15px "Cormorant Garamond"'),
+      asked: getComputedStyle(document.querySelector('#list li.job h2')).fontFamily,
+    };
+  });
+  ok(face.bold && face.semi, `both Cormorant weights are loaded, not the fallback serif (${face.loaded || 'nothing loaded'})`);
+  ok(/^"Cormorant Garamond"/.test(face.asked), `a job title asks for Cormorant first (${face.asked})`);
+  for (const f of ['CormorantGaramond-SemiBold.woff2', 'CormorantGaramond-Bold.woff2']) {
+    const r = await page.request.get(`${base}/fonts/${f}`);
+    ok(r.status() === 200 && r.headers()['content-type'] === 'font/woff2', `/fonts/${f} is served as a font (${r.status()} ${r.headers()['content-type']})`);
+  }
 
   // One palette, not two. app.css ships a light theme with its own dark media query; olympus.css redefines the
   // same tokens on :root, so Olympus is what shows whatever the system is set to. color-scheme says so on :root
