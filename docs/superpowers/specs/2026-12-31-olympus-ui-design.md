@@ -181,9 +181,10 @@ The mockup was built to settle the look, and three things in it must not be copi
 
 1. **Invented fit percentages.** The mockup derives them from the job title so the rings have something to
    draw. Real scores come from the matching code.
-2. **The job plate.** Every row in the mockup carries the same temple illustration. The owner has not ruled on
-   this. Until he does, the builder uses the plainer treatment: the employer's initial on a marble crest. It
-   must never look like a photograph of that employer's premises, because no such photograph exists.
+2. **The job plate.** Every row in the mockup carries the same temple illustration. It does not ship: the owner
+   ruled on 2026-12-31 for the employer's initial on a marble crest instead, so the plate says which employer
+   the row belongs to. It must never look like a photograph of that employer's premises, because no such
+   photograph exists.
 3. **The A/B switch.** Demonstration scaffolding. It does not ship.
 
 ## Accessibility and behaviour that must survive
@@ -265,8 +266,9 @@ drafts view) behind its own button. *Working answer:* the page carries both, sin
 page to deal with documents should not have to go back to the list to find the drafts. It means new glue
 code, which is why it is worth your ruling rather than mine.
 
-**4. Does every job row keep the same temple plate?** Carried over from the mockup and still unanswered. The
-builder uses the employer's initial on a marble crest until you say otherwise.
+**4. Does every job row keep the same temple plate?** **Answered 2026-12-31: the employer's initial on a marble
+crest.** One temple repeated down 45 rows reads as wallpaper; a per-employer crest carries information. It must
+never read as a photograph of that employer's premises, because no such photograph exists.
 
 ## Rulings made in the builder review
 
