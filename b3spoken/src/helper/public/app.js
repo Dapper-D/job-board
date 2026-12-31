@@ -272,6 +272,17 @@ function fitRing(j) {
   return ring;
 }
 
+// The job plate: the employer's own initial, cut into a marble crest. One temple repeated down forty-five rows is
+// wallpaper; this says whose row it is at a glance. The stone is drawn in CSS, so it is never a picture of anywhere:
+// B3spoken has no photograph of any employer's premises and must not look as though it has. The initial is also in
+// the employer line right beside it, so the plate is hidden from a screen reader rather than read out twice.
+function crest(j) {
+  const letter = [...String(j.company || "").trim()].find((c) => /\p{L}|\p{N}/u.test(c));
+  const plate = el("span", "crest", (letter || "\u2022").toUpperCase());
+  plate.setAttribute("aria-hidden", "true");
+  return plate;
+}
+
 // The top of a card: what the job is, what B3spoken makes of it and the way to apply. No buttons and no panels,
 // so it can stand alone as a compact row. The score column is its .slot.
 function cardHead(j) {
@@ -281,7 +292,7 @@ function cardHead(j) {
   // The title and the employer line share a column beside the score, so a tall ring does not push them apart.
   const heading = el("div", "heading");
   heading.append(el("h2", null, j.title));
-  top.append(scoreSlot, heading);
+  top.append(crest(j), scoreSlot, heading);
   const ring = fitRing(j);
   if (ring) scoreSlot.append(ring);
   const tone = (word) => `score ${word}`;

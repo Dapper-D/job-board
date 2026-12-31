@@ -1,5 +1,6 @@
-/* The Olympus identity: dark with gold. The tokens have their own names, so they sit beside app.css's palette
-   without overriding it. Rules added here use these and do not redefine them. */
+/* The Olympus identity: a dark ground, gold, and stone. The --oly-* tokens below are the palette; the block after
+   them is where app.css's own tokens are pointed at these, so one change of colour reaches both stylesheets and
+   both pages. Nothing here fetches anything: the ornament is gradients and SVG written into this file. */
 :root {
   --oly-bg: #0d1220;        /* the page */
   --oly-panel: #161d2f;     /* cards, rail, top bar */
@@ -8,17 +9,134 @@
   --oly-line: #2e3850;      /* decorative borders and dividers */
   --oly-gold: #d9b45f;      /* accent: text, rings, the active item */
   --oly-gold-dim: #a68d57;  /* quieter gold: ornament and secondary labels */
+  --oly-gold-deep: #9a803f; /* the darkest gold that still reads against a card: edges and rims */
+  --oly-gold-cast: #bd9949; /* the dark end of a gilded face; dark text on it is 6.95:1 */
   --oly-ok: #6fcf97;
   --oly-warn: #f0a35a;      /* oranger than the gold, so a warning does not read as an accent */
   --oly-bad: #ff8a80;
   --rail-w: 232px;          /* the navigation rail */
+  --oly-ground:
+    radial-gradient(130% 70% at 50% -16%, rgba(217, 180, 95, .07), transparent 62%),
+    radial-gradient(100% 60% at 50% 112%, rgba(0, 0, 0, .5), transparent 72%);
+  /* Aged marble, lit from the top left: the column, the capital and base, and the job plates are cut from these. */
+  --oly-marble: #e2dccb;    /* the lit face */
+  --oly-marble-dim: #a69c86;/* the shaded face, and the worst case a plate's letter has to read against */
+  --oly-marble-deep: #3b3324;
+  --oly-stone-ink: #241f14; /* a letter cut into marble */
+  --oly-well: #0b101e;      /* sunk below a card: the fit ring's medallion */
+  /* Ornament, inline in this stylesheet so nothing is fetched and no image file ships.
+     The meander is a running Greek key: a dark copy a pixel low, then the gold one, so it reads as cut rather
+     than printed. The wreath is two laurel branches, each leaf pointed at both ends with its midrib drawn. */
+  --oly-meander: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='16'%20height='16'%20viewBox='0%200%2016%2016'%3E%3Cg%20fill='none'%20stroke-width='2'%3E%3Cpath%20d='M0%2012h16M2%2012V2h10v8H6V6h4'%20stroke='%23070b14'%20transform='translate(0%201.3)'/%3E%3Cpath%20d='M0%2012h16M2%2012V2h10v8H6V6h4'%20stroke='%23a68d57'/%3E%3C/g%3E%3C/svg%3E");
+  --oly-wreath: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='40'%20height='38'%20viewBox='0%200%2040%2038'%3E%3Cg%3E%3Cpath%20d='M19.6%2034.8C26.4%2033.6%2030.8%2028.4%2032.2%2022C33%2018%2032.8%2013.4%2031.8%209.4'%20fill='none'%20stroke='%23d9b45f'%20stroke-width='1.6'%20stroke-linecap='round'/%3E%3Cg%20transform='translate(19.4%2034.2)%20rotate(-22)%20scale(1.6)'%3E%3Cpath%20d='M0%200C3.2%20-1.6%207%20-3.6%2010.4%20-4.4C8.6%20-1.2%204.4%201.1%200%200Z'%20fill='%23d9b45f'/%3E%3Cpath%20d='M0.6%20-0.4C3.6%20-1.8%207.2%20-3.3%209.8%20-4.1'%20fill='none'%20stroke='%238a6f33'%20stroke-width='.6'/%3E%3C/g%3E%3Cg%20transform='translate(25.8%2030.2)%20rotate(-50)%20scale(1.6)'%3E%3Cpath%20d='M0%200C3.2%20-1.6%207%20-3.6%2010.4%20-4.4C8.6%20-1.2%204.4%201.1%200%200Z'%20fill='%23d9b45f'/%3E%3Cpath%20d='M0.6%20-0.4C3.6%20-1.8%207.2%20-3.3%209.8%20-4.1'%20fill='none'%20stroke='%238a6f33'%20stroke-width='.6'/%3E%3C/g%3E%3Cg%20transform='translate(30.4%2023.4)%20rotate(-80)%20scale(1.5)'%3E%3Cpath%20d='M0%200C3.2%20-1.6%207%20-3.6%2010.4%20-4.4C8.6%20-1.2%204.4%201.1%200%200Z'%20fill='%23d9b45f'/%3E%3Cpath%20d='M0.6%20-0.4C3.6%20-1.8%207.2%20-3.3%209.8%20-4.1'%20fill='none'%20stroke='%238a6f33'%20stroke-width='.6'/%3E%3C/g%3E%3Cg%20transform='translate(31.4%2014.2)%20rotate(-110)%20scale(1.35)'%3E%3Cpath%20d='M0%200C3.2%20-1.6%207%20-3.6%2010.4%20-4.4C8.6%20-1.2%204.4%201.1%200%200Z'%20fill='%23d9b45f'/%3E%3Cpath%20d='M0.6%20-0.4C3.6%20-1.8%207.2%20-3.3%209.8%20-4.1'%20fill='none'%20stroke='%238a6f33'%20stroke-width='.6'/%3E%3C/g%3E%3C/g%3E%3Cg%20transform='translate(40%200)%20scale(-1%201)'%3E%3Cg%3E%3Cpath%20d='M19.6%2034.8C26.4%2033.6%2030.8%2028.4%2032.2%2022C33%2018%2032.8%2013.4%2031.8%209.4'%20fill='none'%20stroke='%23d9b45f'%20stroke-width='1.6'%20stroke-linecap='round'/%3E%3Cg%20transform='translate(19.4%2034.2)%20rotate(-22)%20scale(1.6)'%3E%3Cpath%20d='M0%200C3.2%20-1.6%207%20-3.6%2010.4%20-4.4C8.6%20-1.2%204.4%201.1%200%200Z'%20fill='%23d9b45f'/%3E%3Cpath%20d='M0.6%20-0.4C3.6%20-1.8%207.2%20-3.3%209.8%20-4.1'%20fill='none'%20stroke='%238a6f33'%20stroke-width='.6'/%3E%3C/g%3E%3Cg%20transform='translate(25.8%2030.2)%20rotate(-50)%20scale(1.6)'%3E%3Cpath%20d='M0%200C3.2%20-1.6%207%20-3.6%2010.4%20-4.4C8.6%20-1.2%204.4%201.1%200%200Z'%20fill='%23d9b45f'/%3E%3Cpath%20d='M0.6%20-0.4C3.6%20-1.8%207.2%20-3.3%209.8%20-4.1'%20fill='none'%20stroke='%238a6f33'%20stroke-width='.6'/%3E%3C/g%3E%3Cg%20transform='translate(30.4%2023.4)%20rotate(-80)%20scale(1.5)'%3E%3Cpath%20d='M0%200C3.2%20-1.6%207%20-3.6%2010.4%20-4.4C8.6%20-1.2%204.4%201.1%200%200Z'%20fill='%23d9b45f'/%3E%3Cpath%20d='M0.6%20-0.4C3.6%20-1.8%207.2%20-3.3%209.8%20-4.1'%20fill='none'%20stroke='%238a6f33'%20stroke-width='.6'/%3E%3C/g%3E%3Cg%20transform='translate(31.4%2014.2)%20rotate(-110)%20scale(1.35)'%3E%3Cpath%20d='M0%200C3.2%20-1.6%207%20-3.6%2010.4%20-4.4C8.6%20-1.2%204.4%201.1%200%200Z'%20fill='%23d9b45f'/%3E%3Cpath%20d='M0.6%20-0.4C3.6%20-1.8%207.2%20-3.3%209.8%20-4.1'%20fill='none'%20stroke='%238a6f33'%20stroke-width='.6'/%3E%3C/g%3E%3C/g%3E%3C/g%3E%3Cpath%20d='M16.4%2035.2h7.2'%20stroke='%23d9b45f'%20stroke-width='1.8'%20stroke-linecap='round'/%3E%3C/svg%3E");
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+/* How the two palettes resolve. app.css ships a light palette with its own dark media query; Olympus is dark
+   whatever the system is set to, so there is no second theme to keep in step. Rather than fork every rule, the
+   tokens app.css already uses are redefined here, in one place, to the Olympus colours. olympus.css is linked
+   after app.css on both pages and both blocks are :root, so these win over the light defaults AND over the dark
+   media query, and every rule in app.css — the board's and the setup pages' — comes out in the identity with no
+   duplication. Changing a colour means changing it here only.
+   color-scheme belongs on :root now, not on #rail. On #rail it was right only while the rail was the one dark
+   surface; with the page dark, a person whose system is in light mode would get light native selects and
+   scrollbars on a dark page. */
+:root {
+  color-scheme: dark;
+  --bg: var(--oly-bg);
+  --card: var(--oly-panel);
+  --ink: var(--oly-ink);
+  --muted: var(--oly-muted);
+  --line: var(--oly-line);
+  --accent: var(--oly-gold);
+  --on-accent: var(--oly-bg);
+  --ok: var(--oly-ok);
+  --warn: var(--oly-warn);
+  --bad: var(--oly-bad);
+  /* Weight: a card sits on the ground and casts a shadow, with its top edge catching the light. */
+  --lift: inset 0 1px 0 rgba(237, 232, 218, .06), 0 2px 4px rgba(0, 0, 0, .45), 0 10px 22px rgba(0, 0, 0, .3);
+  --ring: 0 0 0 2px color-mix(in srgb, var(--oly-gold) 70%, transparent);
+  --serif: Georgia, "Times New Roman", "Nimbus Roman", "Liberation Serif", serif;
+}
+/* The ground is not a flat fill: a cold light from above and the floor falling away below it. Fixed, so it does
+   not slide under a long list. */
+body {
+  background-color: var(--oly-bg);
+  background-image: var(--oly-ground);
+  background-attachment: fixed;
+}
+/* The rail is sticky and exactly one viewport tall, which is right for the column: a column is one object and
+   should not repeat down a long page. The wall it stands against does carry on, so the wall is painted as part
+   of the page's own background, which covers the whole document rather than the viewport. Both layers are
+   declared in the one rule because the body's background is the page's, and a second rule would replace it. */
+@media (min-width: 900px) {
+  body.shell {
+    background-image:
+      linear-gradient(90deg, var(--oly-panel) 0 calc(var(--rail-w) - 1px), #070b14 calc(var(--rail-w) - 1px) var(--rail-w), transparent var(--rail-w)),
+      var(--oly-ground);
+    background-attachment: scroll, fixed, fixed;
+  }
+}
+/* Headings are cut, not typed: a serif for the words, and the numbers left in the interface face so a figure
+   still reads as a figure. */
+.brand, .view-title, .job h2, .dash-bar h2, .step h1, .step h2, .prep h3, h1, h2, h3 { font-family: var(--serif); letter-spacing: .005em; }
+.figure-value, .fit-figure, .meta .pay, .count { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+.brand { letter-spacing: .02em; }
+/* The emblem: a laurel wreath beside the name, on the board and on setup alike. */
+.brand::before {
+  content: "";
+  display: inline-block;
+  width: 38px;
+  height: 36px;
+  margin-right: 10px;
+  vertical-align: -10px;
+  background: var(--oly-wreath) no-repeat center / contain;
+}
+/* The top bar stands on a frieze: a running meander, dark copy under gold, so it reads as a carved band and not
+   as a printed strip. The hairline under it is the shadow the frieze sits in. */
+header {
+  padding-bottom: 24px;
+  border-bottom-color: #070b14;
+  background-image: var(--oly-meander);
+  background-repeat: repeat-x;
+  background-size: 16px 16px;
+  background-position: left bottom;
+}
+/* Each view is titled over a short length of the same frieze. */
+.view-title::after {
+  content: "";
+  display: block;
+  width: 112px;
+  max-width: 60%;
+  height: 16px;
+  margin-top: var(--s2);
+  background: var(--oly-meander) repeat-x left center / 16px 16px;
+}
 /* The navigation rail: a column beside the page, and below 900px one row along the top that scrolls sideways.
    body.shell is the board only; the setup pages load this file too and have no rail. */
 .shell { display: grid; grid-template-columns: var(--rail-w) minmax(0, 1fr); }
-/* color-scheme sits with the dark colours: on :root it would darken native controls on the still-light page. */
-#rail { color-scheme: dark; background: var(--oly-panel); color: var(--oly-ink); border-right: 1px solid var(--oly-line); position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; padding: 12px 8px; }
+/* The rail is a wall with a fluted column standing against its inner edge: a capital, a shaft of three flutes and
+   a base, all background layers so they stay put while the rail's own items scroll past them. The marble is lit
+   from the left, each flute a groove and a ridge, so it reads as turned stone rather than three grey bars. The
+   items are kept clear of it by the right padding, so no label ever runs across the shaft. */
+#rail {
+  background-color: var(--oly-panel);
+  color: var(--oly-ink);
+  background-image:
+    linear-gradient(180deg, #d9d2bd 0 2px, #e8e2cf 2px 6px, #c7bfa7 6px 12px, #8d856f 12px 14px, rgba(16, 13, 7, .85) 14px 15px),   /* capital */
+    linear-gradient(0deg, #d9d2bd 0 2px, #e8e2cf 2px 5px, #c7bfa7 5px 11px, #8d856f 11px 13px, rgba(16, 13, 7, .85) 13px 14px),      /* base */
+    repeating-linear-gradient(90deg, rgba(32, 27, 16, .55) 0 1px, rgba(32, 27, 16, .2) 1px 2px, rgba(238, 232, 216, .5) 3.5px 4.5px, rgba(206, 198, 178, .3) 6px 7px, rgba(32, 27, 16, .5) 8px 8px),  /* flutes */
+    linear-gradient(90deg, rgba(138, 129, 108, .9), rgba(226, 219, 202, .92) 42%, rgba(132, 123, 103, .9)),                          /* the shaft */
+    linear-gradient(90deg, transparent, rgba(0, 0, 0, .5));                                                                          /* what it casts on the wall */
+  background-repeat: no-repeat;
+  background-size: 30px 15px, 30px 14px, 24px 100%, 24px 100%, 38px 100%;
+  background-position: right 0 top, right 0 bottom, right 0 top, right 0 top, right 0 top;
+  border-right: 1px solid #070b14;
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 12px 34px 12px 8px;
+}
 #rail ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 #rail ul + ul { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--oly-line); }
 #rail a { display: block; color: inherit; text-decoration: none; font-weight: 600; padding: 8px 12px; border-left: 3px solid transparent; border-radius: 6px; }
@@ -28,7 +146,20 @@
 #rail a:focus-visible { outline: 2px solid var(--oly-gold); outline-offset: -2px; box-shadow: none; }
 @media (max-width: 899.98px) {
   .shell { display: block; }
-  #rail { position: static; height: auto; display: flex; overflow-x: auto; padding: 8px; border-right: 0; border-bottom: 1px solid var(--oly-line); }
+  /* Lying down there is no room for a column, so the rail stands on the same meander as the top bar. */
+  #rail {
+    position: static;
+    height: auto;
+    display: flex;
+    overflow-x: auto;
+    padding: 8px 8px 22px;
+    border-right: 0;
+    border-bottom: 1px solid #070b14;
+    background-image: var(--oly-meander);
+    background-repeat: repeat-x;
+    background-size: 16px 16px;
+    background-position: left bottom;
+  }
   #rail ul { display: flex; flex: none; }
   #rail ul + ul { margin: 0 0 0 8px; padding: 0 0 0 8px; border-top: 0; border-left: 1px solid var(--oly-line); }
   #rail a { white-space: nowrap; border-left: 0; border-bottom: 3px solid transparent; }
@@ -58,8 +189,23 @@
 .slot .score { white-space: normal; }
 .list:not(:has(.score)) .slot { display: none; }
 @media (max-width: 560px) { .top .slot:empty { display: none; } }
-/* The ring is a dark medallion on either theme, so the gold arc stands out from what is around it. */
-.fit-disc { display: block; position: relative; width: 64px; height: 64px; border-radius: 50%; background: var(--oly-panel); color: var(--oly-ink); }
+/* The medallion. It used to be filled with the panel colour, which is also the card's: 1.04:1, so its edge
+   vanished and only the arc said there was a ring there at all. It is now sunk below the card — a darker well,
+   a lit lip at the top and a gold rim at 4.42:1 against the card — so the disc has an edge of its own whether or
+   not the arc is drawn, and the gold arc reads against something darker than the card behind it. */
+.fit-disc {
+  display: block;
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 36%, #192138, var(--oly-well) 76%);
+  color: var(--oly-ink);
+  box-shadow:
+    inset 0 0 0 1px var(--oly-gold-deep),
+    inset 0 2px 5px rgba(0, 0, 0, .7),
+    0 1px 0 rgba(237, 232, 218, .08);
+}
 .fit-disc svg { display: block; width: 100%; height: 100%; }
 .fit-track, .fit-arc { fill: none; stroke-width: 4; }
 .fit-track { stroke: var(--oly-line); }
@@ -79,3 +225,90 @@
 .picker button[aria-pressed="true"]:focus-visible { box-shadow: var(--ring), inset 3px 0 0 var(--accent); }
 .pick-empty { color: var(--muted); }
 .files .caution { flex: 1 1 100%; max-width: var(--measure); margin: 0 0 var(--s1); }
+
+/* ---- Stone, gold and weight -------------------------------------------------------------------------------
+   Everything below is the identity proper: what makes a surface read as cut and set down rather than drawn. The
+   rule is the same throughout — a lit edge where the light falls, a shaded one where it does not, and a shadow
+   on what is underneath. No surface is a single flat fill. */
+
+/* The job plate. An employer's initial cut into a shield of aged marble: one plate per employer, so a row says
+   whose it is at a glance, where one temple repeated down forty-five rows would only have said "a job". The
+   stone is gradients — veins thin and directional, with edges, never the blur that reads as smoke — and the
+   letter is incised: dark, with the light caught on the bottom of the cut. It is a drawing and could not be
+   mistaken for a photograph of anywhere, which matters, because there is no photograph of any of these places.
+   The background-color is the darkest the marble gets, so a contrast check measures the worst of it. */
+.crest {
+  flex: 0 0 46px;
+  align-self: flex-start;
+  width: 46px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  border-radius: 7px 7px 46% 46% / 7px 7px 30% 30%;
+  font: 700 23px/1 var(--serif);
+  color: var(--oly-stone-ink);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .6), 0 -1px 1px rgba(43, 37, 25, .35);
+  background-color: var(--oly-marble-dim);
+  background-image:
+    linear-gradient(104deg, transparent 29.4%, rgba(255, 255, 255, .55) 29.8%, transparent 30.6%),
+    linear-gradient(104deg, transparent 37%, rgba(86, 78, 62, .5) 37.5%, rgba(86, 78, 62, .12) 38.4%, transparent 39.2%),
+    linear-gradient(69deg, transparent 58%, rgba(86, 78, 62, .38) 58.5%, transparent 59.4%),
+    linear-gradient(118deg, transparent 72%, rgba(86, 78, 62, .3) 72.4%, transparent 73.2%),
+    radial-gradient(70% 52% at 30% 20%, rgba(255, 255, 255, .5), transparent 72%),
+    radial-gradient(64% 50% at 74% 84%, rgba(74, 67, 52, .42), transparent 70%),
+    linear-gradient(158deg, var(--oly-marble), #bcb39d 58%, var(--oly-marble-dim));
+  border: 1px solid rgba(43, 37, 25, .6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .8),
+    inset 0 -3px 4px rgba(60, 54, 42, .5),
+    inset 2px 0 3px rgba(255, 255, 255, .25),
+    inset -3px 0 4px rgba(60, 54, 42, .3),
+    0 2px 3px rgba(0, 0, 0, .55),
+    0 7px 14px rgba(0, 0, 0, .35);
+}
+/* The chased line inside the edge of the shield. */
+.crest::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid rgba(94, 78, 42, .45);
+  border-radius: 5px 5px 44% 44% / 5px 5px 28% 28%;
+  pointer-events: none;
+}
+/* On the dashboard's compact rows the plate is smaller: the rows are a glance, not a reading. */
+.dash-row .crest { flex-basis: 38px; width: 38px; height: 43px; font-size: 19px; }
+@media (max-width: 560px) { .crest { flex-basis: 38px; width: 38px; height: 43px; font-size: 19px; } }
+
+/* Cards: set down on the ground, with the light on the top edge. */
+.job, .health, .figure, .kit, .roles-box { background-image: linear-gradient(180deg, rgba(237, 232, 218, .045), rgba(237, 232, 218, 0) 90px); }
+.job { box-shadow: var(--lift); }
+/* The figure tiles: the same stone, with the gold fillet already on their top edge from Task 2. */
+.figure { box-shadow: var(--lift); }
+.figure-label { color: var(--oly-ink); text-transform: uppercase; letter-spacing: .07em; font-size: var(--t-tiny); }
+
+/* Controls are cut from the same block: a lit top edge, a shaded foot. No box-shadow here — the focus ring is a
+   box-shadow, and these rules would quietly outrank it. */
+input, select, textarea, button { background-image: linear-gradient(180deg, rgba(237, 232, 218, .07), rgba(0, 0, 0, .22)); border-top-color: #3c4765; }
+button:hover:not(:disabled) { border-color: var(--oly-gold-dim); }
+
+/* Gilded faces: the apply link, a primary button, the page you are on. Cast metal, lit from above. The
+   background-color is the dark end of the casting, so dark text on it measures at its worst: 6.95:1. */
+.apply, button.primary, .pager .page.on, .update {
+  background-color: var(--oly-gold-cast);
+  background-image: linear-gradient(180deg, #e9cc86, var(--oly-gold) 52%, var(--oly-gold-cast));
+  color: var(--oly-bg);
+  border-color: #7d6531;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .22);
+}
+.apply { border: 1px solid #7d6531; }
+.update button.primary { background: var(--oly-bg); background-image: none; color: var(--oly-gold); border-color: var(--oly-bg); text-shadow: none; }
+
+/* The frieze again, closing the page. */
+footer { border-top: 1px solid #070b14; background: var(--oly-meander) repeat-x left top / 16px 16px; padding-top: 32px; }
+
+/* The focus ring is the last word. Several rules above set a box-shadow on things a person can focus, and at
+   equal specificity the last one wins — so the ring is restated here, after all of them, and app.css's
+   transparent outline is kept because that is what forced-colors mode paints. */
+:where(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid transparent; outline-offset: 2px; box-shadow: var(--ring); }
+.apply:focus-visible, button.primary:focus-visible, .pager .page.on:focus-visible { box-shadow: var(--ring); }

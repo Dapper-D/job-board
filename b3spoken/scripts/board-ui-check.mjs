@@ -62,6 +62,47 @@ const hiddenAbove = () => page.evaluate(() => ['skel', 'count'].filter(id => {
   return parent.closest('[hidden]') || parent.closest('.view');
 }).join());
 
+// Contrast. Everything a person reads has to clear 4.5:1 against what is actually painted behind it. The December
+// audit found an Apply button at 2.49:1 and nothing in the repository would have caught it; this is what catches it
+// now. The measured ratio is printed whether the assertion passes or fails, so a value that only just clears is
+// visible rather than hidden behind an "ok". Backgrounds are composited up the ancestors with their alpha, and
+// where a surface carries a gradient its background-color is set to that gradient's darkest stop, so what is
+// measured here is the worst case on the surface rather than an average of it.
+const AA = 4.5;
+const measure = (pairs) => page.evaluate((wanted) => {
+  const chan = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const lum = ([r, g, b]) => 0.2126 * chan(r) + 0.7152 * chan(g) + 0.0722 * chan(b);
+  const parse = (s) => { const n = (s.match(/[\d.]+/g) || []).map(Number); return n.length < 3 ? null : [n[0], n[1], n[2], n.length > 3 ? n[3] : 1]; };
+  const over = (top, under) => top.slice(0, 3).map((c, i) => c * top[3] + under[i] * (1 - top[3]));
+  // What is behind the element: every ancestor's background colour, composited from the first opaque one up.
+  const behind = (el) => {
+    const stack = [];
+    for (let n = el.parentElement; n; n = n.parentElement) {
+      const c = parse(getComputedStyle(n).backgroundColor);
+      if (c && c[3] > 0) { stack.push(c); if (c[3] === 1) break; }
+    }
+    return stack.reverse().reduce((under, c) => over(c, under), [255, 255, 255]);
+  };
+  const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+  return wanted.map(([name, sel]) => {
+    const el = document.querySelector(sel);
+    if (!el) return { name, missing: true };
+    const cs = getComputedStyle(el);
+    const own = parse(cs.backgroundColor);
+    const under = behind(el);
+    const bg = own && own[3] > 0 ? over(own, under) : under;
+    const fg = over(parse(cs.color), bg);
+    const hex = (c) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+    return { name, ratio: ratio(fg, bg), fg: hex(fg), bg: hex(bg) };
+  });
+}, pairs);
+const contrastOk = async (pairs) => {
+  for (const r of await measure(pairs)) {
+    if (r.missing) { ok(false, `contrast: ${r.name} — nothing on the page matches it`); continue; }
+    ok(r.ratio >= AA, `contrast: ${r.name} is ${r.ratio.toFixed(2)}:1 (${r.fg} on ${r.bg}, needs ${AA})`);
+  }
+};
+
 // Made-up answers for the four buttons that would need an AI or the network: only enough to draw the panel.
 const stubs = {
   documents: { files: { resume: 'fake-resume.pdf', letter: 'fake-letter.pdf' } },
@@ -138,6 +179,78 @@ try {
   app.track(jobs[1].id, { status: 'applied', followUp: daysAgo(3).slice(0, 10) });
   await openMatches();
   ok(await rowsAre(10) && await countIs('10 jobs'), 'tracked jobs leave To apply: ten rows are left');
+  // The contrast floor, on the board and then on the dashboard. One job is given a score, an AI's fit and a pay
+  // figure for the length of this pass, so the ring, the match label and the pay all have something to measure.
+  await page.route('**/api/jobs?*', async route => {
+    const json = await (await route.fetch()).json();
+    Object.assign(json.jobs[0] || {}, {
+      salary: '$100,000 – $120,000 a year',
+      match: { label: 'Strong', score: 82, pay: { low: 100000, high: 120000, unit: 'year', currency: 'CAD' } },
+      review: { call: 'Apply', techScore: 9, fitScore: 8, summary: 'FAKE summary', requirements: [], gaps: [], leadWith: ['FAKE'], eligibility: '', at: daysAgo(0) },
+    });
+    await route.fulfill({ json });
+  });
+  await openMatches();
+  ok(await rowsAre(10), 'the scored job is on the board for the contrast pass');
+  await contrastOk([
+    ["a job title", "#list li.job h2"],
+    ["a job's employer and location line", "#list li.job .meta"],
+    ["a job's pay", "#list li.job .meta .pay"],
+    ["a job's snippet", "#list li.job .snippet"],
+    ["the Apply button", "#list li.job a.apply"],
+    ["a card button", "#list li.job .row button"],
+    ["the match label", "#list li.job .score"],
+    ["the fit ring's figure", "#list li.job .fit-figure b"],
+    ["the fit ring's scale", "#list li.job .fit-figure small"],
+    ["the employer crest's initial", "#list li.job .crest"],
+    ["a rail item", '#rail a:not([aria-current])'],
+    ["the rail's current item", '#rail a[aria-current="page"]'],
+    ["the status line", "#status"],
+    ["the count line", "#count"],
+    ["a filter control", "#remote"],
+    ["the search box's placeholder row", "#q"],
+    ["the footer", "footer"],
+    ["the key's explanation", "#key p"],
+  ]);
+  await page.goto(`${base}/`);
+  ok(await until(() => document.querySelectorAll("#dashboard .figure").length > 0), "the dashboard has drawn its figures");
+  await contrastOk([
+    ["a dashboard figure's label", "#dashboard .figure-label"],
+    ["a dashboard figure's value", "#dashboard .figure-value"],
+    ["a dashboard figure's note", "#dashboard .figure-note"],
+    ["the dashboard's section heading", "#dashboard .dash-bar h2"],
+    ["the View All link", "#dashboard .view-all"],
+    ["a dashboard row's title", "#dashboard .dash-row h2"],
+    ["the rail's current item on the dashboard", '#rail a[aria-current="page"]'],
+  ]);
+
+  // One palette, not two. app.css ships a light theme with its own dark media query; olympus.css redefines the
+  // same tokens on :root, so Olympus is what shows whatever the system is set to. color-scheme says so on :root
+  // rather than on #rail, so a person whose system is in light mode gets dark native selects and scrollbars on
+  // the dark page instead of light ones.
+  await page.emulateMedia({ colorScheme: 'light' });
+  const theme = await page.evaluate(() => ({
+    scheme: getComputedStyle(document.documentElement).colorScheme,
+    page: getComputedStyle(document.body).backgroundColor,
+    card: getComputedStyle(document.querySelector('#list li.job')).backgroundColor,
+  }));
+  ok(theme.scheme === 'dark', `:root declares the colour scheme, so native controls follow the page (${theme.scheme})`);
+  ok(theme.page === 'rgb(13, 18, 32)' && theme.card === 'rgb(22, 29, 47)', `with the system in light mode the board is still the Olympus ground (page ${theme.page}, card ${theme.card})`);
+  await contrastOk([['a job title with the system in light mode', '#list li.job h2'], ['the Apply button with the system in light mode', '#list li.job a.apply']]);
+  await page.emulateMedia({ colorScheme: null });
+
+  // The reduced-motion guard still reaches everything; the identity added no animation that escapes it.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const slowest = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('#rail a, #list li.job, .apply, .crest, .skel')]
+    .flatMap(e => [getComputedStyle(e).transitionDuration, getComputedStyle(e).animationDuration])
+    .flatMap(d => d.split(',')).map(d => parseFloat(d) * (d.includes('ms') ? 1 : 1000))));
+  ok(slowest <= 0.01, `with reduced motion asked for, the longest transition or animation is ${slowest}ms`);
+  await page.emulateMedia({ reducedMotion: null });
+
+  await page.unroute('**/api/jobs?*');
+  await openMatches();
+  ok(await rowsAre(10), 'the board comes back after the contrast pass');
+
   ok((await visible(BOARD_FILTERS)).every(Boolean), 'the board shows its own filters');
 
   await go('#tracked');
