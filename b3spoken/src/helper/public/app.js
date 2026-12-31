@@ -1359,6 +1359,12 @@ async function status() {
   // same flag that clears "Updating jobs…", which the helper clears in a finally, so a failed refresh ends them too.
   const arriving = s.refreshing && s.fetching ? s.fetching : null;
   drawSkeletons(arriving);
+  // The hourglass turns in the header for as long as the refresh runs, on whichever of the eight routes he is
+  // standing. The placeholder cards above reach only the board's own list: they are taken down again the moment
+  // the country stops being named, and they never draw on the dashboard or on a tracked tab, where he would
+  // otherwise be reading "Updating jobs…" over nothing at all. It is hidden from a screen reader and sits
+  // outside #status, so showing and hiding it announces nothing; the line beside it already says this in words.
+  $("hourglass").hidden = !s.refreshing;
   $("status").textContent = arriving
     ? `Getting jobs for ${nameOf(arriving)}…`
     : s.refreshing

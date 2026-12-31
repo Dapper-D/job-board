@@ -694,6 +694,97 @@ button:hover:not(:disabled) { border-color: var(--oly-gold); background-color: r
 /* The frieze again, closing the page. */
 footer { border-top: 1px solid #070b14; background: var(--oly-meander) repeat-x left top / 16px 16px; padding-top: 32px; }
 
+/* ---- The hourglass --------------------------------------------------------------------------------------
+   On screen only while a refresh is running, beside the status line. The markup is in index.html; everything
+   below is the paint. It is one object, drawn, not a picture: gilded caps, posts and a collar at the waist, a
+   pane of dark glass with the light down its lit side and the shade down the other, and sand that drains from
+   one bulb onto the neck and heaps up in the other.
+
+   Why it turns the way it does. The cycle is two drains and two turns: the glass holds still while a bulb
+   empties, then turns in six per cent of the cycle, holds again, and turns back, so the eye reads a weighted
+   object being tipped rather than a thing that spins. The easing carries a little back-swing before the turn
+   and a little overshoot after it, which is what weight looks like.
+
+   Why there are two of each sand shape. The two bulbs are the same drawing, the lower one mirrored, and the
+   lower one runs half a cycle behind: so whichever bulb is on top is the one draining, and the sand is never
+   on the wrong side of the glass. Each bulb carries both a cone, cut from the neck upwards, which is what is
+   left resting on the neck as it falls, and a heap, cut from the wide end down, which is what gathers there.
+   At the instant of a turn the bulb that is full is full under either cut and the two render the same, which
+   is why nothing jumps as the roles change. */
+.hg { --hg-cycle: 6.4s; flex: 0 0 auto; display: inline-flex; align-items: center; }
+.hg-glass { display: block; width: 36px; height: 36px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .55)); }
+.hg-turn {
+  transform-box: view-box;
+  transform-origin: 50% 50%;    /* the middle of the waist */
+  animation: hg-turn var(--hg-cycle) cubic-bezier(.6, -.08, .3, 1.1) infinite;
+}
+@keyframes hg-turn {
+  0%, 44% { transform: rotate(0deg); }
+  50%, 94% { transform: rotate(180deg); }
+  100% { transform: rotate(360deg); }
+}
+/* The sand's level. Both clips are rectangles and only their edge moves, so the sand keeps a flat surface as
+   it falls and as it gathers, instead of scaling like a drawing. Linear: sand does not ease. */
+.hg-drain, .hg-heap { animation-duration: var(--hg-cycle); animation-timing-function: linear; animation-iteration-count: infinite; }
+.hg-drain { animation-name: hg-drain; }
+.hg-heap { animation-name: hg-heap; }
+.hg-drain.hg-late, .hg-heap.hg-late { animation-delay: calc(var(--hg-cycle) / -2); }
+@keyframes hg-drain {
+  0% { y: 7.5px; height: 16.9px; }
+  44%, 100% { y: 24.2px; height: .2px; }
+}
+@keyframes hg-heap {
+  0%, 50% { y: 7.5px; height: .2px; }
+  94%, 100% { y: 7.5px; height: 16.9px; }
+}
+/* The stream, from under the collar into the bulb that is filling. The dashes are the grains, and the heap is
+   drawn after it, so the sand gathering there buries the stream as it rises. */
+.hg-fall {
+  fill: none;
+  stroke: url(#hgFall);
+  stroke-width: 1.05;
+  stroke-linecap: round;
+  stroke-dasharray: 1.15 1.65;
+  opacity: 0;
+  animation: hg-stream var(--hg-cycle) linear infinite, hg-grains .52s linear infinite;
+}
+.hg-b .hg-fall { animation-delay: calc(var(--hg-cycle) / -2), 0s; }
+@keyframes hg-stream { 0%, 50% { opacity: 0; } 54%, 90% { opacity: 1; } 94%, 100% { opacity: 0; } }
+@keyframes hg-grains { to { stroke-dashoffset: -2.8px; } }
+/* The glass, the frame and the sand's own colours. The stops are set here rather than on the elements so the
+   whole thing is painted out of the --oly-* palette and moves with it. */
+.hg-pane { fill: url(#hgPane); }
+.hg-rim { fill: none; stroke: var(--oly-gold-deep); stroke-width: .8; }
+.hg-sand { fill: url(#hgGrain); }
+.hg-shine { fill: none; stroke: rgba(255, 255, 255, .4); stroke-width: 1.1; stroke-linecap: round; }
+.hg-shade { fill: none; stroke: rgba(4, 8, 16, .45); stroke-width: 1.6; stroke-linecap: round; }
+.hg-spec { fill: #fff; opacity: .24; }
+.hg-cap { fill: url(#hgBrass); stroke: var(--oly-gold-deep); stroke-width: .5; }
+.hg-post { fill: url(#hgBrass); opacity: .92; }
+.hg-collar { fill: url(#hgBrass); stroke: var(--oly-gold-deep); stroke-width: .4; }
+.hg-br1 { stop-color: var(--oly-gold-hi); }
+.hg-br2 { stop-color: var(--oly-gold); }
+.hg-br3 { stop-color: var(--oly-gold-cast); }
+.hg-p1 { stop-color: #202b41; }
+.hg-p2 { stop-color: var(--oly-panel); }
+.hg-p3 { stop-color: var(--oly-well); }
+.hg-g1 { stop-color: var(--oly-gold-hi); }
+.hg-g2 { stop-color: var(--oly-gold-mid); }
+.hg-g3 { stop-color: var(--oly-gold-deep); }
+.hg-fa1 { stop-color: var(--oly-gold-hi); }
+.hg-fa2 { stop-color: var(--oly-gold); stop-opacity: .8; }
+.hg-fa3 { stop-color: var(--oly-gold); stop-opacity: 0; }
+/* Reduced motion. app.css forces every animation on the page to .01ms, which on a loop this long would leave
+   the glass frozen part-way through a turn, lying on its side; so here the motion comes off outright and the
+   still is drawn instead — upright, the upper bulb part drained onto the neck, the heap it has made below it,
+   and no sand in the air. Each bulb shows only the cut that belongs to the end it is at. */
+@media (prefers-reduced-motion: reduce) {
+  .hg-turn, .hg-drain, .hg-heap, .hg-fall { animation: none !important; }
+  .hg-drain { y: 14.6px; height: 9.8px; }
+  .hg-heap { height: 9px; }
+  .hg-a .hg-pile, .hg-b .hg-cone { display: none; }
+}
+
 /* ---- Narrow -------------------------------------------------------------------------------------------------
    Below 900px the row keeps its plate and its words side by side and puts the ring and the way to apply under
    them, where there is room for them to be read rather than squeezed. */

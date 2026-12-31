@@ -660,6 +660,37 @@ try {
   page.off('request', countFirst);
   await page.unroute('**/api/status');
 
+  // The hourglass. While a refresh runs the board can have nothing on it: the list is whatever was there before,
+  // the placeholder cards come down again the moment the country stops being named, and they never draw on the
+  // dashboard or on a tracked tab at all. So the one thing that says work is going on lives in the header, which
+  // is outside every view. The owner sent a screenshot of "Updating jobs…" over an empty page; this is what
+  // would have caught it.
+  await page.route('**/api/status', async route => route.fulfill({ json: { ...await (await route.fetch()).json(), refreshing: true } }));
+  await page.goto(`${base}/`);
+  const glass = page.locator('#hourglass');
+  const glassOn = () => until(() => document.getElementById('hourglass')?.checkVisibility());
+  ok(await glassOn(), 'while a refresh runs the hourglass turns in the header');
+  ok(await shownViews() === 'dashboard' && await page.locator('#skel li').count() === 0, 'it is on the dashboard, which no placeholder card reaches');
+  await go('#tracked');
+  await tab('applied');
+  ok(await glass.isVisible(), 'and on a tracked tab, the other place they never reach');
+  ok(await glass.getAttribute('aria-hidden') === 'true', 'it is hidden from a screen reader: #status beside it carries the words');
+  ok(await page.evaluate(() => !document.getElementById('hourglass').closest('[aria-live]')), 'and sits outside every live region, so showing and hiding it announces nothing');
+  const spins = sel => page.evaluate(q => getComputedStyle(document.querySelector(q)).animationName, sel);
+  ok(await spins('.hg-turn') === 'hg-turn' && await spins('#hgDrainA rect') === 'hg-drain', 'the glass is turning and the sand is falling');
+  // Reduced motion. app.css forces every animation on the page to .01ms, which on a loop this long would leave
+  // the glass frozen part way through a turn, lying on its side; it has to come off outright and leave a still.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  ok(await glassOn(), 'with reduced motion asked for, the hourglass is still shown');
+  ok(await page.evaluate(() => ['.hg-turn', '#hgDrainA rect', '#hgHeapA rect', '.hg-a .hg-fall']
+    .map(q => getComputedStyle(document.querySelector(q)).animationName).join() === 'none,none,none,none'), 'with nothing turning and no sand in the air');
+  ok(await spins('.hg-turn') === 'none' && await page.evaluate(() => getComputedStyle(document.querySelector('.hg-turn')).transform) === 'none', 'and the glass upright, not caught half way through a turn');
+  await page.emulateMedia({ reducedMotion: null });
+  await page.unroute('**/api/status');
+  await page.goto(`${base}/`);
+  ok(await until(() => document.getElementById('hourglass')?.hidden === true), 'when the refresh ends the hourglass goes');
+
   const long = 'Developer'.repeat(16).slice(0, 140);
   seedPool(dir, [job(13, 'Maple', long, 'Vancouver, BC'), job(14, 'Nimbus', 'Software Developer '.repeat(8).slice(0, 140), 'Toronto, ON')]);
   await app.refresh();

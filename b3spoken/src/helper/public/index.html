@@ -17,6 +17,79 @@
 <div id="page">
 <header>
   <div class="brand">B3spoken <span id="version" class="tag">preview</span></div>
+  <!-- The hourglass, on screen only while a refresh is running (status() in app.js turns it on and off). It lives
+       in the header, beside the status line, because the header is outside every view: one of it covers all eight
+       routes, including the dashboard and the tracked tabs, which the placeholder cards below the list never
+       reach. It is drawn here rather than fetched: inline SVG and the gradients in olympus.css, no picture file
+       and nothing from the network. It carries no words of its own — #status beside it is the live region and
+       says what is happening — so it is hidden from a screen reader and sits outside that region, where showing
+       and hiding it announces nothing. -->
+  <span id="hourglass" class="hg" aria-hidden="true" hidden><!-- The box is square and the glass stands in the
+    middle of it: half way through a turn the glass lies across its own width, and a box cut to the upright
+    shape would take the corners off it. --><svg class="hg-glass" viewBox="0 0 52 52" width="36" height="36" focusable="false">
+    <defs>
+      <!-- Cast gold, lit from above: the caps, the posts and the collar at the waist. -->
+      <linearGradient id="hgBrass" x1="0" y1="0" x2="0" y2="1">
+        <stop class="hg-br1" offset="0"/><stop class="hg-br2" offset=".42"/><stop class="hg-br3" offset="1"/>
+      </linearGradient>
+      <!-- The glass itself: dark, lighter down its lit (left) side. -->
+      <linearGradient id="hgPane" x1="0" y1="0" x2="1" y2="0">
+        <stop class="hg-p1" offset="0"/><stop class="hg-p2" offset=".38"/><stop class="hg-p3" offset="1"/>
+      </linearGradient>
+      <!-- The sand, lit from the left like everything else here. Across the glass rather than down it, so both
+           bulbs are lit the same way: the mirror that makes the lower bulb does not touch a sideways ramp. -->
+      <linearGradient id="hgGrain" gradientUnits="userSpaceOnUse" x1="8.6" y1="0" x2="27.4" y2="0">
+        <stop class="hg-g1" offset="0"/><stop class="hg-g2" offset=".5"/><stop class="hg-g3" offset="1"/>
+      </linearGradient>
+      <!-- The falling stream, fading out as it leaves the neck. -->
+      <linearGradient id="hgFall" gradientUnits="userSpaceOnUse" x1="0" y1="25.4" x2="0" y2="15.4">
+        <stop class="hg-fa1" offset="0"/><stop class="hg-fa2" offset=".55"/><stop class="hg-fa3" offset="1"/>
+      </linearGradient>
+      <!-- One bulb's inside, and the glass it is held in. Each is drawn once and used four times and twice. -->
+      <path id="hgSandShape" d="M8.6 7.5C8.6 14.1 12.6 19.6 17.1 24.4L18.9 24.4C23.4 19.6 27.4 14.1 27.4 7.5Z"/>
+      <path id="hgPaneShape" d="M7.2 6C7.2 14 11.6 20 16.6 25.3L16.6 26.7C11.6 32 7.2 38 7.2 46L28.8 46C28.8 38 24.4 32 19.4 26.7L19.4 25.3C24.4 20 28.8 14 28.8 6Z"/>
+      <!-- The sand's two clips, one per bulb. The cone is what is left resting on the neck and is cut from the
+           neck up, so its surface is flat and falls; the heap is cut from the wide end down, so it grows there.
+           Both are full at the same instant the glass turns, which is why the turn shows no jump. -->
+      <clipPath id="hgDrainA"><rect class="hg-drain" x="6" y="7.5" width="24" height="16.9"/></clipPath>
+      <clipPath id="hgHeapA"><rect class="hg-heap" x="6" y="7.5" width="24" height=".2"/></clipPath>
+      <clipPath id="hgDrainB"><rect class="hg-drain hg-late" x="6" y="7.5" width="24" height="16.9"/></clipPath>
+      <clipPath id="hgHeapB"><rect class="hg-heap hg-late" x="6" y="7.5" width="24" height=".2"/></clipPath>
+    </defs>
+    <!-- Everything turns together, about the middle of the box, which the inner shift puts at the middle of
+         the waist. The glass is drawn 36 wide and stands in a box of 52, the length it needs when it is lying
+         across its own width half way through a turn; the shift is what centres it there, and it is a group of
+         its own so that the box can start at nought and the turn can be about the plain middle of it. -->
+    <g class="hg-turn"><g transform="translate(8 0)">
+      <use class="hg-pane" href="#hgPaneShape"/>
+      <!-- The upper bulb at rest. The lower one is the same drawing mirrored, half a cycle behind, so each in
+           turn drains into the other and the sand is never on the wrong side of the glass. -->
+      <g class="hg-bulb hg-a">
+        <use class="hg-sand hg-cone" href="#hgSandShape" clip-path="url(#hgDrainA)"/>
+        <path class="hg-fall" d="M18 25.4L18 15.4"/>
+        <use class="hg-sand hg-pile" href="#hgSandShape" clip-path="url(#hgHeapA)"/>
+      </g>
+      <g class="hg-bulb hg-b" transform="translate(0 52) scale(1 -1)">
+        <use class="hg-sand hg-cone" href="#hgSandShape" clip-path="url(#hgDrainB)"/>
+        <path class="hg-fall" d="M18 25.4L18 15.4"/>
+        <use class="hg-sand hg-pile" href="#hgSandShape" clip-path="url(#hgHeapB)"/>
+      </g>
+      <!-- The glass over the sand: its rim, the light down its left side, the shade down its right, and the two
+           speculars that make it read as glass and not as an outline. -->
+      <use class="hg-rim" href="#hgPaneShape"/>
+      <path class="hg-shine" d="M9.4 8.4C9.4 14.2 12.2 18.4 15.2 22"/>
+      <path class="hg-shine" d="M9.4 43.6C9.4 37.8 12.2 33.6 15.2 30"/>
+      <path class="hg-shade" d="M26.6 8.4C26.6 14.2 23.8 18.4 20.8 22"/>
+      <path class="hg-shade" d="M26.6 43.6C26.6 37.8 23.8 33.6 20.8 30"/>
+      <ellipse class="hg-spec" cx="11.2" cy="10.6" rx="1" ry="1.7"/>
+      <ellipse class="hg-spec" cx="11.2" cy="41.4" rx="1" ry="1.7"/>
+      <rect class="hg-collar" x="15.3" y="24.6" width="5.4" height="2.8" rx=".9"/>
+      <rect class="hg-post" x="5" y="4.8" width="1.7" height="42.4" rx=".85"/>
+      <rect class="hg-post" x="29.3" y="4.8" width="1.7" height="42.4" rx=".85"/>
+      <rect class="hg-cap" x="3.5" y="1.3" width="29" height="4.7" rx="1.5"/>
+      <rect class="hg-cap" x="3.5" y="46" width="29" height="4.7" rx="1.5"/>
+    </g></g>
+  </svg></span>
   <div id="status" class="status" aria-live="polite">Starting…</div>
   <button id="refresh" type="button">Refresh</button>
 </header>
