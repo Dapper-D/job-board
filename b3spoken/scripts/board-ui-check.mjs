@@ -58,6 +58,9 @@ try {
   const shows = target => target.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false);
   const firstId = await first.getAttribute('data-job');
   const own = jobs.find(j => j.id === firstId);
+  ok(await first.locator('h2').textContent() === own.title, 'first card shows its title');
+  const facts = await first.locator('.meta span').allTextContents();
+  ok(facts.includes(own.company) && facts.includes(own.location), 'and its employer and location');
   const apply = first.locator('a.apply');
   ok(await apply.isVisible() && await apply.textContent() === 'Apply on their site' && await apply.getAttribute('href') === own.applyUrl, 'first card links to its own job to apply');
 

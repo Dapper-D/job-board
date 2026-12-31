@@ -227,9 +227,10 @@ const query = (v, off, limit) =>
     limit,
   });
 
-function card(j) {
-  const li = el("li", "job");
-  li.dataset.job = j.id;
+// The top of a card: what the job is, what B3spoken makes of it and the way to apply. No buttons and no panels,
+// so it can stand alone as a compact row. The score column is its .slot.
+function cardHead(j) {
+  const head = el("div", "cardhead");
   const top = el("div", "top");
   const scoreSlot = el("span", "slot");
   top.append(scoreSlot, el("h2", null, j.title));
@@ -250,7 +251,7 @@ function card(j) {
     b.title = `${LABEL_MEANS[j.match.label] || j.match.label}\nScored out of 100 by B3spoken from the posting and your resume (no AI).`;
     scoreSlot.append(b);
   }
-  li.append(top);
+  head.append(top);
   const meta = el("div", "meta");
   meta.append(el("span", null, j.company), el("span", null, j.location || ""));
   if (j.remote) meta.append(el("span", null, "Remote"));
@@ -261,18 +262,18 @@ function card(j) {
   if (pay) meta.append(el("span", "pay", pay));
   // When you applied, on the tracked tabs. The tracker has recorded it all along and never showed it.
   if (j.track?.appliedAt) meta.append(el("span", "applied", `applied ${ago(j.track.appliedAt)}`));
-  li.append(meta);
+  head.append(meta);
   if (j.aiTrap) {
     const t = el(
       "p",
       "trap",
       `AI trap in this posting: “${j.aiTrap.instruction}” B3spoken won’t follow it${j.aiTrap.phrases.length ? `, and nothing it writes will use “${j.aiTrap.phrases.join("”, “")}”` : ""}. If you write anything yourself, don’t follow it either.`,
     );
-    li.append(t);
+    head.append(t);
   }
   const sc = j.match?.scam;
   if (sc?.stop?.length)
-    li.append(
+    head.append(
       el(
         "p",
         "trap",
@@ -280,7 +281,7 @@ function card(j) {
       ),
     );
   else if (sc?.warn?.length)
-    li.append(
+    head.append(
       el(
         "p",
         "problems",
@@ -311,16 +312,15 @@ function card(j) {
       }
     if (r.leadWith.length)
       sum.append(el("p", "reasons", `Lead with: ${r.leadWith.join(", ")}`));
-    li.append(sum);
+    head.append(sum);
   } else if (j.match?.reasons?.length)
-    li.append(el("p", "reasons", j.match.reasons.join(" · ")));
+    head.append(el("p", "reasons", j.match.reasons.join(" · ")));
   // The employer's own words, always, under whatever B3spoken makes of them. Scoring is an opinion about the
   // job; this is the job. Without it there is nothing on the card the employer actually wrote.
   if (j.snippet)
-    li.append(
+    head.append(
       el("p", "snippet", j.snippet + (j.snippet.length >= 280 ? "…" : "")),
     );
-  const row = el("div", "row");
   const href = safeLink(j.applyUrl || j.url);
   if (href) {
     // Some sources give the application form; others only the posting. Say which this is.
@@ -334,8 +334,20 @@ function card(j) {
     a.href = href;
     a.target = "_blank";
     a.rel = "noopener noreferrer";
-    row.append(a);
+    head.append(a);
   }
+  return head;
+}
+
+function card(j) {
+  const li = el("li", "job");
+  li.dataset.job = j.id;
+  const head = cardHead(j);
+  const row = el("div", "row");
+  // The apply link sits first in the card's button row; the rest of the head goes straight into the card.
+  const apply = head.querySelector("a.apply");
+  if (apply) row.append(apply);
+  li.append(...head.children);
   if (j.source === "jobbank")
     row.append(el("span", "badge ok", "Job Bank (Government of Canada)"));
   else if (j.employerVerified !== false)
