@@ -173,7 +173,8 @@ label.mini select, label.mini input { font-size: 13px; padding: 4px 8px; }
 .drafts .out { white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 14px; }
 .drafts .inputs { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .drafts .inputs textarea { min-height: 90px; }
-.top h2 { flex: 1; }
+.top .heading { flex: 1; min-width: 0; }
+.heading .meta { margin-top: var(--s2); }
 .aisum p { margin: 0 0 var(--s2); line-height: 1.55; }
 .aisum p:last-child { margin-bottom: 0; }
 .prep ul.lines, .prep ol.qs { max-width: var(--measure); line-height: 1.55; }

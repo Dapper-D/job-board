@@ -167,6 +167,8 @@ const ring = appJs.slice(appJs.indexOf('function fitRing('), appJs.indexOf('func
 
 test('the ring keeps each score on its own scale and draws nothing for an unscored job', () => {
   assert.match(ring, /return null;/);
+  // a score of 0 is a score: the test for "nothing scored" must not be a truthiness test
+  for (const name of ['fit', 'score']) assert.match(ring, new RegExp(`Number\\.isFinite\\(${name}\\)`), name);
   assert.match(ring, /\[fit, 10\] : \[score, 100\]/);
   for (const bad of [/fitScore\s*\)?\s*\*\s*100\b/, /match\??\.score\s*\)?\s*\*\s*10\b/, /\bfit\s*\*\s*10+\b/, /\bscore\s*\/\s*10\b/]) assert.doesNotMatch(appJs, bad);
 });

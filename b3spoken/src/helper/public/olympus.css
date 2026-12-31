@@ -48,7 +48,7 @@
 .dash-row { padding-block: var(--s3); }
 .dash-row .cardhead > * + * { margin: var(--s2) 0 0; }
 .dash-row .top { flex-wrap: wrap; }
-.dash-row .top h2 { flex: 1 1 12em; min-width: 0; }
+.dash-row .top .heading { flex: 1 1 12em; }
 .dash-row .apply { display: inline-block; }
 /* The score column: the ring, with the label or the AI's call under it. It is one width, so titles line up and the
    scores read straight down. A row nothing has scored leaves it blank; with no score anywhere on the list there is

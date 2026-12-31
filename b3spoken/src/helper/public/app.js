@@ -278,7 +278,10 @@ function cardHead(j) {
   const head = el("div", "cardhead");
   const top = el("div", "top");
   const scoreSlot = el("span", "slot");
-  top.append(scoreSlot, el("h2", null, j.title));
+  // The title and the employer line share a column beside the score, so a tall ring does not push them apart.
+  const heading = el("div", "heading");
+  heading.append(el("h2", null, j.title));
+  top.append(scoreSlot, heading);
   const ring = fitRing(j);
   if (ring) scoreSlot.append(ring);
   const tone = (word) => `score ${word}`;
@@ -303,7 +306,7 @@ function cardHead(j) {
   if (pay) meta.append(el("span", "pay", pay));
   // When you applied, on the tracked tabs. The tracker has recorded it all along and never showed it.
   if (j.track?.appliedAt) meta.append(el("span", "applied", `applied ${ago(j.track.appliedAt)}`));
-  head.append(meta);
+  heading.append(meta);
   if (j.aiTrap) {
     const t = el(
       "p",

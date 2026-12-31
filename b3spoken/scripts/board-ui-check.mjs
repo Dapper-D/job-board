@@ -400,7 +400,7 @@ try {
   }
   // the fit ring: one job an AI has reviewed, one with only B3spoken's score, one that nothing has scored. With no
   // resume on file the helper scores nothing, so the score out of 100 is laid onto the API's answer here.
-  seedPool(dir, [job(16, 'Onyx', 'Reviewed Developer', 'Vancouver, BC'), job(17, 'Pine', 'Ruled Developer', 'Toronto, ON'), job(18, 'Quartz', 'Blank Developer', 'Calgary, AB')]);
+  seedPool(dir, [job(16, 'Onyx', 'Reviewed Developer', 'Vancouver, BC'), job(17, 'Pine', 'Ruled Developer', 'Toronto, ON'), job(18, 'Quartz', 'Blank Developer', 'Calgary, AB'), job(19, 'Raven', 'Zero Developer', 'Regina, SK')]);
   await app.refresh();
   app.reviewOf = id => id.endsWith(':16')
     ? { call: 'Apply', techScore: 9, fitScore: 8, summary: 'FAKE summary', requirements: [], gaps: [], leadWith: ['FAKE'], eligibility: '', at: daysAgo(0) } : null;
@@ -410,6 +410,7 @@ try {
       delete j.match;
       if (j.id.endsWith(':16')) j.match = { label: 'Strong', score: 81 };
       if (j.id.endsWith(':17')) j.match = { label: 'Good', score: 72 };
+      if (j.id.endsWith(':19')) j.match = { label: 'Stretch', score: 0 };
     }
     await route.fulfill({ json });
   });
@@ -430,6 +431,8 @@ try {
         const d = slot.querySelector('.fit-disc').getBoundingClientRect(), f = slot.querySelector('.fit-figure b').getBoundingClientRect();
         return d.width === 64 && d.height === 64 && Math.abs((f.left + f.right) - (d.left + d.right)) < 3 && f.top > d.top && f.bottom < d.bottom;
       })() : null,
+      // from the bottom of the title to the employer and place under it
+      metaGap: row.querySelector('.meta').getBoundingClientRect().top - row.querySelector('h2').getBoundingClientRect().bottom,
       titleLeft: Math.round(row.querySelector('h2').getBoundingClientRect().left),
       slotShown: slot.checkVisibility(),
     };
@@ -438,7 +441,7 @@ try {
   for (const [hash, rowsAt] of [['#dashboard', '#dashboard .dash-row'], ['#matches', '#list li.job']]) {
     await page.goto('about:blank');
     await page.goto(`${base}/${hash}`);
-    await until(q => document.querySelectorAll(q).length === 3, rowsAt);
+    await until(q => document.querySelectorAll(q).length === 4, rowsAt);
     const [read, ruled, none] = [await column(rowsAt, 'Reviewed Developer'), await column(rowsAt, 'Ruled Developer'), await column(rowsAt, 'Blank Developer')];
     ok(read.rings === 1 && read.ring === '8/10fit', `${hash}: a reviewed job's ring reads fit out of 10 (${read.ring})`);
     ok(read.call === 'Apply' && read.tech === 'tech 9/10' && read.colour === 'score strong', `${hash}: its call and tech score stay beside the ring, in the label's colour (${read.call}, ${read.tech})`);
@@ -446,10 +449,15 @@ try {
     ok(ruled.rings === 1 && ruled.ring === '72of 100' && ruled.call === 'Good' && ruled.colour === 'score good' && ruled.tech === null, `${hash}: a scored-only job's ring reads out of 100 with its label (${ruled.ring} ${ruled.call})`);
     ok(Math.abs(read.filled - 0.8) < 0.01 && Math.abs(ruled.filled - 0.72) < 0.01 && read.stroke !== 'none', `${hash}: each arc is filled to its own scale (${read.filled}, ${ruled.filled})`);
     ok(read.centred && ruled.centred, `${hash}: each figure sits in the middle of its disc`);
+    const zero = await column(rowsAt, 'Zero Developer');
+    ok(zero.rings === 1 && zero.ring === '0of 100' && zero.filled === 0 && zero.call === 'Stretch', `${hash}: a score of zero is a score: a ring reading "0", with nothing filled (${zero.ring})`);
+    ok([read, ruled, zero].every(r => r.metaGap <= 12), `${hash}: the ring sits beside the title and the employer, not between them (${[read, ruled, zero].map(r => Math.round(r.metaGap))}px)`);
     ok(none.rings === 0 && none.text === '' && none.filled === null, `${hash}: a job nothing has scored has no ring and no "0" ("${none.text}")`);
     ok(none.slotShown && none.titleLeft === read.titleLeft && ruled.titleLeft === read.titleLeft, `${hash}: beside scored rows its column is left blank and the titles line up`);
   }
   await page.setViewportSize({ width: 400, height: 900 });
+  const narrow = [await column('#list li.job', 'Reviewed Developer'), await column('#list li.job', 'Ruled Developer')];
+  ok(narrow.every(r => r.metaGap <= 12), `at 400px too (${narrow.map(r => Math.round(r.metaGap))}px)`);
   ok(!(await column('#list li.job', 'Blank Developer')).slotShown && await overflow() <= 0, `at 400px the blank column goes, and no sideways scroll (${await overflow()}px over)`);
   await page.unroute('**/api/jobs?*');
   // nothing on the list scored: no column to line up, so none is held open
@@ -458,7 +466,7 @@ try {
   for (const [hash, rowsAt] of [['#dashboard', '#dashboard .dash-row'], ['#matches', '#list li.job']]) {
     await page.goto('about:blank');
     await page.goto(`${base}/${hash}`);
-    await until(q => document.querySelectorAll(q).length === 3, rowsAt);
+    await until(q => document.querySelectorAll(q).length === 4, rowsAt);
     const none = await column(rowsAt, 'Blank Developer');
     ok(none.rings === 0 && !none.slotShown, `${hash}: with nothing scored there is no score column`);
   }
