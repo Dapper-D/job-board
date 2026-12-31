@@ -270,7 +270,8 @@ git commit -m "lift the prep and contacts fetches out of the card handlers"
 ### Task 5: The hash router and the view containers
 
 **Files:**
-- Modify: `b3spoken/src/helper/public/index.html`, `b3spoken/src/helper/public/app.js`
+- Modify: `b3spoken/src/helper/public/index.html`, `b3spoken/src/helper/public/app.js`,
+  `b3spoken/src/helper/public/app.css`
 - Test: `b3spoken/scripts/board-ui-check.mjs`, `b3spoken/test/panel-copy.test.mjs`
 
 **Interfaces:**
@@ -280,6 +281,19 @@ git commit -m "lift the prep and contacts fetches out of the card handlers"
   `currentRoute() -> string`.
 - The existing `view` variable keeps its meaning — the API's tracked view — and is set by the Tracked page's own
   control, not by the router. `#matches` sets it to `""`, `#followups` to `"due"`.
+
+- Produces: **the shared board surface.** `#matches`, `#tracked` and `#followups` all render into the one
+  `#list`, with one `#count`, `#pager`, `#skel` and filter row between them, so they cannot each own a copy.
+  Those elements are direct children of `<main>`, outside every `.view`, and a `no-board` class on `<main>`
+  hides the whole surface on the five routes that are not list routes. Visibility therefore has two
+  mechanisms — `hidden` on the views, `no-board` on `<main>` — and later tasks must use both. `BOARD_ROUTES`
+  names the routes that show the surface.
+
+**This supersedes the earlier draft of this task, which said to wrap the filters, list and pager inside
+`#matches`.** That was self-contradictory: the same task requires `#pager`, `#count` and `#skel` to stay
+outside every view, and gives Tracked and Follow-Ups their own containers without saying how they render a
+list they share. The shared surface is the only arrangement that satisfies the accessibility constraint, and
+"one view at a time" still holds — eight `.view` sections, exactly one unhidden.
 
 **What must not regress:** `#skel` and `#count` stay **outside** every `.view` container. `drawSkeletons` writes
 into `#skel` and the pager and the "Moved to Applied" announcement write into and `focus()` `#count`; inside a
@@ -332,7 +346,7 @@ git commit -m "add a hash router and one container per view"
 
 **Files:**
 - Modify: `b3spoken/src/helper/public/index.html`, `b3spoken/src/helper/public/app.js`,
-  `b3spoken/src/helper/public/olympus.css`
+  `b3spoken/src/helper/public/olympus.css`, `b3spoken/src/helper/public/app.css`
 - Test: `b3spoken/scripts/board-ui-check.mjs`
 
 **Interfaces:**
@@ -342,6 +356,22 @@ git commit -m "add a hash router and one container per view"
 
 The three groups are the `group` field on `ROUTES`: the job flow, then documents and preparation, then
 settings. Items are `<a href="#...">` with text, never an icon alone.
+
+**Three things carried into this task from earlier reviews:**
+
+1. **The rail is what makes Settings reachable.** Task 5 moved Edit setup, the keywords box, Check for updates
+   and Health check out of the header into `#settings`, and left a temporary `<a href="#settings">` in the
+   header to bridge the gap. Delete that temporary link in this task — the rail replaces it. Two details:
+   revert `app.css`'s `.setup-link, #settingsLink` selector to `.setup-link` when the link goes, or it is left
+   as a dead selector; and the board check finds Settings by accessible name rather than by selector, so a rail
+   `<a>` reading "Settings" matches it — but leaving the temporary link beside the rail makes two matches and
+   Playwright's strict mode will fail on it.
+2. **Set `color-scheme: dark`** when the Olympus tokens are first applied to anything. `olympus.css` defines a
+   dark palette with no `color-scheme`, and `app.css` sets it only inside its own dark media query, so native
+   controls — selects, scrollbars — stay light on a dark page for anyone whose system is in light mode.
+3. **Assert that all seven tracked tabs exist** before the rail changes navigation. Task 1's check covers only
+   the Applied tab; the badges, `#dueCount` and the Interview, Offer, Rejected and Not interested tabs are
+   unasserted, so the rail could displace one without anything noticing.
 
 - [ ] **Step 1: Extend the board check first**
 
@@ -414,6 +444,18 @@ Expected: FAIL — `#dashboard` is empty.
 
 `load()` already has the response in hand; it calls `drawDashboard(r)` when the untracked view is loaded. No
 new endpoint and no second request.
+
+**Two preconditions this task must handle, both found in Task 5's review:**
+
+1. **Remove `#dashboard` from `BOARD_ROUTES`.** Task 5 left it there so the default route was not blank, which
+   means the dashboard currently shows the raw job list. Removing it is this task's job. The default-route
+   assertions that test *list* behaviour — "the board loads at 400px" among them — then need navigation to
+   `#matches` added. That is a navigation change only: do not alter any of their conditions.
+2. **The figures must draw even when the session does not open on a list route.** Once `#dashboard` leaves
+   `BOARD_ROUTES`, `show()` returns early without loading, so a person who opens on `#tracked` or
+   `#followups` — where `view` is not `""` — never produces an untracked response, and the dashboard's figures
+   never draw at all. Fetch what the dashboard needs when the dashboard is shown, rather than relying on a
+   list load having happened to have run.
 
 - [ ] **Step 4: Style the figure tiles and the compact rows**
 
