@@ -287,6 +287,16 @@ try {
       if (skipWas === undefined) delete process.env.B3SPOKEN_SKIP_JOBBANK; else process.env.B3SPOKEN_SKIP_JOBBANK = skipWas; }
   }
 
+  // the frieze at 400px. On the board the rail lies along the top below 900px and carries the one band the page
+  // gets, so the header's is dropped there. Setup loads the same stylesheet and has no rail, so dropping it here
+  // would leave the page with no band at all.
+  await page.setViewportSize({ width: 400, height: 900 });
+  await page.goto(`${base}/setup`);
+  await page.waitForFunction(() => !document.getElementById('step-ai').hidden);
+  const frieze = await page.locator('header').evaluate(h => getComputedStyle(h).backgroundImage);
+  ok(frieze !== 'none', `setup keeps its frieze at 400px (${frieze.slice(0, 48)})`);
+  await page.setViewportSize({ width: 1100, height: 1400 });
+
   // a failed load leaves Save off and sends nothing
   await page.route('**/api/shared', r => r.abort());
   await page.goto(`${base}/setup`);

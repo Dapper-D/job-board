@@ -41,7 +41,11 @@ export async function startHarness({ jobs = [], deps = {}, viewport = { width: 1
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
   const page = await (await browser.newContext({ viewport })).newPage();
   page.on('pageerror', e => { console.log('page error:', e.message); failed++; });
-  page.on('console', m => { if (m.type() === 'error') { console.log('console error:', m.text()); if (failOnConsoleError) failed++; } });
+  // A check that provokes a failed request on purpose turns this off around that passage and straight back on;
+  // the message is still printed either way, so nothing goes unseen.
+  let allowConsole = false;
+  const allowConsoleErrors = on => { allowConsole = !!on; };
+  page.on('console', m => { if (m.type() === 'error') { console.log('console error:', m.text()); if (failOnConsoleError && !allowConsole) failed++; } });
 
   const done = async () => {
     await browser.close();
@@ -49,5 +53,5 @@ export async function startHarness({ jobs = [], deps = {}, viewport = { width: 1
     console.log(failed ? `${failed} failed` : 'all ok');
     process.exit(failed ? 1 : 0);
   };
-  return { app, base, dir, page, browser, ok, done };
+  return { app, base, dir, page, browser, ok, done, allowConsoleErrors };
 }

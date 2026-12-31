@@ -179,7 +179,17 @@ async function showReadyDocs() {
 async function loadDue() {
   const t = await api("/api/tracker");
   docs = t.documents || {};
-  $("dueCount").textContent = t.due ? `(${t.due})` : "";
+  showDue(t.due);
+}
+// How many follow-ups are due now, in both places that say so: the badge on the Follow-ups tab, which lives inside
+// Tracked and is two clicks from anywhere else, and the rail's own Follow-Ups item, which is on every screen. A
+// follow-up he does not see is a lost thread. drawRail() writes the number again on every route change.
+let dueNow = 0;
+function showDue(n) {
+  dueNow = Number(n) || 0;
+  $("dueCount").textContent = dueNow ? `(${dueNow})` : "";
+  const tag = document.querySelector('#rail a[href="#followups"] .count');
+  if (tag) tag.textContent = dueNow ? ` (${dueNow})` : "";
 }
 
 // Which tab a job belongs in, and the tab names.
@@ -1645,17 +1655,19 @@ async function drawPicker(box, onPick) {
       api(`/api/jobs?${new URLSearchParams({ view: "tracked", sort: "score", limit: 200 })}`),
       api(`/api/jobs?${rest}`),
     ]);
-    // Best first by B3spoken's own score alone. The server's order is not usable here: for a job an AI has read it
-    // sorts on fit x 10, which would rank one scale against the other.
-    const own = (j) => (j.match?.byAi ? j.match.ruleScore : j.match?.score) ?? 0;
-    const best = (x, y) => own(y) - own(x) || String(y.postedAt || "").localeCompare(String(x.postedAt || ""));
+    // Best first in the server's order, within each status and within the rest. The server ranks a job an AI has
+    // read by fit x 10 (tailor/review.mjs), which is one ordering laid across two scales; the dashboard, Job
+    // Matches and Tracked all show that order, so this page shows it too. One "best match" everywhere beats a
+    // purer one here and a different one two clicks away. Whether the server should rank that way is the owner's
+    // question, open and put to him; it is not answered in this file. The sort is stable, so only the status
+    // groups below move anything.
     const rank = (j) => PICK_ORDER.indexOf(j.track?.status || "");
-    tracked = a.jobs.sort((x, y) => rank(x) - rank(y) || best(x, y));
+    tracked = a.jobs.sort((x, y) => rank(x) - rank(y));
     const have = new Set(tracked.map((j) => j.id));
     // A job nothing has scored is not a match to offer.
+    // Likewise as served: see the note above. No sort of its own, so this list cannot disagree with Job Matches.
     others = b.jobs
       .filter((j) => !have.has(j.id) && (Number.isFinite(j.match?.score) || Number.isFinite(j.review?.fitScore)))
-      .sort(best)
       .slice(0, PER_PAGE);
   } catch (e) {
     if (mine !== box.seq) return;
@@ -1769,12 +1781,16 @@ function drawRail() {
       for (const r of ROUTES.filter((x) => x.group === group)) {
         const a = el("a", null, r.label);
         a.href = r.hash;
+        // Follow-Ups carries the number due, the way the tab strip used to carry it on every screen.
+        if (r.hash === "#followups") a.append(el("span", "count"));
         const item = el("li");
         item.append(a);
         list.append(item);
       }
       rail.append(list);
     }
+  const tag = rail.querySelector('a[href="#followups"] .count');
+  if (tag) tag.textContent = dueNow ? ` (${dueNow})` : "";
   for (const a of rail.querySelectorAll("a")) {
     if (a.hash !== currentRoute()) {
       a.removeAttribute("aria-current");
@@ -1782,27 +1798,36 @@ function drawRail() {
     }
     a.setAttribute("aria-current", "page");
     // On a narrow window the rail scrolls sideways: bring the current item into it, without moving the page.
+    // Rounded up: scrollLeft is kept in whole pixels, so a shortfall of a fraction of one would leave the item
+    // sitting a hair over the edge, which at 400px is the item that was just opened looking clipped.
     const box = rail.getBoundingClientRect(), at = a.getBoundingClientRect();
-    if (at.left < box.left) rail.scrollLeft -= box.left - at.left;
-    else if (at.right > box.right) rail.scrollLeft += at.right - box.right;
+    if (at.left < box.left) rail.scrollLeft -= Math.ceil(box.left - at.left);
+    else if (at.right > box.right) rail.scrollLeft += Math.ceil(at.right - box.right);
   }
+}
+
+// Which view is on screen and which rail item is marked: the part of show() that fetches nothing. init() runs it
+// before its first await, so a start that fails partway still leaves every section one click away.
+function applyRoute(hash) {
+  route = ROUTES.some((r) => r.hash === hash) ? hash : "#dashboard";
+  drawRail();
+  for (const v of document.querySelectorAll(".view")) v.hidden = `#${v.id}` !== route;
+  // A class, not `hidden`: #skel and #pager use `hidden` to say whether they have anything to show.
+  document.querySelector("main").classList.toggle("no-board", !BOARD_ROUTES.has(route));
 }
 
 // Shows one view and hides the rest; anything unrecognised is the dashboard, never a blank page. The list is only
 // loaded again when the view it has to show changes, so moving around keeps your page of results.
 function show(hash) {
-  route = ROUTES.some((r) => r.hash === hash) ? hash : "#dashboard";
-  drawRail();
-  for (const v of document.querySelectorAll(".view")) v.hidden = `#${v.id}` !== route;
+  applyRoute(hash);
   const onBoard = BOARD_ROUTES.has(route);
-  // A class, not `hidden`: #skel and #pager use `hidden` to say whether they have anything to show.
-  document.querySelector("main").classList.toggle("no-board", !onBoard);
   if (PICK_PAGES[route]) drawPickPage(route);
   if (!onBoard) return;
   // Tracked keeps the tab last picked on it; its tabs are the only thing that changes which one that is.
+  // No tab marked is To apply: this runs from a hashchange, where a throw would leave the person on no view at all.
   const want =
     route === "#tracked"
-      ? document.querySelector(".tabs button.on").dataset.view
+      ? document.querySelector(".tabs button.on")?.dataset.view ?? ""
       : route === "#followups" ? "due" : "";
   if (want !== view) showList(want);
 }
@@ -1998,6 +2023,16 @@ function viewRemote(prof) {
 }
 
 async function init() {
+  // Before the first fetch, because any of them can fail and the rail is what is left to click when one does.
+  // The hash listener goes up with it: without it a rail link changes the hash and nothing moves. A failed start
+  // is the state in which he most needs the setup page, so it is the one state he must not be stranded in.
+  // Moving to the dashboard draws it. On opening, the first load() from poll() does.
+  drawRail();
+  applyRoute(location.hash);
+  window.addEventListener("hashchange", () => {
+    show(location.hash);
+    if (route === "#dashboard") loadDashboard();
+  });
   const prof = await api("/api/profile");
   if (!prof.done) {
     location.href = "/setup";
@@ -2100,11 +2135,6 @@ async function init() {
     poll();
   });
   show(location.hash);
-  // Moving to the dashboard draws it. On opening, the first load() from poll() does.
-  window.addEventListener("hashchange", () => {
-    show(location.hash);
-    if (route === "#dashboard") loadDashboard();
-  });
   poll();
 }
 init().catch((e) => {

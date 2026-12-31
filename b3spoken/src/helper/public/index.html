@@ -35,8 +35,10 @@
   <section id="tracked" class="view" aria-labelledby="trackedTitle" hidden>
     <h1 id="trackedTitle" class="view-title">Tracked</h1>
     <nav class="tabs" aria-label="Views">
-      <button type="button" data-view="" class="on" aria-current="true">To apply <span class="n" data-count=""></span></button>
-      <button type="button" data-view="applied">Applied <span class="n" data-count="applied"></span></button>
+      <!-- Applied is the tab Tracked opens on: To apply is the untracked list, which the rail already reaches
+           under Job Matches, and two rail items landing on the same list says nothing is tracked here. -->
+      <button type="button" data-view="">To apply <span class="n" data-count=""></span></button>
+      <button type="button" data-view="applied" class="on" aria-current="true">Applied <span class="n" data-count="applied"></span></button>
       <button type="button" data-view="interview">Interview <span class="n" data-count="interview"></span></button>
       <button type="button" data-view="offer">Offer <span class="n" data-count="offer"></span></button>
       <button type="button" data-view="rejected">Rejected <span class="n" data-count="rejected"></span></button>
