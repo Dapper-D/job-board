@@ -1,0 +1,16 @@
+/* The Olympus identity: dark with gold. Tokens only so far, under their own names, so they sit beside app.css's
+   palette without overriding it. Rules added here use these and do not redefine them. */
+:root {
+  --oly-bg: #0d1220;        /* the page */
+  --oly-panel: #161d2f;     /* cards, rail, top bar */
+  --oly-ink: #ede8da;       /* body text */
+  --oly-muted: #a9aabb;     /* secondary text */
+  --oly-line: #2e3850;      /* decorative borders and dividers */
+  --oly-gold: #d9b45f;      /* accent: text, rings, the active item */
+  --oly-gold-dim: #a68d57;  /* quieter gold: ornament and secondary labels */
+  --oly-ok: #6fcf97;
+  --oly-warn: #f0a35a;      /* oranger than the gold, so a warning does not read as an accent */
+  --oly-bad: #ff8a80;
+  --rail-w: 232px;          /* the navigation rail */
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }

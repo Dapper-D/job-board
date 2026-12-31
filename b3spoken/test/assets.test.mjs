@@ -26,3 +26,14 @@ test('every script, stylesheet and page the two pages load is carried by the .ex
     }
   }
 });
+
+test('every STATIC route has a file in ASSET_FILES', () => {
+  const m = read('src/helper/server.mjs').match(/const STATIC = \{([^}]*)\}/);
+  assert.ok(m, 'STATIC is found in server.mjs');
+  const routes = [...m[1].matchAll(/'(\/[^']+)'\s*:/g)].map(x => x[1]);
+  assert.ok(routes.length >= 5, 'the STATIC keys were read');
+  for (const route of routes) {
+    const file = PUB + route.split('/').pop();
+    assert.ok(ASSET_FILES.includes(file), `STATIC serves ${route}, but ${file} is not in ASSET_FILES`);
+  }
+});
