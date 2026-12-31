@@ -11,10 +11,11 @@ Last checked: 2026-12-31, against the releases, the branches and the Actions run
   `pool.json.gz` (Canada) and `pool-GB.json.gz`, each with its own meta file, plus `report.json`. Verified
   2026-12-18: two runs since the countries code merged, both publishing both pools with the gzips uploaded
   ahead of the metadata, `countsByCountry` at CA 11,573 and GB 2,506.
-- **The public build**, from `main`, at 0.1.26, tagged `b3spoken-v0.1.26` on 2026-12-31 and building. Its
-  publish and its `add-mac` step each wait for his approval in the `release` environment; until he gives the
-  first one, the Latest release is whatever it was before. 0.1.24 was tagged on 2026-12-24 and never
-  approved, so it is worth checking which tag Latest actually points at rather than assuming. 0.1.26 is the
+- **The public build**, from `main`, at 0.1.26, released 2026-12-31 and now the Latest release. Both
+  approvals went through and it carries all four artefacts — `B3spoken-Setup-0.1.26.exe`,
+  `B3spoken-linux-x64-0.1.26.tar.gz`, `B3spoken-mac-arm64-0.1.26.zip` and the source package — with
+  `SHA256SUMS` and `SHA256SUMS.sig`. 0.1.24 was tagged on 2026-12-24 and never approved; it is still sitting
+  there unpublished. 0.1.26 is the
   Olympus interface: a dashboard, a navigation rail, standalone pages for documents, prep and contacts, the
   fit ring, and the classical identity. 0.1.25 carried four silent scan failures found and fixed, 53 British
   employers, and the check that would have caught all four. 0.1.21 shipped with the resume and cover-letter
@@ -30,10 +31,10 @@ Last checked: 2026-12-31, against the releases, the branches and the Actions run
   assertions over the board and 65 over setup, as `npm run ui-check` and `npm run setup-ui-check` from
   `b3spoken/`. They need a real browser, so they are deliberately dev-only — but they are also the only
   coverage the interface has, and they are invisible to anyone who does not already know they exist.
-- **The macOS runners have not been answering since 2026-12-19.** On the last four commits the macOS jobs were
-  cancelled with no steps run, after sitting ~15 minutes; Ubuntu and Windows pass throughout. So a release cut
-  now ships Windows, Linux and source, and the Mac app is added later if those runners come back. Not a code
-  problem, and worth re-checking rather than debugging.
+- **The macOS runners came back.** They had answered nothing since 2026-12-19 — jobs cancelled with no steps
+  run after sitting about fifteen minutes — but 0.1.26 built and shipped `B3spoken-mac-arm64-0.1.26.zip` in
+  the release itself rather than needing `add-mac` to catch up later. Three workflows still request macOS on
+  every push, so starvation can recur; it was never a code problem.
 
 ## In flight
 
