@@ -53,10 +53,43 @@ try {
   await page.fill('#q', '');
   ok(await rowsAre(12), 'clearing the search brings them back');
 
-  // the first card's buttons, by accessible name
+  // the first card: its way to apply, and every button and what it opens
   const first = page.locator('#list li.job').first();
-  for (const name of ['Make my resume and cover letter', 'Interview prep', 'Recruiter contacts', 'Get an AI review now', 'Writing help', 'Answer their questions', 'Track this'])
-    ok(await first.getByRole('button', { name, exact: true }).isVisible(), `first card has the button "${name}"`);
+  const shows = target => target.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false);
+  const firstId = await first.getAttribute('data-job');
+  const own = jobs.find(j => j.id === firstId);
+  const apply = first.locator('a.apply');
+  ok(await apply.isVisible() && await apply.textContent() === 'Apply on their site' && await apply.getAttribute('href') === own.applyUrl, 'first card links to its own job to apply');
+
+  // Made-up answers for the four buttons that would need an AI or the network: only enough to draw the panel.
+  const stubs = {
+    documents: { files: { resume: 'fake-resume.pdf', letter: 'fake-letter.pdf' } },
+    prep: { items: [], ask: ['FAKE question'] },
+    contacts: { contacts: [], domain: '', hunter: false, draft: { subject: 'FAKE', body: 'FAKE' } },
+    review: { call: 'Apply', techScore: 1, fitScore: 1, summary: 'FAKE', requirements: [], gaps: [], leadWith: [], eligibility: '', at: daysAgo(0) },
+  };
+  for (const [path, json] of Object.entries(stubs)) await page.route(`**/api/jobs/*/${path}`, r => r.fulfill({ json }));
+
+  const heading = name => first.getByRole('heading', { name });
+  for (const [name, opens] of [
+    ['Make my resume and cover letter', ['Download both', 'Resume PDF', 'Cover letter PDF'].map(n => first.getByRole('button', { name: n, exact: true }))],
+    ['Interview prep', [heading('Questions to ask them')]],
+    ['Recruiter contacts', [heading('Who to contact')]],
+    ['Get an AI review now', [heading(/Your AI.s read/)]],
+    ['Writing help', [heading('Writing help (uses your AI)'), first.getByRole('button', { name: 'LinkedIn note', exact: true })]],
+    ['Answer their questions', [first.getByRole('textbox', { name: 'The questions this application asks' }), first.getByRole('button', { name: 'Answer these', exact: true })]],
+    ['Track this', [first.getByRole('combobox', { name: 'Status' }), first.getByLabel('Follow up on'), first.locator('details.notes > summary')]],
+  ]) {
+    const button = first.getByRole('button', { name, exact: true });
+    const there = await button.isVisible();
+    ok(there, `first card has the button "${name}"`);
+    if (!there) continue;
+    await button.click();
+    let opened = true;
+    for (const target of opens) opened = await shows(target) && opened;
+    ok(opened, `"${name}" opens what it should`);
+  }
+  for (const path of Object.keys(stubs)) await page.unroute(`**/api/jobs/*/${path}`);
 
   // two tracked: one applied with its follow-up still to come, one applied with it overdue
   app.track(jobs[0].id, { status: 'applied' });
