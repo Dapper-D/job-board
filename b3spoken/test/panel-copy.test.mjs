@@ -61,7 +61,7 @@ test('every helper the board calls is actually defined in app.js', () => {
   const defined = new Set([...appJs.matchAll(/(?:^|\n)(?:async )?function ([A-Za-z_$][\w$]*)/g)].map(m => m[1]));
   for (const m of appJs.matchAll(/(?:^|\n)const ([A-Za-z_$][\w$]*) = (?:async )?[({]/g)) defined.add(m[1]);
   // The ones a card's own buttons reach for. If a future removal takes one again, this says so.
-  for (const name of ['download', 'showFiles', 'drawQuestionBox', 'drawQuestionAnswers', 'trackerControls'])
+  for (const name of ['download', 'showFiles', 'drawQuestionBox', 'drawQuestionAnswers', 'trackerControls', 'documentControls', 'drawPicker'])
     assert.ok(defined.has(name), `${name} is called by the board but not defined in app.js`);
 });
 
@@ -177,4 +177,9 @@ test('"What the labels mean" explains the ring and its two scales', () => {
   const html = read('src/helper/public/index.html').replace(/\s+/g, ' ');
   assert.ok(html.includes("The ring shows one score: B3spoken's own, out of 100, from the posting and your resume, or, once your AI has read the job, its <b>fit</b>, out of 10; a job with no ring has not been scored."));
   assert.doesNotMatch(html, /The number beside the label/);
+});
+
+// ---- the documents, prep and contacts pages ----
+test('a picker with nothing to pick says so in words', () => {
+  assert.match(appJs, /Nothing to pick yet: no job is tracked and none has been scored\./);
 });

@@ -62,42 +62,19 @@ const hiddenAbove = () => page.evaluate(() => ['skel', 'count'].filter(id => {
   return parent.closest('[hidden]') || parent.closest('.view');
 }).join());
 
-try {
-  app.saveProfile({ ...app.profile(), countries: [{ code: 'CA', mode: 'any' }, { code: 'GB', mode: 'any' }] });
-  await openMatches();
-
-  // every seeded job, before anything is tracked
-  ok(await rowsAre(12), 'the list renders twelve rows');
-  ok(await countIs('12 jobs'), '#count reports twelve');
-  ok(new URL(page.url()).pathname === '/', 'a finished profile stays on the board');
-  ok((await titles()).includes('IT Specialist'), 'the job with no posting date is listed');
-
-  await page.fill('#q', 'analyst');
-  ok(await rowsAre(2) && await countIs('2 jobs'), 'typing in the search narrows the list');
-  ok((await titles()).sort().join('|') === 'Data Analyst|Security Analyst', 'to the jobs that match');
-  await page.fill('#q', '');
-  ok(await rowsAre(12), 'clearing the search brings them back');
-
-  // the first card: its way to apply, and every button and what it opens
-  const first = page.locator('#list li.job').first();
+// Made-up answers for the four buttons that would need an AI or the network: only enough to draw the panel.
+const stubs = {
+  documents: { files: { resume: 'fake-resume.pdf', letter: 'fake-letter.pdf' } },
+  prep: { items: [], ask: ['FAKE question'] },
+  contacts: { contacts: [], domain: '', hunter: false, draft: { subject: 'FAKE', body: 'FAKE' } },
+  review: { call: 'Apply', techScore: 1, fitScore: 1, summary: 'FAKE', requirements: [], gaps: [], leadWith: [], eligibility: '', at: daysAgo(0) },
+};
+const stubFeatures = async () => { for (const [path, json] of Object.entries(stubs)) await page.route(`**/api/jobs/*/${path}`, r => r.fulfill({ json })); };
+const unstubFeatures = async () => { for (const path of Object.keys(stubs)) await page.unroute(`**/api/jobs/*/${path}`); };
+// Every button on a card in the list, and what each one opens.
+async function cardEntryPoints(first) {
+  await stubFeatures();
   const shows = target => target.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false);
-  const firstId = await first.getAttribute('data-job');
-  const own = jobs.find(j => j.id === firstId);
-  ok(await first.locator('h2').textContent() === own.title, 'first card shows its title');
-  const facts = await first.locator('.meta span').allTextContents();
-  ok(facts.includes(own.company) && facts.includes(own.location), 'and its employer and location');
-  const apply = first.locator('a.apply');
-  ok(await apply.isVisible() && await apply.textContent() === 'Apply on their site' && await apply.getAttribute('href') === own.applyUrl, 'first card links to its own job to apply');
-
-  // Made-up answers for the four buttons that would need an AI or the network: only enough to draw the panel.
-  const stubs = {
-    documents: { files: { resume: 'fake-resume.pdf', letter: 'fake-letter.pdf' } },
-    prep: { items: [], ask: ['FAKE question'] },
-    contacts: { contacts: [], domain: '', hunter: false, draft: { subject: 'FAKE', body: 'FAKE' } },
-    review: { call: 'Apply', techScore: 1, fitScore: 1, summary: 'FAKE', requirements: [], gaps: [], leadWith: [], eligibility: '', at: daysAgo(0) },
-  };
-  for (const [path, json] of Object.entries(stubs)) await page.route(`**/api/jobs/*/${path}`, r => r.fulfill({ json }));
-
   const heading = name => first.getByRole('heading', { name });
   for (const [name, opens] of [
     ['Make my resume and cover letter', ['Download both', 'Resume PDF', 'Cover letter PDF'].map(n => first.getByRole('button', { name: n, exact: true }))],
@@ -125,7 +102,36 @@ try {
   const asked = page.waitForRequest('**/api/jobs/*/contacts', { timeout: 5000 }).then(r => r.postDataJSON(), () => null);
   await first.getByRole('button', { name: 'Look again', exact: true }).click();
   ok((await asked)?.refresh === true, '"Look again" asks for the contacts afresh');
-  for (const path of Object.keys(stubs)) await page.unroute(`**/api/jobs/*/${path}`);
+  await unstubFeatures();
+}
+
+try {
+  app.saveProfile({ ...app.profile(), countries: [{ code: 'CA', mode: 'any' }, { code: 'GB', mode: 'any' }] });
+  await openMatches();
+
+  // every seeded job, before anything is tracked
+  ok(await rowsAre(12), 'the list renders twelve rows');
+  ok(await countIs('12 jobs'), '#count reports twelve');
+  ok(new URL(page.url()).pathname === '/', 'a finished profile stays on the board');
+  ok((await titles()).includes('IT Specialist'), 'the job with no posting date is listed');
+
+  await page.fill('#q', 'analyst');
+  ok(await rowsAre(2) && await countIs('2 jobs'), 'typing in the search narrows the list');
+  ok((await titles()).sort().join('|') === 'Data Analyst|Security Analyst', 'to the jobs that match');
+  await page.fill('#q', '');
+  ok(await rowsAre(12), 'clearing the search brings them back');
+
+  // the first card: its way to apply, and every button and what it opens
+  const first = page.locator('#list li.job').first();
+  const firstId = await first.getAttribute('data-job');
+  const own = jobs.find(j => j.id === firstId);
+  ok(await first.locator('h2').textContent() === own.title, 'first card shows its title');
+  const facts = await first.locator('.meta span').allTextContents();
+  ok(facts.includes(own.company) && facts.includes(own.location), 'and its employer and location');
+  const apply = first.locator('a.apply');
+  ok(await apply.isVisible() && await apply.textContent() === 'Apply on their site' && await apply.getAttribute('href') === own.applyUrl, 'first card links to its own job to apply');
+
+  await cardEntryPoints(first);
 
   // two tracked: one applied with its follow-up still to come, one applied with it overdue
   app.track(jobs[0].id, { status: 'applied' });
@@ -307,7 +313,7 @@ try {
   await page.waitForTimeout(700);
   ok(asks === 1, `opening the dashboard asks for the jobs once (${asks})`);
   asks = 0;
-  await go('#docs'); await go('#dashboard');
+  await go('#settings'); await go('#dashboard');
   await page.waitForTimeout(700);
   ok(asks === 1, `and coming back to it asks once more (${asks})`);
   page.off('request', count);
@@ -470,4 +476,153 @@ try {
     const none = await column(rowsAt, 'Blank Developer');
     ok(none.rings === 0 && !none.slotShown, `${hash}: with nothing scored there is no score column`);
   }
+  // ---- the documents, prep and contacts pages ----
+  seedPool(dir, jobs);
+  await app.refresh();
+  app.reviewOf = () => null;
+  await page.setViewportSize({ width: 1100, height: 1400 });
+  const PAGES = ['docs', 'prep', 'contacts'];
+  const open = async hash => { await page.goto('about:blank'); await page.goto(`${base}/#${hash}`); };
+  const picks = id => page.locator(`#${id} .picker button`);
+  const groups = id => page.locator(`#${id} .picker`).evaluate(box => [...box.querySelectorAll('h2')].map(h => [h.textContent, [...h.nextElementSibling.querySelectorAll('button strong')].map(t => t.textContent)]));
+  const pick = async (id, title) => {
+    await picks(id).filter({ hasText: title }).click();
+    return until(([i, t]) => document.querySelector(`#${i} .picked h2`)?.textContent === t, [id, title]);
+  };
+  const seen = target => target.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false);
+
+  // nothing tracked and nothing scored (no resume on file): words, and no control to click into
+  for (const id of PAGES) {
+    await open(id);
+    ok(await seen(page.locator(`#${id} .picker`).getByText(/Nothing to pick yet/)), `#${id}: with nothing to pick the page says so`);
+    ok(await page.locator(`#${id}`).locator('button, select, input, ul, ol').count() === 0, `#${id}: and renders no empty control`);
+  }
+
+  // two tracked and two scored: tracked first, then the scored ones; an unscored, untracked job is not offered
+  app.track(jobs[0].id, { status: 'applied' });
+  app.track(jobs[1].id, { status: 'interview' });
+  const scoredAs = { [jobs[0].id]: 40, [jobs[2].id]: 90, [jobs[3].id]: 60 };
+  await page.route('**/api/jobs?*', async route => {
+    const json = await (await route.fetch()).json();
+    for (const j of json.jobs) if (scoredAs[j.id]) j.match = { label: 'Good', score: scoredAs[j.id] };
+    await route.fulfill({ json });
+  });
+  await stubFeatures();
+  const wanted = JSON.stringify([['Your tracked jobs', ['Security Analyst', 'Software Developer']], ['Best matches', ['Data Analyst', 'Support Engineer']]]);
+  for (const id of PAGES) {
+    await open(id);
+    await seen(picks(id).first());
+    ok(JSON.stringify(await groups(id)) === wanted, `#${id}: the picker lists tracked jobs, then scored ones (${JSON.stringify(await groups(id))})`);
+    ok(await page.locator(`#${id} .picked`).innerText() === '', `#${id}: nothing is shown below until a job is picked`);
+  }
+  // a search left in Job Matches does not narrow the picker
+  await openMatches();
+  await page.fill('#q', 'zzzz');
+  await rowsAre(0);
+  await go('#prep');
+  ok(await seen(picks('prep').first()) && await picks('prep').count() === 4, 'the Job Matches search does not narrow the picker');
+
+  ok(await pick('prep', 'Data Analyst') && await seen(page.locator('#prep .picked').getByRole('heading', { name: 'Questions to ask them' })), 'picking a job on #prep renders the prep panel');
+  ok(await page.locator('#prep .picked .meta').innerText().then(t => t.includes('Cedar')) && await page.locator('#prep .picked a.apply').count() === 1, 'and says which job it is for');
+  ok(await seen(page.locator('#prep .picked').getByRole('button', { name: 'Interview prep', exact: true })), 'its button settles on "Interview prep"');
+  ok(await picks('prep').filter({ hasText: 'Data Analyst' }).getAttribute('aria-pressed') === 'true' && await page.locator('#prep .picker [aria-pressed="true"]').count() === 1, 'the picker marks the chosen job alone');
+  await go('#matches'); await go('#prep');
+  ok(await seen(page.locator('#prep .picked').getByRole('heading', { name: 'Questions to ask them' })) && await until(() => document.querySelector('#prep .picker [aria-pressed="true"] strong')?.textContent === 'Data Analyst'), 'coming back, the chosen job is still there');
+
+  await go('#contacts');
+  ok(await pick('contacts', 'Software Developer') && await seen(page.locator('#contacts .picked').getByRole('heading', { name: 'Who to contact' })), 'picking a job on #contacts renders the contacts panel');
+  ok(await seen(page.locator('#contacts .picked').getByRole('button', { name: 'Recruiter contacts', exact: true })), 'its button settles on "Recruiter contacts"');
+
+  // whatever a button was called, it is called that again after the fetch
+  const labels = await page.evaluate(async id => {
+    const out = [];
+    for (const run of [(box, b) => loadPrep(id, box, b), (box, b) => loadContactsFor({ id }, box, b)]) {
+      const b = document.createElement('button');
+      b.textContent = 'FAKE label';
+      await run(document.createElement('div'), b);
+      out.push(b.textContent);
+    }
+    return out.join();
+  }, jobs[0].id);
+  ok(labels === 'FAKE label,FAKE label', `the shared fetches leave a button's own label (${labels})`);
+
+  await go('#docs');
+  const picked = page.locator('#docs .picked');
+  ok(await pick('docs', 'Security Analyst'), 'picking a job on #docs');
+  ok(await seen(picked.getByRole('button', { name: 'Make my resume and cover letter', exact: true })), 'shows the Make button');
+  ok(await picked.locator('.files').count() === 1, 'and the files area');
+  ok(await seen(picked.getByRole('heading', { name: 'Writing help (uses your AI)' })) && await seen(picked.getByRole('button', { name: 'Interview debrief', exact: true })), 'and the Writing help section, with the tools for its status');
+  await picked.getByRole('button', { name: 'Make my resume and cover letter', exact: true }).click();
+  ok(await seen(picked.getByRole('button', { name: 'Download both', exact: true })), 'making them there shows the files');
+  const waitingOn = id => page.evaluate(i => cardFiles.get(i)?.size || 0, id);
+  await pick('docs', 'Software Developer');
+  ok(await waitingOn(jobs[1].id) === 0 && await waitingOn(jobs[0].id) === 1, 'picking another job stops the last one waiting for its documents');
+  await unstubFeatures();
+  await page.unroute('**/api/jobs?*');
+
+  // documents that arrive late: the morning's run finishes while the cards are on screen
+  app.track(jobs[0].id, { status: '' });
+  app.track(jobs[1].id, { status: '' });
+  let made = [];
+  await page.route('**/api/status', async route => route.fulfill({ json: { ...await (await route.fetch()).json(), ...(made.length ? { preparing: { running: true, done: made.length, total: 9 } } : {}) } }));
+  await page.route('**/api/tracker', async route => {
+    const json = await (await route.fetch()).json();
+    for (const id of made) json.documents[id] = stubs.documents.files;
+    await route.fulfill({ json });
+  });
+  await openMatches();
+  await rowsAre(12);
+  const paste = async j => {
+    await page.fill('#pasteUrl', j.url);
+    await page.click('#pasteGo');
+    return until(id => !!document.querySelector(`#pasted li.job[data-job="${id}"]`), j.id);
+  };
+  const late = jobs[6], both = jobs[7];
+  ok(await paste(late), 'a pasted link puts its card above the list');
+  const card = (where, j) => page.locator(`${where} li.job[data-job="${j.id}"]`);
+  const download = (where, j) => card(where, j).getByRole('button', { name: 'Download both', exact: true });
+  ok(await waitingOn(late.id) === 2 && await download('#pasted', late).count() === 0, 'the pasted card and the list card both wait for its documents');
+  await page.fill('#q', 'Software Developer');
+  await rowsAre(1);
+  ok(await waitingOn(late.id) === 1, 'the card that leaves the list stops waiting; the pasted one carries on');
+  made = [late.id];
+  await page.click('#refresh');
+  ok(await seen(download('#pasted', late)), '"Download both" appears on the pasted card without a reload');
+  ok(await card('#pasted', late).getByRole('button', { name: 'Make them again', exact: true }).count() === 1 && await waitingOn(late.id) === 0, 'and it stops waiting');
+  await page.fill('#q', '');
+  await rowsAre(12);
+  await paste(both);
+  made = [late.id, both.id];
+  await page.click('#refresh');
+  ok(await seen(download('#pasted', both)) && await seen(download('#list', both)), 'one job on screen twice gets its documents in both places');
+  // and on the documents page
+  app.track(jobs[2].id, { status: 'saved' });
+  await go('#docs');
+  await pick('docs', 'Data Analyst');
+  made = [late.id, both.id, jobs[2].id];
+  ok(await seen(page.locator('#docs .picked').getByRole('button', { name: 'Download both', exact: true })), 'late documents reach the documents page too');
+  await page.unroute('**/api/status');
+  await page.unroute('**/api/tracker');
+  app.track(jobs[2].id, { status: '' });
+
+  // and every card entry point still works from the list
+  await openMatches();
+  await rowsAre(12);
+  await cardEntryPoints(page.locator('#list li.job').first());
+
+  // a long title in the picker and on the chosen row, at 400px
+  seedPool(dir, [job(20, 'Employer'.repeat(18), 'Developer'.repeat(16).slice(0, 140), `${'Place'.repeat(20)}, BC`)]);
+  await app.refresh();
+  app.track((await page.evaluate(async () => (await api(`/api/jobs?${new URLSearchParams({ maxAgeDays: 14 })}`)).jobs[0].id)), { status: 'saved' });
+  await stubFeatures();
+  await page.setViewportSize({ width: 400, height: 900 });
+  for (const id of PAGES) {
+    await open(id);
+    await seen(picks(id).first());
+    await picks(id).first().click();
+    await seen(page.locator(`#${id} .picked h2`));
+    await page.waitForTimeout(300);
+    ok(await overflow() <= 0, `#${id}: no horizontal page scroll at 400px with a long title picked (${await overflow()}px over)`);
+  }
+  await unstubFeatures();
 } catch (e) { ok(false, `the check stopped early: ${e.stack}`); } finally { await done(); }

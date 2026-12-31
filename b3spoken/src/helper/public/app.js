@@ -385,6 +385,8 @@ function cardHead(j) {
 
 // The interview prep and contacts panels are fetched here, so every place that shows one reports a failure the same way.
 async function loadPrep(jobId, box, btn) {
+  // Kept from the first call: "Look again" can start a second fetch while the button still reads as busy.
+  const resting = (btn.dataset.resting ||= btn.textContent);
   btn.disabled = true;
   btn.textContent = "Preparing…";
   try {
@@ -400,11 +402,12 @@ async function loadPrep(jobId, box, btn) {
     box.replaceChildren(el("p", "problems", e.message));
   } finally {
     btn.disabled = false;
-    btn.textContent = "Interview prep";
+    btn.textContent = resting;
   }
 }
 
 async function loadContactsFor(j, box, btn, { again = false } = {}) {
+  const resting = (btn.dataset.resting ||= btn.textContent);
   btn.disabled = true;
   btn.textContent = "Looking…";
   try {
@@ -423,8 +426,40 @@ async function loadContactsFor(j, box, btn, { again = false } = {}) {
     box.replaceChildren(el("p", "problems", e.message));
   } finally {
     btn.disabled = false;
-    btn.textContent = "Recruiter contacts";
+    btn.textContent = resting;
   }
+}
+
+// The Make button and the place its files appear. Documents already made, or finishing later, show up by
+// themselves; unwatch() stops waiting for them when these controls leave the screen.
+function documentControls(j) {
+  const make = el("button", "small", "Make my resume and cover letter");
+  make.type = "button";
+  const files = el("span", "files");
+  make.addEventListener("click", async () => {
+    make.disabled = true;
+    make.textContent = "Writing…";
+    try {
+      const d = await api(`/api/jobs/${encodeURIComponent(j.id)}/documents`, {
+        method: "POST",
+      });
+      showFiles(files, j.id, d);
+      make.textContent = "Make them again";
+    } catch (e) {
+      make.textContent = e.message;
+    } finally {
+      make.disabled = false;
+    }
+  });
+  let stop;
+  const ready = (d) => {
+    showFiles(files, j.id, { files: d, note: d.note });
+    make.textContent = "Make them again";
+    stop?.();
+  };
+  if (docs[j.id]) ready(docs[j.id]);
+  else stop = watchFiles(j.id, ready);
+  return { make, files, unwatch: () => stop?.() };
 }
 
 function card(j) {
@@ -444,24 +479,7 @@ function card(j) {
     row.append(el("span", "badge ok", "Confirmed on the employer’s site"));
   if (j.via) row.append(el("span", "badge", `via ${j.via.name || j.via}`));
   if (j.aiTrap) row.append(el("span", "badge bad", "AI trap"));
-  const make = el("button", "small", "Make my resume and cover letter");
-  make.type = "button";
-  const files = el("span", "files");
-  make.addEventListener("click", async () => {
-    make.disabled = true;
-    make.textContent = "Writing…";
-    try {
-      const d = await api(`/api/jobs/${encodeURIComponent(j.id)}/documents`, {
-        method: "POST",
-      });
-      showFiles(files, j.id, d);
-      make.textContent = "Make them again";
-    } catch (e) {
-      make.textContent = e.message;
-    } finally {
-      make.disabled = false;
-    }
-  });
+  const { make, files, unwatch } = documentControls(j);
   const prepBtn = el("button", "small", "Interview prep");
   prepBtn.type = "button";
   const prepBox = el("div", "prep");
@@ -544,13 +562,7 @@ function card(j) {
     if (!ansBox.hidden && !ansBox.childElementCount) drawQuestionBox(ansBox, j);
   });
   row.append(make, files, revBtn, ansBtn, prepBtn, conBtn, helpBtn);
-  const ready = (d) => {
-    showFiles(files, j.id, { files: d, note: d.note });
-    make.textContent = "Make them again";
-    li.unwatch?.();
-  };
-  if (docs[j.id]) ready(docs[j.id]);
-  else li.unwatch = watchFiles(j.id, ready);
+  li.unwatch = unwatch;
   if (j.moreLocations)
     row.append(el("span", "badge", `+${j.moreLocations} more locations`));
   li.append(row, revBox, ansBox, prepBox, conBox, helpBox, trackerControls(j));
@@ -1125,6 +1137,15 @@ function dropCards() {
   for (const li of $("list").children) li.unwatch?.();
 }
 
+// A compact row is the card's header without the long reading. The trap and scam warnings stay.
+function compactRow(j) {
+  const li = el("li", "job dash-row");
+  li.append(cardHead(j));
+  for (const extra of li.querySelectorAll(".aisum, .reasons, .snippet")) extra.remove();
+  drawStatusBadge(li, j.track?.status);
+  return li;
+}
+
 // The dashboard: four figures and the four best matches, from /api/jobs for the To apply view. The two come from
 // different sets of jobs: `total` is narrowed by the Job Matches filters, `counts` is the whole pool, and each
 // tile says which. Avg Fit Score is the AI's fit out of 10 and nothing else (never B3spoken's own score out of
@@ -1154,15 +1175,8 @@ function drawDashboard(r) {
   const all = el("a", "view-all", "View All");
   all.href = "#matches";
   bar.append(el("h2", null, "Top matches"), all);
-  // A compact row is the card's header without the long reading. The trap and scam warnings stay.
   const rows = el("ol", "list");
-  for (const j of r.jobs.slice(0, 4)) {
-    const li = el("li", "job dash-row");
-    li.append(cardHead(j));
-    for (const extra of li.querySelectorAll(".aisum, .reasons, .snippet")) extra.remove();
-    drawStatusBadge(li, j.track?.status);
-    rows.append(li);
-  }
+  for (const j of r.jobs.slice(0, 4)) rows.append(compactRow(j));
   $("dashBody").replaceChildren(
     figures,
     bar,
@@ -1600,6 +1614,115 @@ async function poll() {
   setTimeout(poll, 2000);
 }
 
+// The documents, prep and contacts pages: a second way into what a card does, for someone who knows what they want
+// to do before they know which job. Tracked jobs come first, then the best of the rest that have been scored.
+const PICK_ORDER = ["interview", "offer", "applied", "saved", "", "rejected", "not-interested"];
+async function drawPicker(box, onPick) {
+  const mine = (box.seq = (box.seq || 0) + 1);
+  let tracked, others;
+  try {
+    const rest = query("", 0, PER_PAGE);
+    // What is typed or narrowed on Job Matches is for that list, not for this one.
+    rest.set("q", "");
+    rest.set("minLabel", "");
+    rest.set("sort", "score");
+    const [a, b] = await Promise.all([
+      api(`/api/jobs?${new URLSearchParams({ view: "tracked", sort: "score", limit: 200 })}`),
+      api(`/api/jobs?${rest}`),
+    ]);
+    const rank = (j) => PICK_ORDER.indexOf(j.track?.status || "");
+    tracked = a.jobs.sort((x, y) => rank(x) - rank(y));
+    const have = new Set(tracked.map((j) => j.id));
+    // The server has already put these best first. A job nothing has scored is not a match to offer.
+    others = b.jobs.filter(
+      (j) => !have.has(j.id) && (Number.isFinite(j.match?.score) || Number.isFinite(j.review?.fitScore)),
+    );
+  } catch (e) {
+    if (mine !== box.seq) return;
+    const note = el("div", "problems", `Couldn't load your jobs (${e.message}). `);
+    const again = el("button", "small", "Try again");
+    again.type = "button";
+    again.addEventListener("click", () => drawPicker(box, onPick));
+    note.append(again);
+    box.replaceChildren(note);
+    return;
+  }
+  if (mine !== box.seq) return;
+  if (!tracked.length && !others.length) {
+    const note = el(
+      "p",
+      "pick-empty",
+      "Nothing to pick yet: no job is tracked and none has been scored. Press Track this on a job and give it a status, in ",
+    );
+    const link = el("a", "view-all", "Job Matches");
+    link.href = "#matches";
+    note.append(link, ".");
+    box.replaceChildren(note);
+    return;
+  }
+  const scroll = el("div", "pick-scroll");
+  for (const [title, jobs] of [["Your tracked jobs", tracked], ["Best matches", others]]) {
+    if (!jobs.length) continue;
+    const list = el("ul");
+    for (const j of jobs) {
+      const b = el("button");
+      b.type = "button";
+      b.dataset.id = j.id;
+      b.setAttribute("aria-pressed", String(box.dataset.chosen === j.id));
+      const status = STATUS.find(([v]) => v && v === j.track?.status)?.[1];
+      b.append(el("strong", null, j.title), el("span", null, [j.company, status || j.location].filter(Boolean).join(" · ")));
+      b.addEventListener("click", () => {
+        box.dataset.chosen = j.id;
+        for (const x of box.querySelectorAll("button")) x.setAttribute("aria-pressed", String(x === b));
+        onPick(j);
+      });
+      const li = el("li");
+      li.append(b);
+      list.append(li);
+    }
+    scroll.append(el("h2", null, title), list);
+  }
+  box.replaceChildren(scroll);
+}
+
+// What each of those pages puts under the job that was picked.
+const PICK_PAGES = {
+  "#docs": (li, j) => {
+    const { make, files, unwatch } = documentControls(j);
+    li.unwatch = unwatch;
+    const row = el("div", "row");
+    row.append(make, files);
+    const help = el("div", "prep drafts");
+    li.append(row, help);
+    drawDrafts(help, j);
+    showReadyDocs().catch(() => {}); // documents made since the board last asked
+  },
+  "#prep": (li, j) => fetchedPanel(li, "Interview prep", (box, btn) => loadPrep(j.id, box, btn)),
+  "#contacts": (li, j) => fetchedPanel(li, "Recruiter contacts", (box, btn) => loadContactsFor(j, box, btn)),
+};
+// Picking the job is the ask, so the panel is fetched at once; the button asks again.
+function fetchedPanel(li, label, load) {
+  const btn = el("button", "small", label);
+  btn.type = "button";
+  const box = el("div", "prep");
+  box.hidden = true;
+  btn.addEventListener("click", () => load(box, btn));
+  li.append(btn, box);
+  load(box, btn);
+}
+function drawPickPage(hash) {
+  const view = $(hash.slice(1)),
+    picked = view.querySelector(".picked");
+  drawPicker(view.querySelector(".picker"), (j) => {
+    picked.querySelector("li.job")?.unwatch?.();
+    const li = compactRow(j);
+    const list = el("ul", "list");
+    list.append(li);
+    picked.replaceChildren(list);
+    PICK_PAGES[hash](li, j);
+  });
+}
+
 // The views, in the order and groups the navigation lists them: the job flow, documents and preparation, settings.
 const ROUTES = [
   { hash: "#dashboard", label: "Dashboard", group: 1 },
@@ -1654,6 +1777,7 @@ function show(hash) {
   const onBoard = BOARD_ROUTES.has(route);
   // A class, not `hidden`: #skel and #pager use `hidden` to say whether they have anything to show.
   document.querySelector("main").classList.toggle("no-board", !onBoard);
+  if (PICK_PAGES[route]) drawPickPage(route);
   if (!onBoard) return;
   // Tracked keeps the tab last picked on it; its tabs are the only thing that changes which one that is.
   const want =
