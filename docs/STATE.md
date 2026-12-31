@@ -83,6 +83,39 @@ Shipped in 0.1.23 on 2026-12-19:
   unchecked Application answers button.
 - **Folder-based working record** — [`work/2026-12-08-folder-based-workflow.md`](work/2026-12-08-folder-based-workflow.md). Done.
 
+## Next
+
+**Tell him an update is available instead of making him click.** His, 2026-12-31, to start after the next
+release. Most of it already exists and is simply never triggered:
+
+- `checkUpdate(force)` in `b3spoken/src/helper/main.mjs` caches for six hours, and the only callers are
+  `GET /api/update` — the Check for updates button — and `installUpdate()`. So `updateInfo` stays `null`
+  until someone clicks.
+- `status()` already returns `update: updateInfo`, and `index.html` already carries the `#update` banner with
+  its "Update now" button, which `app.js` unhides whenever `s.update?.available`. That banner has worked all
+  along; nothing ever populates the field that reveals it.
+- So the smallest version is: call `checkUpdate()` on the poll cycle. The six-hour cache already stops it
+  hammering GitHub, and the banner appears by itself.
+- A desktop pop-up, for when the window is not in front, is a second step with its own machinery already
+  present: `showNotice` is what tells him about new matches, gated on the `notifyNew` setting. An update
+  notice should get its own setting rather than borrowing that one, since someone may want one and not the
+  other.
+
+**Decided by him, 2026-12-31, so the builder does not have to ask:**
+
+- **Everywhere on the board, which means leave it where it is.** He first said dashboard-only, then relaxed
+  it the same day. No work either way: the `#update` banner sits between the header and `<main>`, outside
+  every view, so it already shows on all eight routes once something populates `updateInfo`. The setup page
+  stays clear without anyone doing anything — the banner's markup is in `index.html` only and `setup.js`
+  never references it, so putting it there would take a deliberate addition nobody has asked for.
+- **Dismissible, and back after 24 hours.** Dismissing hides it for a day; if the update is still not
+  installed it returns. So the dismissal is a timestamp, not a flag, and it belongs in the helper's settings
+  on disk rather than in the browser — `localStorage` is per-browser and would be lost or inconsistent, and
+  the helper already has a settings store. A new version appearing while a dismissal is still running should
+  show the banner again rather than wait out the day, since it is news.
+
+That leaves nothing open on this one except the desktop-notice setting named above.
+
 ## Waiting on him
 
 1. **Approve the 0.1.24 publish** when the release workflow asks. See the macOS note under Live for what the
