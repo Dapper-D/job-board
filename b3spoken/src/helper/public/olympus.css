@@ -146,11 +146,17 @@ body {
    Headings are cut, not typed: the serif for the words. Figures that are read as quantities keep the interface
    face where they sit in running text (pay, counts), and take the serif where they are the object itself (a
    tile's number, a ring's score), which is what the mockup does. */
-.brand, .view-title, .job h2, .dash-bar h2, .step h1, .step h2, .prep h3, h1, h2, h3 { font-family: var(--serif); letter-spacing: .005em; }
+/* Lining figures everywhere the serif can meet a digit: the name itself (B3spoken), a job title with a level
+   in it, a heading, a page number, an employer that begins with one, a plate's initial. Cormorant's default
+   figures are oldstyle — handsome in a paragraph, wrong in a product name and unreadable in a score. */
+.brand, .view-title, .job h2, .dash-bar h2, .step h1, .step h2, .prep h3, h1, h2, h3 { font-family: var(--serif); letter-spacing: .005em; font-variant-numeric: lining-nums; }
 .job h2, .dash-bar h2 { font-weight: 700; }
 .job h2 { font-size: 19px; line-height: 1.25; }
 .meta .pay, .count, .figure-note, .fit-tech, .figure-label { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-.brand { letter-spacing: .02em; font-size: 21px; }
+.brand { letter-spacing: .02em; font-size: 21px; font-variant-numeric: lining-nums; }
+/* The version chip sits inside the name and is a figure to be read exactly, so it keeps the lining figures
+   and takes tabular widths with them. */
+.tag { font-variant-numeric: lining-nums tabular-nums; }
 /* Gold leaf: the two places the mockup sets type in gilt rather than ink — the name, and the heading of the
    page you are on. The gradient is clipped to the glyphs, so `color` is transparent and a contrast reading of
    these two would measure nothing; both are display sizes and the darkest stop of the gradient is 6.5:1 on the
@@ -217,7 +223,7 @@ header {
   align-self: start;
   height: 100vh;
   overflow-y: auto;
-  padding: 86px 10px 34px 30px;
+  padding: 6px 10px 34px 30px;
 }
 /* Marble laid over the shaft and masked to it, so the veining fades out at the curved edges instead of stopping
    at them. Screen, because a vein in stone is lighter than the stone, never a line drawn on top of it. */
@@ -252,6 +258,42 @@ header {
   border-bottom: 1px solid var(--oly-hair-gold);
   opacity: .85;
 }
+/* The mark at the head of the rail: the mockup's wreath with the temple standing in it, and the name in gold
+   leaf under it. Scoped to .shell so it can never reach the setup page, which shares the header and has no
+   rail of its own. */
+.shell #rail .mark {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 66px 0 14px;
+  margin-left: 10px;
+}
+.shell #rail .sigil {
+  width: 116px;
+  height: 92px;
+  background:
+    var(--oly-temple) center / 50px 44px no-repeat,
+    var(--oly-wreath) center / contain no-repeat;
+}
+.shell #rail .mark b {
+  font: 700 20px/1 var(--serif);
+  letter-spacing: .04em;
+  font-variant-numeric: lining-nums;
+  background-image: linear-gradient(180deg, var(--oly-gold-hi), var(--oly-gold-mid) 62%, #8d7340);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@media (forced-colors: active) {
+  .shell #rail .mark b { background-image: none; color: CanvasText; forced-color-adjust: auto; }
+}
+/* The rail carries the identity on the board, so the header's copy of it steps back to the size of the line
+   beside it and gives up its wreath: one mark on screen, and the version is still where it was. */
+.shell header .brand { font-size: 15px; color: var(--oly-gold-dim); }
+.shell header .brand::before { display: none; }
 #rail ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; position: relative; z-index: 1; }
 #rail ul + ul { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--oly-hair-gold); }
 #rail a {
@@ -323,6 +365,10 @@ header {
     background-position: left bottom;
   }
   #rail::before, #rail::after { display: none; }
+  /* Lying down, the mark is a row at the head of the strip, as in the mockup. */
+  .shell #rail .mark { flex-direction: row; align-items: center; gap: 8px; padding: 0 12px 0 0; margin-left: 0; flex: none; }
+  .shell #rail .sigil { width: 46px; height: 38px; background-size: 20px 18px, contain; }
+  .shell #rail .mark b { font-size: 16px; }
   #rail ul { display: flex; flex: none; }
   #rail ul + ul { margin: 0 0 0 8px; padding: 0 0 0 8px; border-top: 0; border-left: 1px solid var(--oly-line); }
   #rail a { white-space: nowrap; }
@@ -417,8 +463,8 @@ header {
 .fig-applied::before { -webkit-mask-image: var(--ic-plane); mask-image: var(--ic-plane); }
 .fig-due::before { -webkit-mask-image: var(--ic-cal); mask-image: var(--ic-cal); }
 .fig-fit::before { -webkit-mask-image: var(--ic-star); mask-image: var(--ic-star); }
-.figure-label { font-size: var(--t-tiny); font-weight: 600; color: var(--oly-ink); text-transform: uppercase; letter-spacing: .07em; }
-.figure-value { font: 700 27px/1 var(--serif); color: #f8f2e5; letter-spacing: .01em; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.figure-label { font-size: var(--t-tiny); font-weight: 600; color: var(--oly-ink); text-transform: uppercase; letter-spacing: .07em; margin-top: 4px; }
+.figure-value { font: 700 27px/1 var(--serif); color: #f8f2e5; letter-spacing: .01em; font-variant-numeric: lining-nums tabular-nums; }
 .figure-note { color: var(--oly-muted); font-size: var(--t-tiny); margin-top: 3px; }
 
 /* ---- Section heads --------------------------------------------------------------------------------------- */
@@ -459,7 +505,7 @@ header {
 .heading { grid-column: 2; grid-row: 1; align-self: center; }
 .slot { grid-column: 3; grid-row: 1; align-self: stretch; }
 .dash-row .apply { grid-column: 4; grid-row: 1; align-self: center; margin: 0; max-width: 182px; }
-.meta .co { color: var(--oly-gold); font: 600 15.5px/1.3 var(--serif); }
+.meta .co { color: var(--oly-gold); font: 600 15.5px/1.3 var(--serif); font-variant-numeric: lining-nums; }
 .meta .loc { padding-left: 17px; background: var(--oly-pin) left 50% / 13px 13px no-repeat; }
 .snippet { padding-left: 22px; background: var(--oly-quote) left 2px / 15px 15px no-repeat; color: #c7d1de; }
 .dash-row { padding-block: var(--s3); }
@@ -496,7 +542,7 @@ header {
 .fit-track { stroke: rgba(142, 168, 204, .18); stroke-width: 4; }
 .fit-arc { stroke: var(--oly-gold); stroke-width: 5.5; stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(217, 184, 120, .35)); }
 .fit-figure { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.fit-figure b { font: 700 20px/1 var(--serif); color: #f8f2e5; }
+.fit-figure b { font: 700 20px/1 var(--serif); color: #f8f2e5; font-variant-numeric: lining-nums tabular-nums; }
 .fit-figure small { font-size: 9px; color: #9aa8ba; letter-spacing: .1em; text-transform: uppercase; margin-top: 3px; }
 .fit-tech { font-size: var(--t-tiny); color: var(--muted); }
 
@@ -519,6 +565,7 @@ header {
   border-radius: 8px;
   border: 1px solid rgba(201, 167, 108, .3);
   font: 700 40px/1 var(--serif);
+  font-variant-numeric: lining-nums;
   color: var(--oly-stone-ink);
   text-shadow: 0 1px 0 rgba(255, 255, 255, .6), 0 -1px 1px rgba(43, 37, 25, .35);
   background-color: var(--oly-marble-dim);
@@ -588,6 +635,8 @@ button {
   border-color: var(--oly-hair-gold);
   border-radius: 7px;
   font: 600 15px/1.3 var(--serif);
+  /* A pager button is a number, and so is a count inside a tab's label. */
+  font-variant-numeric: lining-nums tabular-nums;
   color: #ecdfc4;
 }
 button.small { font-size: 14px; padding: 4px 11px; }
@@ -622,6 +671,7 @@ button:hover:not(:disabled) { border-color: var(--oly-gold); background-color: r
   padding: 7px 15px;
   min-height: 32px;
   font: 700 15px/1.3 var(--serif);
+  font-variant-numeric: lining-nums;
   text-align: center;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 4px 14px rgba(0, 0, 0, .35);
 }

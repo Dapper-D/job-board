@@ -1180,7 +1180,9 @@ function drawDashboard(r) {
   // move its icon. The three spans stay the tile's only children: the browser check reads them by position.
   const figure = (label, value, note, glyph) => {
     const li = el("li", `figure fig-${glyph}`);
-    li.append(el("span", "figure-label", label), el("span", "figure-value", value), el("span", "figure-note", note));
+    // Value first: a tile is a number with a name under it, not a name with a number under it. The browser
+    // check reads the three by class, so this order is the design's to choose.
+    li.append(el("span", "figure-value", value), el("span", "figure-label", label), el("span", "figure-note", note));
     return li;
   };
   const figures = el("ul", "figures");
@@ -1774,11 +1776,35 @@ const BOARD_ROUTES = new Set(["#matches", "#tracked", "#followups"]);
 let route = "#dashboard";
 const currentRoute = () => route;
 
+// The dashboard's greeting. The heading greets him by the first name he typed into setup, which the helper
+// already holds; with nothing stored it greets him without one. It is never a placeholder and never a guess —
+// the owner is the only person this build belongs to, and someone else's name, or "[Name]", would be worse
+// than no name at all. Asked for once per load, after the rail is drawn, so a slow answer never holds the board.
+let greeted = false;
+async function drawGreeting() {
+  if (greeted) return;
+  greeted = true;
+  let first = "";
+  try {
+    first = String((await api("/api/answers"))?.firstName || "").trim();
+  } catch {
+    first = "";
+  }
+  if (first) $("dashboardTitle").textContent = `Welcome back, ${first}!`;
+}
+
 // The rail: a link for each view, in its group, with the current one marked. The links are made once and only
 // re-marked after that. They are plain in-page links, so after one is used the next Tab goes into the view it opened.
 function drawRail() {
   const rail = $("rail");
-  if (!rail.childElementCount)
+  if (!rail.childElementCount) {
+    // The sigil at the head of the rail, as in the mockup: the wreath and the temple are drawn by the
+    // stylesheet, so nothing is fetched. The header already names the app to a screen reader, so this is
+    // hidden from one rather than read out a second time.
+    const mark = el("div", "mark");
+    mark.setAttribute("aria-hidden", "true");
+    mark.append(el("span", "sigil"), el("b", null, "B3spoken"));
+    rail.append(mark);
     for (const group of new Set(ROUTES.map((r) => r.group))) {
       const list = el("ul");
       for (const r of ROUTES.filter((x) => x.group === group)) {
@@ -1792,6 +1818,7 @@ function drawRail() {
       }
       rail.append(list);
     }
+  }
   const tag = rail.querySelector('a[href="#followups"] .count');
   if (tag) tag.textContent = dueNow ? ` (${dueNow})` : "";
   for (const a of rail.querySelectorAll("a")) {
@@ -2032,6 +2059,7 @@ async function init() {
   // Moving to the dashboard draws it. On opening, the first load() from poll() does.
   drawRail();
   applyRoute(location.hash);
+  drawGreeting();
   window.addEventListener("hashchange", () => {
     show(location.hash);
     if (route === "#dashboard") loadDashboard();

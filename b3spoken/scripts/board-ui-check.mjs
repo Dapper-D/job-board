@@ -44,9 +44,17 @@ const go = async (hash, id = hash.slice(1)) => {
 };
 // The list is on Job Matches; the default route is the dashboard.
 const openMatches = async () => { await page.goto(`${base}/`); await go('#matches'); };
-// The figures tiles, label -> [value, the words under it], and the titles on the dashboard's rows.
-const figures = () => page.locator('#dashboard .figure').evaluateAll(lis => Object.fromEntries(lis.map(li => [li.children[0].textContent, [li.children[1].textContent, li.children[2].textContent]])));
-const figuresAre = want => until(w => [...document.querySelectorAll('#dashboard .figure')].map(li => `${li.children[0].textContent}=${li.children[1].textContent}`).join() === w, want);
+// The figures tiles, label -> [value, the words under it], and the titles on the dashboard's rows. The three
+// parts are read by class, never by their position in the tile: which of them comes first is the design's
+// business, and reading them by index had the dashboard leading with a label where the mockup leads with the
+// number. Each part is still required to be there — a missing one reads as undefined and fails.
+const figures = () => page.locator('#dashboard .figure').evaluateAll(lis => Object.fromEntries(lis.map(li => {
+  const at = cls => li.querySelector(cls)?.textContent;
+  return [at('.figure-label'), [at('.figure-value'), at('.figure-note')]];
+})));
+const figuresAre = want => until(w => [...document.querySelectorAll('#dashboard .figure')]
+  .map(li => `${li.querySelector('.figure-label')?.textContent}=${li.querySelector('.figure-value')?.textContent}`)
+  .join() === w, want);
 const dashTitles = () => page.locator('#dashboard .dash-row h2').allTextContents();
 const listTotal = () => page.evaluate(async () => (await api(`/api/jobs?${query('', 0, 1)}`)).total);
 const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -288,6 +296,49 @@ try {
     const r = await page.request.get(`${base}/fonts/${f}`);
     ok(r.status() === 200 && r.headers()['content-type'] === 'font/woff2', `/fonts/${f} is served as a font (${r.status()} ${r.headers()['content-type']})`);
   }
+
+  // Figures. Cormorant's default numerals are oldstyle, which drops the 3 in B3spoken below the baseline and
+  // turns a version or a score into text figures. Every serif run that can hold a digit asks for lining ones;
+  // this pins the ones a person reads as a name or as a quantity, because the fix looks fine in the source and
+  // wrong on the screen.
+  await page.goto(`${base}/`);
+  await until(() => document.querySelectorAll('#dashboard .figure').length > 0);
+  const numerals = await page.evaluate(() => Object.fromEntries(
+    [['the name', '.brand'], ['the rail wordmark', '#rail .mark b'], ['the version tag', '#version'],
+     ['a tile value', '#dashboard .figure-value'], ['a plate initial', '#dashboard .crest']]
+      .map(([name, sel]) => [name, document.querySelector(sel) ? getComputedStyle(document.querySelector(sel)).fontVariantNumeric : 'missing'])));
+  for (const [name, got] of Object.entries(numerals)) ok(/lining-nums/.test(got), `${name} asks for lining figures (${got})`);
+
+  // The tile leads with its number. The check reads the three parts by class, so this is a design decision
+  // asserted on purpose rather than one the helpers happened to freeze.
+  ok(await page.locator('#dashboard .figure').first().evaluate(li => [...li.children].map(k => k.className).join() === 'figure-value,figure-label,figure-note'),
+    `a tile is the number, then its name, then the note (${await page.locator('#dashboard .figure').first().evaluate(li => [...li.children].map(k => k.className).join())})`);
+
+  // The sigil at the head of the rail: the mockup's wreath with the temple in it, and the wordmark under it.
+  const mark = await page.evaluate(() => {
+    const m = document.querySelector('#rail .mark');
+    if (!m) return { missing: true };
+    const sig = m.querySelector('.sigil');
+    return { word: m.querySelector('b')?.textContent, drawn: (getComputedStyle(sig).backgroundImage.match(/url\("data:image/g) || []).length, hidden: m.getAttribute('aria-hidden') };
+  });
+  ok(!mark.missing && mark.word === 'B3spoken' && mark.drawn === 2 && mark.hidden === 'true',
+    `the rail carries the sigil and the wordmark, and does not read it out twice (${JSON.stringify(mark)})`);
+
+  // The greeting. With nothing stored it greets him without a name; with the first name he gave setup it uses
+  // that and nothing else. On a build with one user, a placeholder or somebody else's name is worse than none.
+  const greeting = () => page.locator('#dashboardTitle').textContent();
+  ok(await until(() => document.getElementById('dashboardTitle').textContent === 'Welcome back!'),
+    `with no name stored the dashboard greets him without one (${await greeting()})`);
+  app.saveContactAnswers({ firstName: 'Jordan' });
+  await page.goto(`${base}/`);
+  ok(await until(() => document.getElementById('dashboardTitle').textContent === 'Welcome back, Jordan!'),
+    `and by the name setup holds when there is one (${await greeting()})`);
+  app.saveContactAnswers({ firstName: '' });
+  await page.goto(`${base}/`);
+  ok(await until(() => document.getElementById('dashboardTitle').textContent === 'Welcome back!'),
+    `and back to the nameless greeting when it is cleared (${await greeting()})`);
+  await openMatches();
+  ok(await rowsAre(10), 'the board comes back after the greeting pass');
 
   // One palette, not two. app.css ships a light theme with its own dark media query; olympus.css redefines the
   // same tokens on :root, so Olympus is what shows whatever the system is set to. color-scheme says so on :root

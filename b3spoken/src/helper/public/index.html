@@ -26,7 +26,9 @@
   <!-- One view shows at a time (show() in app.js). The job list below these is not inside any of them: several
        views share it, and #skel and #count have to stay where they can still be announced. -->
   <section id="dashboard" class="view" aria-labelledby="dashboardTitle">
-    <h1 id="dashboardTitle" class="view-title">Dashboard</h1>
+    <!-- The greeting. app.js puts his own first name in it when setup holds one; with none, it greets
+         him without a name rather than showing a placeholder. -->
+    <h1 id="dashboardTitle" class="view-title">Welcome back!</h1>
     <!-- The hero's second line. It is markup rather than CSS content so it is read out and can be found on the
          page; the rule under it is the stylesheet's. -->
     <p class="hero-note">Reach higher. Find your next opportunity.</p>

@@ -297,6 +297,18 @@ try {
   ok(frieze !== 'none', `setup keeps its frieze at 400px (${frieze.slice(0, 48)})`);
   await page.setViewportSize({ width: 1100, height: 1400 });
 
+  // The board's rail carries the sigil and steps its header's name back to make room for it. Setup shares that
+  // header and has no rail, so neither rule may reach here: the name keeps its own size and its wreath, and
+  // there is no stray mark on the page. This is the page that breaks when a board-only rule escapes .shell.
+  await page.goto(`${base}/setup`);
+  await page.waitForFunction(() => !document.getElementById('step-ai').hidden);
+  const brand = await page.evaluate(() => {
+    const b = document.querySelector('.brand');
+    return { marks: document.querySelectorAll('.mark').length, size: getComputedStyle(b).fontSize, wreath: getComputedStyle(b, '::before').backgroundImage.includes('url('), shell: document.body.classList.contains('shell') };
+  });
+  ok(brand.marks === 0 && brand.size === '21px' && brand.wreath && !brand.shell,
+    `the board's rail sigil does not reach setup, and the name keeps its size and wreath (${JSON.stringify(brand)})`);
+
   // a failed load leaves Save off and sends nothing
   await page.route('**/api/shared', r => r.abort());
   await page.goto(`${base}/setup`);
