@@ -161,3 +161,18 @@ test('the board never converts between the score out of 100 and the fit out of 1
   assert.doesNotMatch(appJs, /fitScore\s*\)?\s*\*\s*10\b/);
   assert.doesNotMatch(appJs, /match\??\.score\s*\)?\s*\/\s*10\b/);
 });
+
+// ---- the fit ring ----
+const ring = appJs.slice(appJs.indexOf('function fitRing('), appJs.indexOf('function cardHead('));
+
+test('the ring keeps each score on its own scale and draws nothing for an unscored job', () => {
+  assert.match(ring, /return null;/);
+  assert.match(ring, /\[fit, 10\] : \[score, 100\]/);
+  for (const bad of [/fitScore\s*\)?\s*\*\s*100\b/, /match\??\.score\s*\)?\s*\*\s*10\b/, /\bfit\s*\*\s*10+\b/, /\bscore\s*\/\s*10\b/]) assert.doesNotMatch(appJs, bad);
+});
+
+test('"What the labels mean" explains the ring and its two scales', () => {
+  const html = read('src/helper/public/index.html').replace(/\s+/g, ' ');
+  assert.ok(html.includes("The ring shows one score: B3spoken's own, out of 100, from the posting and your resume, or, once your AI has read the job, its <b>fit</b>, out of 10; a job with no ring has not been scored."));
+  assert.doesNotMatch(html, /The number beside the label/);
+});

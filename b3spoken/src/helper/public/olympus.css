@@ -50,6 +50,21 @@
 .dash-row .top { flex-wrap: wrap; }
 .dash-row .top h2 { flex: 1 1 12em; min-width: 0; }
 .dash-row .apply { display: inline-block; }
-/* The score column lines the titles up. With no score on any row there is nothing to line up, so it goes. */
-#dashboard .list:not(:has(.score)) .slot { display: none; }
-@media (max-width: 560px) { .dash-row .slot:empty { display: none; } }
+/* The score column: the ring, with the label or the AI's call under it. It is one width, so titles line up and the
+   scores read straight down. A row nothing has scored leaves it blank; with no score anywhere on the list there is
+   nothing to line up, and on a narrow screen the room is worth more than the alignment, so it goes. */
+.top .slot { flex: 0 0 88px; display: flex; flex-direction: column; align-items: center; gap: var(--s1); text-align: center; }
+.top:has(.fit) { align-items: flex-start; }
+.slot .score { white-space: normal; }
+.list:not(:has(.score)) .slot { display: none; }
+@media (max-width: 560px) { .top .slot:empty { display: none; } }
+/* The ring is a dark medallion on either theme, so the gold arc stands out from what is around it. */
+.fit-disc { display: block; position: relative; width: 64px; height: 64px; border-radius: 50%; background: var(--oly-panel); color: var(--oly-ink); }
+.fit-disc svg { display: block; width: 100%; height: 100%; }
+.fit-track, .fit-arc { fill: none; stroke-width: 4; }
+.fit-track { stroke: var(--oly-line); }
+.fit-arc { stroke: var(--oly-gold); }
+.fit-figure { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.fit-figure b { font-size: var(--t-body); }
+.fit-figure small { font-size: 10px; color: var(--oly-muted); }
+.fit-tech { font-size: var(--t-tiny); color: var(--muted); }

@@ -398,4 +398,68 @@ try {
     await page.goto(`${base}/${hash}`);
     ok(await until(q => document.querySelectorAll(q).length === 1, row) && await overflow() <= 0, `a long employer name does not scroll ${hash} at 400px (${await overflow()}px over)`);
   }
+  // the fit ring: one job an AI has reviewed, one with only B3spoken's score, one that nothing has scored. With no
+  // resume on file the helper scores nothing, so the score out of 100 is laid onto the API's answer here.
+  seedPool(dir, [job(16, 'Onyx', 'Reviewed Developer', 'Vancouver, BC'), job(17, 'Pine', 'Ruled Developer', 'Toronto, ON'), job(18, 'Quartz', 'Blank Developer', 'Calgary, AB')]);
+  await app.refresh();
+  app.reviewOf = id => id.endsWith(':16')
+    ? { call: 'Apply', techScore: 9, fitScore: 8, summary: 'FAKE summary', requirements: [], gaps: [], leadWith: ['FAKE'], eligibility: '', at: daysAgo(0) } : null;
+  await page.route('**/api/jobs?*', async route => {
+    const json = await (await route.fetch()).json();
+    for (const j of json.jobs) {
+      delete j.match;
+      if (j.id.endsWith(':16')) j.match = { label: 'Strong', score: 81 };
+      if (j.id.endsWith(':17')) j.match = { label: 'Good', score: 72 };
+    }
+    await route.fulfill({ json });
+  });
+  // What one row shows in its score column, and how much of the ring is drawn, as the browser computed it.
+  const column = (rowsAt, title) => page.locator(rowsAt).filter({ hasText: title }).evaluate(row => {
+    const slot = row.querySelector('.slot'), arc = slot.querySelector('.fit-arc');
+    return {
+      rings: row.querySelectorAll('.slot svg').length,
+      ring: slot.querySelector('.fit-disc')?.textContent ?? null,
+      call: slot.querySelector('.score')?.textContent ?? null,
+      tech: slot.querySelector('.fit-tech')?.textContent ?? null,
+      colour: slot.querySelector('.score')?.className ?? null,
+      text: slot.textContent,
+      filled: arc ? parseFloat(getComputedStyle(arc).strokeDasharray) / arc.getTotalLength() : null,
+      stroke: arc ? getComputedStyle(arc).stroke : null,
+      // the dark disc is 64px square and the figure sits in the middle of it
+      centred: arc ? (() => {
+        const d = slot.querySelector('.fit-disc').getBoundingClientRect(), f = slot.querySelector('.fit-figure b').getBoundingClientRect();
+        return d.width === 64 && d.height === 64 && Math.abs((f.left + f.right) - (d.left + d.right)) < 3 && f.top > d.top && f.bottom < d.bottom;
+      })() : null,
+      titleLeft: Math.round(row.querySelector('h2').getBoundingClientRect().left),
+      slotShown: slot.checkVisibility(),
+    };
+  });
+  await page.setViewportSize({ width: 1100, height: 1000 });
+  for (const [hash, rowsAt] of [['#dashboard', '#dashboard .dash-row'], ['#matches', '#list li.job']]) {
+    await page.goto('about:blank');
+    await page.goto(`${base}/${hash}`);
+    await until(q => document.querySelectorAll(q).length === 3, rowsAt);
+    const [read, ruled, none] = [await column(rowsAt, 'Reviewed Developer'), await column(rowsAt, 'Ruled Developer'), await column(rowsAt, 'Blank Developer')];
+    ok(read.rings === 1 && read.ring === '8/10fit', `${hash}: a reviewed job's ring reads fit out of 10 (${read.ring})`);
+    ok(read.call === 'Apply' && read.tech === 'tech 9/10' && read.colour === 'score strong', `${hash}: its call and tech score stay beside the ring, in the label's colour (${read.call}, ${read.tech})`);
+    ok(!read.text.includes('81'), `${hash}: and B3spoken's own score is not mixed into it`);
+    ok(ruled.rings === 1 && ruled.ring === '72of 100' && ruled.call === 'Good' && ruled.colour === 'score good' && ruled.tech === null, `${hash}: a scored-only job's ring reads out of 100 with its label (${ruled.ring} ${ruled.call})`);
+    ok(Math.abs(read.filled - 0.8) < 0.01 && Math.abs(ruled.filled - 0.72) < 0.01 && read.stroke !== 'none', `${hash}: each arc is filled to its own scale (${read.filled}, ${ruled.filled})`);
+    ok(read.centred && ruled.centred, `${hash}: each figure sits in the middle of its disc`);
+    ok(none.rings === 0 && none.text === '' && none.filled === null, `${hash}: a job nothing has scored has no ring and no "0" ("${none.text}")`);
+    ok(none.slotShown && none.titleLeft === read.titleLeft && ruled.titleLeft === read.titleLeft, `${hash}: beside scored rows its column is left blank and the titles line up`);
+  }
+  await page.setViewportSize({ width: 400, height: 900 });
+  ok(!(await column('#list li.job', 'Blank Developer')).slotShown && await overflow() <= 0, `at 400px the blank column goes, and no sideways scroll (${await overflow()}px over)`);
+  await page.unroute('**/api/jobs?*');
+  // nothing on the list scored: no column to line up, so none is held open
+  app.reviewOf = () => null;
+  await page.setViewportSize({ width: 1100, height: 1000 });
+  for (const [hash, rowsAt] of [['#dashboard', '#dashboard .dash-row'], ['#matches', '#list li.job']]) {
+    await page.goto('about:blank');
+    await page.goto(`${base}/${hash}`);
+    await until(q => document.querySelectorAll(q).length === 3, rowsAt);
+    const none = await column(rowsAt, 'Blank Developer');
+    ok(none.rings === 0 && !none.slotShown, `${hash}: with nothing scored there is no score column`);
+  }
 } catch (e) { ok(false, `the check stopped early: ${e.stack}`); } finally { await done(); }

@@ -239,6 +239,39 @@ const query = (v, off, limit) =>
     limit,
   });
 
+// The ring on a job row. It holds one score on that score's own scale: the AI's fit out of 10, or else B3spoken's
+// own out of 100. They are different judgements and neither is ever turned into the other; the arc is only how much
+// of its own scale the figure fills. A job nothing has scored gets no ring at all, never an empty one.
+const RING_RADIUS = 27;
+function fitRing(j) {
+  const fit = j.review?.fitScore,
+    score = j.match?.score;
+  if (!Number.isFinite(fit) && !Number.isFinite(score)) return null;
+  const reviewed = Number.isFinite(fit);
+  const [value, outOf] = reviewed ? [fit, 10] : [score, 100];
+  const around = 2 * Math.PI * RING_RADIUS;
+  const shape = (tag, attrs) => {
+    const s = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs)) s.setAttribute(k, v);
+    return s;
+  };
+  const circle = (cls, attrs) => shape("circle", { class: cls, cx: 32, cy: 32, r: RING_RADIUS, ...attrs });
+  const svg = shape("svg", { viewBox: "0 0 64 64", "aria-hidden": "true" });
+  // The arc's length is an SVG attribute, not a style: the page's CSP drops inline styles.
+  svg.append(
+    circle("fit-track", {}),
+    circle("fit-arc", { "stroke-dasharray": `${(around * value) / outOf} ${around}`, transform: "rotate(-90 32 32)" }),
+  );
+  const figure = el("span", "fit-figure");
+  if (reviewed) figure.append(el("b", null, `${value}/10`), el("small", null, "fit"));
+  else figure.append(el("b", null, String(value)), el("small", null, "of 100"));
+  const disc = el("span", "fit-disc");
+  disc.append(svg, figure);
+  const ring = el("span", "fit");
+  ring.append(disc);
+  return ring;
+}
+
 // The top of a card: what the job is, what B3spoken makes of it and the way to apply. No buttons and no panels,
 // so it can stand alone as a compact row. The score column is its .slot.
 function cardHead(j) {
@@ -246,22 +279,18 @@ function cardHead(j) {
   const top = el("div", "top");
   const scoreSlot = el("span", "slot");
   top.append(scoreSlot, el("h2", null, j.title));
+  const ring = fitRing(j);
+  if (ring) scoreSlot.append(ring);
+  const tone = (word) => `score ${word}`;
   if (j.review) {
-    const b = el(
-      "span",
-      `score ${j.match?.label.toLowerCase() || "good"}`,
-      `${j.review.call} · tech ${j.review.techScore}/10 · fit ${j.review.fitScore}/10`,
+    scoreSlot.append(
+      el("span", tone(j.match?.label.toLowerCase() || "good"), j.review.call),
+      el("span", "fit-tech", `tech ${j.review.techScore}/10`),
     );
-    b.title = `Your AI read this posting against your resume.\ntech ${j.review.techScore}/10: the languages, tools and projects it asks for.\nfit ${j.review.fitScore}/10: that plus experience, seniority, eligibility and location.\n${CALL_MEANS[j.review.call] || ""}`;
-    scoreSlot.append(b);
+    scoreSlot.title = `Your AI read this posting against your resume.\ntech ${j.review.techScore}/10: the languages, tools and projects it asks for.\nfit ${j.review.fitScore}/10: that plus experience, seniority, eligibility and location.\n${CALL_MEANS[j.review.call] || ""}`;
   } else if (j.match) {
-    const b = el(
-      "span",
-      `score ${j.match.label.toLowerCase()}`,
-      `${j.match.label} · ${j.match.score}`,
-    );
-    b.title = `${LABEL_MEANS[j.match.label] || j.match.label}\nScored out of 100 by B3spoken from the posting and your resume (no AI).`;
-    scoreSlot.append(b);
+    scoreSlot.append(el("span", tone(j.match.label.toLowerCase()), j.match.label));
+    scoreSlot.title = `${LABEL_MEANS[j.match.label] || j.match.label}\nScored out of 100 by B3spoken from the posting and your resume (no AI).`;
   }
   head.append(top);
   const meta = el("div", "meta");
