@@ -1513,10 +1513,40 @@ const BOARD_ROUTES = new Set(["#dashboard", "#matches", "#tracked", "#followups"
 let route = "#dashboard";
 const currentRoute = () => route;
 
+// The rail: a link for each view, in its group, with the current one marked. The links are made once and only
+// re-marked after that. They are plain in-page links, so after one is used the next Tab goes into the view it opened.
+function drawRail() {
+  const rail = $("rail");
+  if (!rail.childElementCount)
+    for (const group of new Set(ROUTES.map((r) => r.group))) {
+      const list = el("ul");
+      for (const r of ROUTES.filter((x) => x.group === group)) {
+        const a = el("a", null, r.label);
+        a.href = r.hash;
+        const item = el("li");
+        item.append(a);
+        list.append(item);
+      }
+      rail.append(list);
+    }
+  for (const a of rail.querySelectorAll("a")) {
+    if (a.hash !== currentRoute()) {
+      a.removeAttribute("aria-current");
+      continue;
+    }
+    a.setAttribute("aria-current", "page");
+    // On a narrow window the rail scrolls sideways: bring the current item into it, without moving the page.
+    const box = rail.getBoundingClientRect(), at = a.getBoundingClientRect();
+    if (at.left < box.left) rail.scrollLeft -= box.left - at.left;
+    else if (at.right > box.right) rail.scrollLeft += at.right - box.right;
+  }
+}
+
 // Shows one view and hides the rest; anything unrecognised is the dashboard, never a blank page. The list is only
 // loaded again when the view it has to show changes, so moving around keeps your page of results.
 function show(hash) {
   route = ROUTES.some((r) => r.hash === hash) ? hash : "#dashboard";
+  drawRail();
   for (const v of document.querySelectorAll(".view")) v.hidden = `#${v.id}` !== route;
   const onBoard = BOARD_ROUTES.has(route);
   // A class, not `hidden`: #skel and #pager use `hidden` to say whether they have anything to show.

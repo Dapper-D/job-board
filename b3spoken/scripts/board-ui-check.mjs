@@ -140,6 +140,81 @@ try {
   await tab('');
   ok(await rowsAre(10) && (await visible(BOARD_FILTERS)).every(Boolean), 'back on To apply the rows and filters return');
 
+  // all seven tracked tabs, each with its badge and its own list: one job in each of the other four statuses for now
+  const others = ['interview', 'offer', 'rejected', 'not-interested'];
+  others.forEach((status, i) => app.track(jobs[2 + i].id, { status }));
+  await page.goto(`${base}/`); // a fresh load, so the badges are counted again
+  await rowsAre(6);
+  await go('#tracked');
+  const tabs = page.getByRole('navigation', { name: 'Views', exact: true }).getByRole('button');
+  const tabText = () => tabs.evaluateAll(bs => bs.map(b => b.textContent.replace(/\s+/g, ' ').trim()).join('|'));
+  const wantTabs = 'To apply (6)|Applied (2)|Interview (1)|Offer (1)|Rejected (1)|Not interested (1)|Follow-ups (1)';
+  ok(await until(want => [...document.querySelectorAll('.tabs button')].map(b => b.textContent.replace(/\s+/g, ' ').trim()).join('|') === want, wantTabs), `the seven tracked tabs are there with their badges (${await tabText()})`);
+  ok((await Promise.all((await tabs.all()).map(t => t.isVisible()))).every(Boolean), 'and all seven are on screen');
+  ok(await page.locator('#dueCount').textContent() === '(1)', '#dueCount reports the one that is due');
+  for (const [i, status] of others.entries()) {
+    await tab(status);
+    // by title: the tab before it had one row too
+    ok(await until(want => [...document.querySelectorAll('#list li.job h2')].map(h => h.textContent).join() === want, jobs[2 + i].title), `the ${status} tab lists its own job`);
+  }
+  for (let i = 0; i < others.length; i++) app.track(jobs[2 + i].id, { status: '' });
+  await tab('');
+
+  // the rail: every section by name, the current one marked
+  await page.goto(`${base}/`);
+  await rowsAre(10);
+  const rail = page.getByRole('navigation', { name: 'Sections', exact: true });
+  const sections = ['Dashboard', 'Job Matches', 'Tracked', 'Follow-Ups', 'Resume & Cover Letter', 'Interview Prep', 'Contacts', 'Settings'];
+  const link = name => rail.getByRole('link', { name, exact: true });
+  const current = () => page.locator('#rail [aria-current]').evaluateAll(els => els.map(e => `${e.textContent}:${e.getAttribute('aria-current')}`).join());
+  ok(await rail.getByRole('link').allTextContents().then(t => t.join('|') === sections.join('|')), 'the rail lists the eight sections in order');
+  for (const name of sections) ok(await link(name).isVisible(), `the rail has a link called "${name}"`);
+  if (!await link('Interview Prep').count()) throw new Error('no rail');
+  ok(await current() === 'Dashboard:page', 'Dashboard is marked as the current page');
+  await link('Interview Prep').click();
+  ok(await until(() => location.hash === '#prep' && !document.getElementById('prep').hidden) && await current() === 'Interview Prep:page', 'clicking Interview Prep moves to #prep and marks it alone');
+  await link('Settings').focus();
+  await page.keyboard.press('Enter');
+  ok(await until(() => !document.getElementById('settings').hidden) && await current() === 'Settings:page', 'the rail works by keyboard too');
+  await page.keyboard.press('Tab');
+  ok(await page.evaluate(() => !!document.activeElement.closest('#settings')), 'and the next Tab goes into the view it opened');
+  await go('#nonsense', 'dashboard');
+  ok(await current() === 'Dashboard:page', 'an unknown hash marks Dashboard');
+  ok(await page.locator('#rail').evaluate(n => getComputedStyle(n).colorScheme) === 'dark', 'the rail asks for dark native controls');
+  const boxes = () => page.evaluate(() => Object.fromEntries(['#rail', 'header', 'main'].map(q => [q, document.querySelector(q).getBoundingClientRect().toJSON()])));
+  let box = await boxes();
+  ok(box['#rail'].right <= box.main.left && box['#rail'].right <= box.header.left, 'on a wide window the rail is a column beside the page');
+  await go('#matches');
+  await page.setViewportSize({ width: 1100, height: 600 });
+  await page.evaluate(() => scrollTo(0, 900));
+  box = await boxes();
+  ok(await page.evaluate(() => scrollY) > 0 && box['#rail'].top === 0 && box.header.top === 0, 'scrolled down the list, the rail and the header stay in place');
+  await page.evaluate(() => scrollTo(0, 0));
+
+  // narrow: one row along the top that scrolls sideways itself, never the page
+  const pageOver = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  const oneRow = () => page.locator('#rail a').evaluateAll(as => new Set(as.map(a => Math.round(a.getBoundingClientRect().top))).size === 1);
+  for (const width of [900, 880, 560, 400]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const hash of ['#dashboard', '#tracked', '#followups', '#docs', '#settings']) {
+      await go(hash);
+      const px = await pageOver();
+      ok(px <= 0, `no horizontal page scroll at ${width}px on ${hash} (${px}px over)`);
+    }
+    if (width === 900) continue;
+    box = await boxes();
+    ok(await oneRow() && box['#rail'].bottom <= box.header.top && await page.locator('#rail').evaluate(n => getComputedStyle(n).overflowX) === 'auto', `at ${width}px the rail is a horizontal scroller above the header`);
+  }
+  // at 400px the last link starts off to the side; opening its page brings it into sight
+  await page.goto('about:blank');
+  await page.goto(`${base}/#settings`);
+  await until(() => !document.getElementById('settings').hidden);
+  ok(await until(() => {
+    const r = document.getElementById('rail'), a = r.querySelector('[aria-current]')?.getBoundingClientRect(), b = r.getBoundingClientRect();
+    return r.scrollWidth > r.clientWidth && a && a.left >= b.left && a.right <= b.right;
+  }), 'at 400px the current section is scrolled into view in the rail');
+  await page.setViewportSize({ width: 1100, height: 1400 });
+
   // the router
   await page.goto(`${base}/`);
   ok(await loaded() && await shownViews() === 'dashboard' && await dashboardFilled(), 'the default route shows exactly one view, the dashboard');

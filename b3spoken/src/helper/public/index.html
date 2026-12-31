@@ -11,12 +11,13 @@
 <script src="/country.js" defer></script>
 <script src="/app.js" defer></script>
 </head>
-<body>
+<body class="shell">
+<nav id="rail" aria-label="Sections"></nav>
+<!-- Everything beside the rail. The header sticks within this box, so it has to be as tall as the page. -->
+<div id="page">
 <header>
   <div class="brand">B3spoken <span id="version" class="tag">preview</span></div>
   <div id="status" class="status" aria-live="polite">Starting…</div>
-  <!-- Temporary: the way to Settings until the navigation rail lists it. -->
-  <a id="settingsLink" href="#settings">Settings</a>
   <button id="refresh" type="button">Refresh</button>
 </header>
 <div id="update" class="update" hidden><span id="updateText"></span> <button id="updateGo" type="button" class="small primary">Update now</button></div>
@@ -128,5 +129,6 @@
   <div class="nav"><button id="rolesLater" type="button">Later</button><button id="rolesSave" type="button" class="primary">Save</button></div>
 </dialog>
 <footer>Jobs come from employers' own hiring systems, Job Bank and job sites that allow it. Job-site listings are shown only when the same job is on the employer's own board.</footer>
+</div>
 </body>
 </html>
