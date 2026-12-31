@@ -368,7 +368,18 @@ try {
   ok(await figuresAre('Matched Jobs=0,Applications=0,Follow-Ups=0'), `an empty pool reads zero everywhere (${JSON.stringify(await figures())})`);
   ok(await page.getByText(/No matches to show/).isVisible() && await rows.count() === 0 && !/NaN/.test(await page.locator('#dashboard').innerText()), 'and the page says so, not blank');
 
-  // a 140-character title with nowhere to break, on a narrow window
+  // a first-ever fetch: still refreshing, nothing scored, so poll() loads no list. The dashboard draws all the same.
+  await page.route('**/api/status', async route => route.fulfill({ json: { ...await (await route.fetch()).json(), refreshing: true, scores: false } }));
+  let firstRun = 0;
+  const countFirst = r => { if (new URL(r.url()).pathname === '/api/jobs') firstRun++; };
+  page.on('request', countFirst);
+  await page.goto(`${base}/`);
+  ok(await figuresAre('Matched Jobs=0,Applications=0,Follow-Ups=0') && await page.getByText(/No matches to show/).isVisible(), `while the first fetch runs the dashboard shows its figures (${JSON.stringify(await figures())})`);
+  await page.waitForTimeout(4500); // two more turns of poll()
+  ok(firstRun === 1, `and asks for the jobs once however long it takes (${firstRun})`);
+  page.off('request', countFirst);
+  await page.unroute('**/api/status');
+
   const long = 'Developer'.repeat(16).slice(0, 140);
   seedPool(dir, [job(13, 'Maple', long, 'Vancouver, BC'), job(14, 'Nimbus', 'Software Developer '.repeat(8).slice(0, 140), 'Toronto, ON')]);
   await app.refresh();

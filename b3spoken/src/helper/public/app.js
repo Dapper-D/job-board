@@ -1563,6 +1563,8 @@ async function poll() {
     shownWhileRefreshing = true;
     await load(false).catch(() => {});
   }
+  // No list is loaded while a first fetch has nothing scored, so the dashboard would stay blank: draw it once.
+  if (route === "#dashboard" && !$("dashBody").childElementCount) loadDashboard();
   setTimeout(poll, 2000);
 }
 
