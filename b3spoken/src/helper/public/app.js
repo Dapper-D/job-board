@@ -1292,31 +1292,45 @@ async function load(reset = true) {
   }
 }
 
-// Placeholder cards for a country's jobs on their way. They live in #skel, beside the list and apart from the
-// filter row, so neither load() nor the filters touch them; drawSkeletons(null) removes them.
+// What stands in for the board while a refresh runs: the turning hourglass, and under it placeholder cards for
+// the jobs on their way. It lives in #skel, beside the list and apart from the filter row, so neither load() nor
+// the filters touch it.
+//
+// `want` is the whole of the state. null is "no refresh is running" and takes the block away — the one flag the
+// helper clears in a finally, so a refresh that fails ends the wait too. "" is "a refresh is running and no
+// country is named yet", which used to show nothing at all: that first stretch of every refresh was an empty
+// page under the words "Updating jobs…", and it is the state the owner photographed. A country code is that
+// country's jobs arriving, which names the cards.
+//
+// The cards stand in for the board's own list, so they are drawn only where that list is what is being refilled:
+// not on a tracked tab, where the list is the tracker and a refresh replaces nothing in it, and not on the
+// dashboard, which has rows of its own. The hourglass is shown in both places all the same, because the refresh
+// is running wherever he happens to be standing.
 let skelShown = null,
   skelWant = null;
 function drawSkeletons(want) {
   skelWant = want;
-  // Not on a tracked tab (Applied, Interview…): the board's own filters are hidden there and the list is the tracker.
-  const code = view ? null : want;
-  if (code === skelShown) return;
-  skelShown = code;
+  const on = want !== null;
+  const cards = on && !view && BOARD_ROUTES.has(currentRoute());
+  const named = on && want ? nameOf(want) : "";
+  const key = on ? `${cards}|${named}` : null;
+  if (key === skelShown) return;
+  skelShown = key;
   const box = $("skel");
-  if (!code) {
-    box.hidden = true;
-    box.replaceChildren();
-    return;
-  }
-  box.hidden = false;
-  box.setAttribute("aria-label", `Getting jobs for ${nameOf(code)}`);
-  box.replaceChildren(
-    ...[0, 1, 2].map(() => {
-      const c = el("li", "skel");
-      c.setAttribute("aria-hidden", "true");
-      c.append(el("span", "skel-bar skel-title"), el("span", "skel-bar"), el("span", "skel-bar skel-short"));
-      return c;
-    }),
+  box.hidden = !on;
+  // The block's label is the one thing a screen reader takes from it, and only a named country earns one: the
+  // status line already says "Updating jobs…" into its own live region, and a label here saying the same would
+  // be read out twice.
+  if (named) box.setAttribute("aria-label", `Getting jobs for ${named}`);
+  else box.removeAttribute("aria-label");
+  $("skelCards").replaceChildren(
+    ...(cards
+      ? [0, 1, 2].map(() => {
+          const c = el("li", "skel");
+          c.append(el("span", "skel-bar skel-title"), el("span", "skel-bar"), el("span", "skel-bar skel-short"));
+          return c;
+        })
+      : []),
   );
 }
 
@@ -1355,16 +1369,11 @@ async function status() {
     prepSeen = prepNow;
     showReadyDocs().catch(() => {});
   }
-  // The country whose jobs are arriving is named, and placeholder cards pulse above the list. Both follow the
-  // same flag that clears "Updating jobs…", which the helper clears in a finally, so a failed refresh ends them too.
-  const arriving = s.refreshing && s.fetching ? s.fetching : null;
+  // The hourglass turns and the placeholder cards pulse for the whole of a refresh, named once a country is
+  // named. All of it follows the one flag that clears "Updating jobs…", which the helper clears in a finally,
+  // so a failed refresh ends the wait too.
+  const arriving = s.refreshing ? s.fetching || "" : null;
   drawSkeletons(arriving);
-  // The hourglass turns in the header for as long as the refresh runs, on whichever of the eight routes he is
-  // standing. The placeholder cards above reach only the board's own list: they are taken down again the moment
-  // the country stops being named, and they never draw on the dashboard or on a tracked tab, where he would
-  // otherwise be reading "Updating jobs…" over nothing at all. It is hidden from a screen reader and sits
-  // outside #status, so showing and hiding it announces nothing; the line beside it already says this in words.
-  $("hourglass").hidden = !s.refreshing;
   $("status").textContent = arriving
     ? `Getting jobs for ${nameOf(arriving)}…`
     : s.refreshing
@@ -1849,7 +1858,13 @@ function applyRoute(hash) {
   drawRail();
   for (const v of document.querySelectorAll(".view")) v.hidden = `#${v.id}` !== route;
   // A class, not `hidden`: #skel and #pager use `hidden` to say whether they have anything to show.
-  document.querySelector("main").classList.toggle("no-board", !BOARD_ROUTES.has(route));
+  const main = document.querySelector("main");
+  main.classList.toggle("no-board", !BOARD_ROUTES.has(route));
+  // The dashboard is the page the app opens on, so it keeps the waiting block even though it has no list.
+  main.classList.toggle("on-dashboard", route === "#dashboard");
+  // Which route he is on decides whether the placeholder cards belong under the hourglass; the hourglass itself
+  // is shown wherever the block is. Nothing is redrawn unless that answer changed.
+  drawSkeletons(skelWant);
 }
 
 // Shows one view and hides the rest; anything unrecognised is the dashboard, never a blank page. The list is only

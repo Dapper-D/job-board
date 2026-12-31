@@ -695,8 +695,8 @@ button:hover:not(:disabled) { border-color: var(--oly-gold); background-color: r
 footer { border-top: 1px solid #070b14; background: var(--oly-meander) repeat-x left top / 16px 16px; padding-top: 32px; }
 
 /* ---- The hourglass --------------------------------------------------------------------------------------
-   On screen only while a refresh is running, beside the status line. The markup is in index.html; everything
-   below is the paint. It is one object, drawn, not a picture: gilded caps, posts and a collar at the waist, a
+   On screen only while a refresh is running, in the middle of the board, at the head of the block that stands
+   in for the list (#skel, laid out in app.css). The markup is in index.html; everything below is the paint. It is one object, drawn, not a picture: gilded caps, posts and a collar at the waist, a
    pane of dark glass with the light down its lit side and the shade down the other, and sand that drains from
    one bulb onto the neck and heaps up in the other.
 
@@ -711,8 +711,8 @@ footer { border-top: 1px solid #070b14; background: var(--oly-meander) repeat-x 
    left resting on the neck as it falls, and a heap, cut from the wide end down, which is what gathers there.
    At the instant of a turn the bulb that is full is full under either cut and the two render the same, which
    is why nothing jumps as the roles change. */
-.hg { --hg-cycle: 6.4s; flex: 0 0 auto; display: inline-flex; align-items: center; }
-.hg-glass { display: block; width: 36px; height: 36px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .55)); }
+.hg { --hg-cycle: 6.4s; display: block; }
+.hg-glass { display: block; width: 96px; height: 96px; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .6)); }
 .hg-turn {
   transform-box: view-box;
   transform-origin: 50% 50%;    /* the middle of the waist */

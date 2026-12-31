@@ -660,36 +660,52 @@ try {
   page.off('request', countFirst);
   await page.unroute('**/api/status');
 
-  // The hourglass. While a refresh runs the board can have nothing on it: the list is whatever was there before,
-  // the placeholder cards come down again the moment the country stops being named, and they never draw on the
-  // dashboard or on a tracked tab at all. So the one thing that says work is going on lives in the header, which
-  // is outside every view. The owner sent a screenshot of "Updating jobs…" over an empty page; this is what
-  // would have caught it.
-  await page.route('**/api/status', async route => route.fulfill({ json: { ...await (await route.fetch()).json(), refreshing: true } }));
-  await page.goto(`${base}/`);
+  // The waiting block: a turning hourglass in the middle of the board, with the placeholder cards under it. It
+  // stands for the whole of a refresh now, not only the stretch where a country is named — that first stretch is
+  // the one the owner photographed, "Updating jobs…" in the header over an empty page.
   const glass = page.locator('#hourglass');
-  const glassOn = () => until(() => document.getElementById('hourglass')?.checkVisibility());
-  ok(await glassOn(), 'while a refresh runs the hourglass turns in the header');
-  ok(await shownViews() === 'dashboard' && await page.locator('#skel li').count() === 0, 'it is on the dashboard, which no placeholder card reaches');
-  await go('#tracked');
-  await tab('applied');
-  ok(await glass.isVisible(), 'and on a tracked tab, the other place they never reach');
-  ok(await glass.getAttribute('aria-hidden') === 'true', 'it is hidden from a screen reader: #status beside it carries the words');
-  ok(await page.evaluate(() => !document.getElementById('hourglass').closest('[aria-live]')), 'and sits outside every live region, so showing and hiding it announces nothing');
+  const cards = page.locator('#skelCards li.skel');
+  let fetching = null;
+  await page.route('**/api/status', async route => route.fulfill({ json: { ...await (await route.fetch()).json(), refreshing: true, fetching } }));
+  await openMatches();
+  ok(await until(() => document.getElementById('hourglass')?.checkVisibility()), 'while a refresh runs with no country named yet, the hourglass turns on the board');
+  ok(await cards.count() === 3, 'and the placeholder cards pulse under it, in the stretch that used to show nothing at all');
+  ok(await page.evaluate(() => !!document.getElementById('hourglass').closest('main') && !document.getElementById('hourglass').closest('header')), 'it stands in the board area, not in the header');
+  ok(await page.evaluate(() => {
+    const g = document.getElementById('hourglass').getBoundingClientRect(), b = document.getElementById('skel').getBoundingClientRect();
+    return Math.abs((g.left + g.right) / 2 - (b.left + b.right) / 2) < 2;
+  }), 'centred in the block, above the cards');
+  ok((await glass.boundingBox()).width >= 72, `at a size that reads as the thing he is waiting on (${(await glass.boundingBox()).width}px)`);
+  ok(await page.locator('#skel').getAttribute('aria-label') === null && await glass.getAttribute('aria-hidden') === 'true' && await page.locator('#skelCards').getAttribute('aria-hidden') === 'true',
+    'nothing in it is read out and it takes no label of its own: #status says "Updating jobs…" and would otherwise be read twice');
   const spins = sel => page.evaluate(q => getComputedStyle(document.querySelector(q)).animationName, sel);
   ok(await spins('.hg-turn') === 'hg-turn' && await spins('#hgDrainA rect') === 'hg-drain', 'the glass is turning and the sand is falling');
+  // once a country is named, the block says whose jobs are arriving, as it always did
+  fetching = 'CA';
+  await page.evaluate(() => status());
+  ok(await until(() => document.getElementById('skel').getAttribute('aria-label') === 'Getting jobs for Canada') && await cards.count() === 3 && await glass.isVisible(),
+    'once a country is named the block is labelled with it, and the hourglass stays');
+  // The dashboard and a tracked tab: the two places a placeholder card never reaches. The hourglass is on both,
+  // because the refresh is running wherever he happens to be standing.
+  await go('#dashboard');
+  ok(await glass.isVisible() && await cards.count() === 0, 'on the dashboard the hourglass stands on its own, with no cards for a list the dashboard does not have');
+  await go('#tracked');
+  await tab('applied');
+  ok(await glass.isVisible() && await cards.count() === 0, 'and on a tracked tab, where the list is the tracker and a refresh replaces nothing in it');
+  await tab('');
+  ok(await until(() => document.querySelectorAll('#skelCards li.skel').length === 3), 'back on the untracked list the cards come back');
   // Reduced motion. app.css forces every animation on the page to .01ms, which on a loop this long would leave
   // the glass frozen part way through a turn, lying on its side; it has to come off outright and leave a still.
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.reload();
-  ok(await glassOn(), 'with reduced motion asked for, the hourglass is still shown');
-  ok(await page.evaluate(() => ['.hg-turn', '#hgDrainA rect', '#hgHeapA rect', '.hg-a .hg-fall']
-    .map(q => getComputedStyle(document.querySelector(q)).animationName).join() === 'none,none,none,none'), 'with nothing turning and no sand in the air');
-  ok(await spins('.hg-turn') === 'none' && await page.evaluate(() => getComputedStyle(document.querySelector('.hg-turn')).transform) === 'none', 'and the glass upright, not caught half way through a turn');
+  await openMatches();   // the untracked list, so the cards are drawn and their own guard is read here too
+  ok(await until(() => document.getElementById('hourglass')?.checkVisibility()), 'with reduced motion asked for, the hourglass is still shown');
+  ok(await page.evaluate(() => ['.hg-turn', '#hgDrainA rect', '#hgHeapA rect', '.hg-a .hg-fall', '#skelCards li.skel']
+    .map(q => getComputedStyle(document.querySelector(q)).animationName).join() === 'none,none,none,none,none'), 'with nothing turning, no sand in the air and no pulse: both guards agree');
+  ok(await page.evaluate(() => getComputedStyle(document.querySelector('.hg-turn')).transform) === 'none', 'and the glass upright, not caught half way through a turn');
   await page.emulateMedia({ reducedMotion: null });
   await page.unroute('**/api/status');
   await page.goto(`${base}/`);
-  ok(await until(() => document.getElementById('hourglass')?.hidden === true), 'when the refresh ends the hourglass goes');
+  ok(await until(() => document.getElementById('skel')?.hidden === true), 'when the refresh ends the whole block goes');
 
   const long = 'Developer'.repeat(16).slice(0, 140);
   seedPool(dir, [job(13, 'Maple', long, 'Vancouver, BC'), job(14, 'Nimbus', 'Software Developer '.repeat(8).slice(0, 140), 'Toronto, ON')]);

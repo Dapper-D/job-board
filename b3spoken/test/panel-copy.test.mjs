@@ -134,8 +134,13 @@ test('the wait is drawn in the list area and named in the status line', () => {
 });
 test('the skeletons stop when the refresh stops, however it ends', () => {
   const app = read('src/helper/public/app.js');
-  assert.match(app, /s\.refreshing && s\.fetching/); // shown only while a refresh is running AND a pool is downloading
+  // The whole waiting block — the hourglass and the cards — follows s.refreshing alone, which the helper clears
+  // in a finally, so a refresh that fails ends the wait too. The country now only decides whether the cards are
+  // named; it used to decide whether anything was shown at all, which left the first stretch of every refresh an
+  // empty page under the words "Updating jobs…".
+  assert.match(app, /const arriving = s\.refreshing \? s\.fetching \|\| "" : null;/);
   assert.match(app, /function drawSkeletons/);
+  assert.match(app, /box\.hidden = !on;/);
 });
 test('the skeleton pulse is an animation, so the stylesheet-wide reduced-motion guard turns it off', () => {
   const css = read('src/helper/public/app.css');
