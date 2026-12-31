@@ -3,7 +3,7 @@
 This is state, not rules. Rules are in [`../CLAUDE.md`](../CLAUDE.md); decisions already made are in
 [`DECISIONS.md`](DECISIONS.md). Rewrite this file whenever one of the lines below moves.
 
-Last checked: 2026-12-28, against the releases, the branches and the Actions runs that day.
+Last checked: 2026-12-31, against the releases, the branches and the Actions runs that day.
 
 ## Live
 
@@ -11,10 +11,14 @@ Last checked: 2026-12-28, against the releases, the branches and the Actions run
   `pool.json.gz` (Canada) and `pool-GB.json.gz`, each with its own meta file, plus `report.json`. Verified
   2026-12-18: two runs since the countries code merged, both publishing both pools with the gzips uploaded
   ahead of the metadata, `countsByCountry` at CA 11,573 and GB 2,506.
-- **The public build**, from `main`, at 0.1.25. `b3spoken-v0.1.23` is still the Latest release: 0.1.24 was
-  tagged on 2026-12-24 and its publish was never approved, so nobody installing fresh has the countries work.
-  0.1.25 carries everything since: four silent failures found and fixed, 53 British employers, and the check
-  that would have caught all four. 0.1.21 shipped with the resume and cover-letter download buttons broken,
+- **The public build**, from `main`, at 0.1.26, tagged `b3spoken-v0.1.26` on 2026-12-31 and building. Its
+  publish and its `add-mac` step each wait for his approval in the `release` environment; until he gives the
+  first one, the Latest release is whatever it was before. 0.1.24 was tagged on 2026-12-24 and never
+  approved, so it is worth checking which tag Latest actually points at rather than assuming. 0.1.26 is the
+  Olympus interface: a dashboard, a navigation rail, standalone pages for documents, prep and contacts, the
+  fit ring, and the classical identity. 0.1.25 carried four silent scan failures found and fixed, 53 British
+  employers, and the check that would have caught all four. 0.1.21 shipped with the resume and cover-letter
+  download buttons broken,
   because `download()` was deleted by a line-range removal that took it along with an unrelated panel; 0.1.22
   was the fix. Delete by what the code is, not by line range.
 - **The private build**, from `private-job-city-address`. Latest release `b3spoken-v0.1.22-private`, a
@@ -22,7 +26,10 @@ Last checked: 2026-12-28, against the releases, the branches and the Actions run
   behind `main`**: it has none of the countries work and none of the Workday per-country passes, so it is still
   Canada-only. Shared work reaches it by cherry-pick, never by merge.
 - **CI on main:** the test suite, the Windows and Mac/Linux builds, the public-build identity check, and the
-  docs privacy check.
+  docs privacy check. **The two browser checks are not in CI and nothing tells anyone to run them**: 297
+  assertions over the board and 65 over setup, as `npm run ui-check` and `npm run setup-ui-check` from
+  `b3spoken/`. They need a real browser, so they are deliberately dev-only — but they are also the only
+  coverage the interface has, and they are invisible to anyone who does not already know they exist.
 - **The macOS runners have not been answering since 2026-12-19.** On the last four commits the macOS jobs were
   cancelled with no steps run, after sitting ~15 minutes; Ubuntu and Windows pass throughout. So a release cut
   now ships Windows, Linux and source, and the Mac app is added later if those runners come back. Not a code
@@ -31,6 +38,22 @@ Last checked: 2026-12-28, against the releases, the branches and the Actions run
 ## In flight
 
 Nothing is in flight.
+
+Shipped in 0.1.26 on 2026-12-31, ten tasks over the interface:
+
+- **The Olympus interface.** A dashboard of four figures and the top matches, a navigation rail of eight
+  sections in three groups, standalone pages for documents, interview prep and contacts, a fit ring in place
+  of the score badge, and the classical identity built from the mockup he signed off on. The card keeps every
+  entry point it had. See [the work page](work/2026-12-31-olympus-ui.md) for the seven calls taken on his
+  behalf and the issues carried deliberately.
+- **The sole-authorship caution now reaches him.** `main.mjs` has always built "your cover letter says you
+  built X alone, and you have it marked as built with someone else" into the tracker payload, and `app.js`
+  never displayed it — the word `caution` appeared nowhere in the client. A standing rule had been generating
+  a warning into the void. It now renders on the card and on the documents page, pinned by five tests.
+- **Two scales kept apart.** The ring shows B3spoken's own score out of 100 or an AI's fit out of 10, never
+  one dressed as the other, and a job with neither renders no ring rather than a zero.
+- **Cormorant Garamond ships as two woff2 files** under the SIL Open Font Licence, and the CSP gained
+  `font-src 'self'` to serve them.
 
 Shipped in 0.1.25 on 2026-12-28, all four found by a throwaway probe after `live-check` came back red:
 
@@ -118,23 +141,32 @@ That leaves nothing open on this one except the desktop-notice setting named abo
 
 ## Waiting on him
 
-1. **Approve the 0.1.24 publish** when the release workflow asks. See the macOS note under Live for what the
-   release will and will not carry.
+1. **Approve the 0.1.26 publish, twice.** The `B3spoken release` workflow builds with no secrets, then stops
+   at `publish` and waits in the `release` environment; that approval is where the release key signs
+   `SHA256SUMS` and the release is created marked Latest. `add-mac` then waits for a second approval to
+   attach the Mac app and re-sign over every file. See the macOS note under Live for whether that second one
+   will have anything to attach.
 
-2. **Add two checks to the "Protect main" ruleset.** `main` is already protected and already requires the test
+2. **Decide `tailor/review.mjs:69`.** It does `score: r.fitScore * 10`. No converted number is ever
+   displayed, but the ordering runs across both scales, so an AI-reviewed job is ranked by fitScore x 10
+   against an unreviewed job's genuine out-of-100 score — and that ordering drives Job Matches, the
+   dashboard's top four and the pickers. `fromReview` already preserves `ruleScore`, so ranking on one scale
+   everywhere is small if he wants it. Raised 2026-12-31.
+
+3. **Add two checks to the "Protect main" ruleset.** `main` is already protected and already requires the test
    suite on all three platforms. It does not require `public-build-check` or `docs-privacy-check`, so the two
    guards that exist to stop the public build turning into the private one can report but cannot block a merge —
    and the merge that did exactly that was PR #23.
 
-3. **Bring the private build up to date.** `private-job-city-address` is well over a hundred commits behind
+4. **Bring the private build up to date.** `private-job-city-address` is well over a hundred commits behind
    `main` and still Canada-only. Shared work goes across by cherry-pick, never by merge — PR #23 merged it the
    other way once and turned the public app into the private one for everyone who downloaded it — and then it
    gets its own `-private` pre-release. Parked by him on 2026-12-24.
 
-4. **`spike-workday-gb` can go whenever.** Two commits, both throwaway probe scripts; its Actions runs and logs
+5. **`spike-workday-gb` can go whenever.** Two commits, both throwaway probe scripts; its Actions runs and logs
    survive the branch.
 
-5. **`b3spoken-board-redesign` holds one unmerged commit** — a board redesign worth looking at before it is
+6. **`b3spoken-board-redesign` holds one unmerged commit** — a board redesign worth looking at before it is
    thrown away.
 
 ## Branches
