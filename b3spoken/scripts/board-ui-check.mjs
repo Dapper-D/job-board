@@ -298,6 +298,19 @@ try {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${base}/`);
   ok(await figuresAre('Matched Jobs=10,Applications=2,Follow-Ups=1,Avg Fit Score=6.5'), `the dashboard shows four figures (${JSON.stringify(await figures())})`);
+  // counted over a full load and a moment after it, before this check asks for anything itself
+  let asks = 0;
+  const count = r => { if (new URL(r.url()).pathname === '/api/jobs') asks++; };
+  page.on('request', count);
+  await page.reload();
+  await figuresAre('Matched Jobs=10,Applications=2,Follow-Ups=1,Avg Fit Score=6.5');
+  await page.waitForTimeout(700);
+  ok(asks === 1, `opening the dashboard asks for the jobs once (${asks})`);
+  asks = 0;
+  await go('#docs'); await go('#dashboard');
+  await page.waitForTimeout(700);
+  ok(asks === 1, `and coming back to it asks once more (${asks})`);
+  page.off('request', count);
   ok(await listTotal() === 10, 'Matched Jobs is the total from the API');
   let f = await figures();
   ok(['Applications', 'Follow-Ups'].every(k => f[k]?.[1].includes('all countries')) && !f['Matched Jobs']?.[1].includes('all countries'), 'the two whole-pool figures say "all countries"');
@@ -363,4 +376,15 @@ try {
   await page.goto(`${base}/`);
   ok(await until(() => document.querySelectorAll('#dashboard .dash-row').length === 2) && (await dashTitles()).some(t => t.length === 140), 'a 140-character title is on the dashboard');
   ok(await overflow() <= 0, `no horizontal page scroll with it at 400px (${await overflow()}px over)`);
+  await go('#matches');
+  await rowsAre(2);
+  ok(await overflow() <= 0, `nor on Job Matches (${await overflow()}px over)`);
+  // the same for an employer and a place with nowhere to break
+  seedPool(dir, [job(15, 'Employer'.repeat(18), 'Software Developer', `${'Place'.repeat(20)}, BC`)]);
+  await app.refresh();
+  for (const [hash, row] of [['#dashboard', '#dashboard .dash-row'], ['#matches', '#list li.job']]) {
+    await page.goto('about:blank');
+    await page.goto(`${base}/${hash}`);
+    ok(await until(q => document.querySelectorAll(q).length === 1, row) && await overflow() <= 0, `a long employer name does not scroll ${hash} at 400px (${await overflow()}px over)`);
+  }
 } catch (e) { ok(false, `the check stopped early: ${e.stack}`); } finally { await done(); }

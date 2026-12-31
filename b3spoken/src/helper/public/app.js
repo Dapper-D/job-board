@@ -1139,21 +1139,21 @@ function drawDashboard(r) {
 }
 
 // The dashboard asks for its own jobs, always the first page and best match first, so it does not depend on
-// which list, page or sort order the person was last on.
+// which list, page or sort order the person was last on. `asked` is a request already sent for exactly that.
 let dashSeq = 0;
-async function loadDashboard() {
+async function loadDashboard(asked) {
   const mine = ++dashSeq;
   const q = query("", 0, PER_PAGE);
   q.set("sort", "score");
   try {
-    const r = await api(`/api/jobs?${q}`);
+    const r = await (asked || api(`/api/jobs?${q}`));
     if (mine === dashSeq) drawDashboard(r);
   } catch (e) {
     if (mine !== dashSeq) return;
     const box = el("div", "problems", `Couldn't load your dashboard (${e.message}). `);
     const again = el("button", "small", "Try again");
     again.type = "button";
-    again.addEventListener("click", loadDashboard);
+    again.addEventListener("click", () => loadDashboard());
     box.append(again);
     $("dashBody").replaceChildren(box);
   }
@@ -1161,12 +1161,15 @@ async function loadDashboard() {
 
 let loadSeq = 0;
 async function load(reset = true) {
-  if (route === "#dashboard") loadDashboard(); // new jobs or a changed country show there too
   if (reset) page = 0;
   const mine = ++loadSeq;
+  const asked = api(`/api/jobs?${query(view, page * PER_PAGE, PER_PAGE)}`);
+  // New jobs or a changed country show on the dashboard too. When the list is asking for the same thing
+  // (To apply, first page, best match first) the dashboard reads this answer instead of asking again.
+  if (route === "#dashboard") loadDashboard(view === "" && page === 0 && $("sort").value === "score" ? asked : null);
   let r;
   try {
-    r = await api(`/api/jobs?${query(view, page * PER_PAGE, PER_PAGE)}`);
+    r = await asked;
   } catch (e) {
     if (mine !== loadSeq) return;
     dropCards();
@@ -1617,7 +1620,6 @@ function show(hash) {
   const onBoard = BOARD_ROUTES.has(route);
   // A class, not `hidden`: #skel and #pager use `hidden` to say whether they have anything to show.
   document.querySelector("main").classList.toggle("no-board", !onBoard);
-  if (route === "#dashboard") loadDashboard();
   if (!onBoard) return;
   // Tracked keeps the tab last picked on it; its tabs are the only thing that changes which one that is.
   const want =
@@ -1920,7 +1922,11 @@ async function init() {
     poll();
   });
   show(location.hash);
-  window.addEventListener("hashchange", () => show(location.hash));
+  // Moving to the dashboard draws it. On opening, the first load() from poll() does.
+  window.addEventListener("hashchange", () => {
+    show(location.hash);
+    if (route === "#dashboard") loadDashboard();
+  });
   poll();
 }
 init().catch((e) => {

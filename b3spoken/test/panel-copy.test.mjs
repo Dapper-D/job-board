@@ -142,3 +142,22 @@ test('the skeleton pulse is an animation, so the stylesheet-wide reduced-motion 
   assert.match(css, /\.skel[^}]*\{[^}]*animation/s);
   assert.match(css, /prefers-reduced-motion[^}]*\*[^}]*animation-duration:\s*\.01ms\s*!important/s);
 });
+
+// ---- the dashboard's figures ----
+// The source of drawDashboard alone, so a phrase elsewhere in app.js cannot satisfy these.
+const dashboard = appJs.slice(appJs.indexOf('function drawDashboard('), appJs.indexOf('async function loadDashboard('));
+
+test('the two figures counted over the whole pool say "all countries"', () => {
+  for (const name of ['Applications', 'Follow-Ups']) assert.match(dashboard, new RegExp(`figure\\("${name}",[^\\n]*all countries`), name);
+});
+
+test('Avg Fit Score is shown out of 10 and comes from the AI fit score alone', () => {
+  assert.match(dashboard, /"Avg Fit Score",[\s\S]{0,200}out of 10/);
+  assert.match(dashboard, /review\?\.fitScore/);
+  assert.doesNotMatch(dashboard, /match\??\.score/);
+});
+
+test('the board never converts between the score out of 100 and the fit out of 10', () => {
+  assert.doesNotMatch(appJs, /fitScore\s*\)?\s*\*\s*10\b/);
+  assert.doesNotMatch(appJs, /match\??\.score\s*\)?\s*\/\s*10\b/);
+});

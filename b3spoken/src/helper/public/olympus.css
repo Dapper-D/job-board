@@ -45,7 +45,7 @@
 .dash-bar h2 { font-size: var(--t-h2); margin: 0; }
 .view-all { color: var(--accent); font-weight: 600; }
 .dash-empty { color: var(--muted); }
-.dash-row { padding-block: var(--s3); overflow-wrap: anywhere; }
+.dash-row { padding-block: var(--s3); }
 .dash-row .cardhead > * + * { margin: var(--s2) 0 0; }
 .dash-row .top { flex-wrap: wrap; }
 .dash-row .top h2 { flex: 1 1 12em; min-width: 0; }
