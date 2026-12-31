@@ -56,7 +56,17 @@ function payText(p) {
   return p.unit === "hour" ? `${span} an hour` : `${span} a year`;
 }
 const tabSorted = new Set(); // a tracked tab defaults to newest first, once, then respects your choice
-const cardFiles = new Map();
+const cardFiles = new Map(); // job id -> the callbacks waiting for that job's documents
+// Waits for a job's documents. The same job can be on screen twice, so each caller takes away only its own.
+function watchFiles(jobId, fn) {
+  if (!cardFiles.has(jobId)) cardFiles.set(jobId, new Set());
+  const waiting = cardFiles.get(jobId);
+  waiting.add(fn);
+  return () => {
+    waiting.delete(fn);
+    if (!waiting.size && cardFiles.get(jobId) === waiting) cardFiles.delete(jobId);
+  };
+}
 let prepSeen = "";
 const PER_PAGE = 20; // one page of jobs; the pager under the list moves between pages
 let page = 0, // which page you're on, counting from 0
@@ -119,6 +129,7 @@ function trackerControls(j) {
       const next = li?.nextElementSibling;
       $("count").textContent = `Moved to ${tabName(r.status)}. ${$("count").textContent}`;
       setTimeout(() => {
+        li?.unwatch?.();
         li?.remove();
         // Keep the keyboard where the person was, instead of dropping them at the top of the document.
         (next?.querySelector("a, button, select") || $("count")).focus?.();
@@ -162,7 +173,8 @@ function trackerControls(j) {
 async function showReadyDocs() {
   const t = await api("/api/tracker");
   docs = t.documents || {};
-  for (const [id, ready] of [...cardFiles]) if (docs[id]) ready(docs[id]);
+  for (const [id, waiting] of [...cardFiles])
+    if (docs[id]) for (const ready of [...waiting]) ready(docs[id]);
 }
 async function loadDue() {
   const t = await api("/api/tracker");
@@ -339,6 +351,50 @@ function cardHead(j) {
   return head;
 }
 
+// The interview prep and contacts panels are fetched here, so every place that shows one reports a failure the same way.
+async function loadPrep(jobId, box, btn) {
+  btn.disabled = true;
+  btn.textContent = "Preparing…";
+  try {
+    drawPrep(
+      box,
+      await api(`/api/jobs/${encodeURIComponent(jobId)}/prep`, {
+        method: "POST",
+      }),
+    );
+    box.hidden = false;
+  } catch (e) {
+    box.hidden = false;
+    box.replaceChildren(el("p", "problems", e.message));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Interview prep";
+  }
+}
+
+async function loadContactsFor(j, box, btn, { again = false } = {}) {
+  btn.disabled = true;
+  btn.textContent = "Looking…";
+  try {
+    drawContacts(
+      box,
+      j,
+      await api(`/api/jobs/${encodeURIComponent(j.id)}/contacts`, {
+        method: "POST",
+        body: JSON.stringify({ refresh: again }),
+      }),
+      (refresh) => loadContactsFor(j, box, btn, { again: refresh }),
+    );
+    box.hidden = false;
+  } catch (e) {
+    box.hidden = false;
+    box.replaceChildren(el("p", "problems", e.message));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Recruiter contacts";
+  }
+}
+
 function card(j) {
   const li = el("li", "job");
   li.dataset.job = j.id;
@@ -378,61 +434,23 @@ function card(j) {
   prepBtn.type = "button";
   const prepBox = el("div", "prep");
   prepBox.hidden = true;
-  prepBtn.addEventListener("click", async () => {
+  prepBtn.addEventListener("click", () => {
     if (!prepBox.hidden) {
       prepBox.hidden = true;
       return;
     }
-    prepBtn.disabled = true;
-    prepBtn.textContent = "Preparing…";
-    try {
-      drawPrep(
-        prepBox,
-        await api(`/api/jobs/${encodeURIComponent(j.id)}/prep`, {
-          method: "POST",
-        }),
-      );
-      prepBox.hidden = false;
-    } catch (e) {
-      prepBox.hidden = false;
-      prepBox.replaceChildren(el("p", "problems", e.message));
-    } finally {
-      prepBtn.disabled = false;
-      prepBtn.textContent = "Interview prep";
-    }
+    loadPrep(j.id, prepBox, prepBtn);
   });
   const conBtn = el("button", "small", "Recruiter contacts");
   conBtn.type = "button";
   const conBox = el("div", "prep");
   conBox.hidden = true;
-  const loadContacts = async (again = false) => {
-    conBtn.disabled = true;
-    conBtn.textContent = "Looking…";
-    try {
-      drawContacts(
-        conBox,
-        j,
-        await api(`/api/jobs/${encodeURIComponent(j.id)}/contacts`, {
-          method: "POST",
-          body: JSON.stringify({ refresh: again }),
-        }),
-        loadContacts,
-      );
-      conBox.hidden = false;
-    } catch (e) {
-      conBox.hidden = false;
-      conBox.replaceChildren(el("p", "problems", e.message));
-    } finally {
-      conBtn.disabled = false;
-      conBtn.textContent = "Recruiter contacts";
-    }
-  };
   conBtn.addEventListener("click", () => {
     if (!conBox.hidden) {
       conBox.hidden = true;
       return;
     }
-    loadContacts();
+    loadContactsFor(j, conBox, conBtn);
   });
   const revBtn = el(
     "button",
@@ -497,10 +515,10 @@ function card(j) {
   const ready = (d) => {
     showFiles(files, j.id, { files: d, note: d.note });
     make.textContent = "Make them again";
-    cardFiles.delete(j.id);
+    li.unwatch?.();
   };
   if (docs[j.id]) ready(docs[j.id]);
-  else cardFiles.set(j.id, ready);
+  else li.unwatch = watchFiles(j.id, ready);
   if (j.moreLocations)
     row.append(el("span", "badge", `+${j.moreLocations} more locations`));
   li.append(row, revBox, ansBox, prepBox, conBox, helpBox, trackerControls(j));
@@ -1070,6 +1088,11 @@ function drawPager(total) {
   step("Next", page + 1, page + 1 < pages);
 }
 
+// Cards about to leave #list stop waiting for their documents. A card elsewhere (a pasted link) keeps waiting.
+function dropCards() {
+  for (const li of $("list").children) li.unwatch?.();
+}
+
 let loadSeq = 0;
 async function load(reset = true) {
   if (reset) page = 0;
@@ -1079,6 +1102,7 @@ async function load(reset = true) {
     r = await api(`/api/jobs?${query(view, page * PER_PAGE, PER_PAGE)}`);
   } catch (e) {
     if (mine !== loadSeq) return;
+    dropCards();
     $("list").replaceChildren(
       listNote(`Couldn't load your jobs (${e.message}).`, { label: "Try again", run: () => load(reset) }),
     );
@@ -1093,7 +1117,7 @@ async function load(reset = true) {
     page = pages - 1;
     return load(false);
   }
-  cardFiles.clear();
+  dropCards();
   $("list").replaceChildren(...r.jobs.map((j) => card(j)));
   if (cardFiles.size) showReadyDocs().catch(() => {}); // documents made since the page last looked
   const first = page * PER_PAGE + 1;

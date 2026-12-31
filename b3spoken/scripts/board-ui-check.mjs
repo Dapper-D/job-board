@@ -92,6 +92,14 @@ try {
     for (const target of opens) opened = await shows(target) && opened;
     ok(opened, `"${name}" opens what it should`);
   }
+  // The two panels whose fetches are shared: each button settles back to its own label, and the panel can ask again.
+  for (const name of ['Interview prep', 'Recruiter contacts']) {
+    const button = first.getByRole('button', { name, exact: true });
+    ok(await button.isVisible() && await button.isEnabled(), `"${name}" returns to its resting label`);
+  }
+  const asked = page.waitForRequest('**/api/jobs/*/contacts', { timeout: 5000 }).then(r => r.postDataJSON(), () => null);
+  await first.getByRole('button', { name: 'Look again', exact: true }).click();
+  ok((await asked)?.refresh === true, '"Look again" asks for the contacts afresh');
   for (const path of Object.keys(stubs)) await page.unroute(`**/api/jobs/*/${path}`);
 
   // two tracked: one applied with its follow-up still to come, one applied with it overdue
