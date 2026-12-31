@@ -2,7 +2,7 @@
 // temporary data folder with a seeded job pool and drives / in Playwright. Never imported by shipped code.
 // Needs Playwright (PLAYWRIGHT_PATH or global).
 import { makeJob } from '../src/scan/job.mjs';
-import { startHarness } from './lib/ui-harness.mjs';
+import { seedPool, startHarness } from './lib/ui-harness.mjs';
 
 const daysAgo = n => new Date(Date.now() - n * 864e5).toISOString();
 const job = (id, company, title, location, extra = {}) => makeJob({
@@ -26,7 +26,7 @@ const jobs = [
   { ...job(12, 'Larch', 'IT Specialist', 'Ottawa, ON', { postedAt: null }), firstSeen: daysAgo(1) },
 ];
 
-const { app, base, page, ok, done } = await startHarness({ jobs });
+const { app, base, dir, page, ok, done } = await startHarness({ jobs });
 
 // Waits for something in the page; a timeout is a failed assertion, not a crashed check.
 const until = (fn, arg) => page.waitForFunction(fn, arg, { timeout: 8000 }).then(() => true, () => false);
@@ -42,6 +42,14 @@ const go = async (hash, id = hash.slice(1)) => {
   await page.evaluate(h => { location.hash = h; }, hash);
   return until(want => [...document.querySelectorAll('.view')].filter(v => !v.hidden).map(v => v.id).join() === want, id);
 };
+// The list is on Job Matches; the default route is the dashboard.
+const openMatches = async () => { await page.goto(`${base}/`); await go('#matches'); };
+// The figures tiles, label -> [value, the words under it], and the titles on the dashboard's rows.
+const figures = () => page.locator('#dashboard .figure').evaluateAll(lis => Object.fromEntries(lis.map(li => [li.children[0].textContent, [li.children[1].textContent, li.children[2].textContent]])));
+const figuresAre = want => until(w => [...document.querySelectorAll('#dashboard .figure')].map(li => `${li.children[0].textContent}=${li.children[1].textContent}`).join() === w, want);
+const dashTitles = () => page.locator('#dashboard .dash-row h2').allTextContents();
+const listTotal = () => page.evaluate(async () => (await api(`/api/jobs?${query('', 0, 1)}`)).total);
+const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 // The dashboard is on screen and has something on it. What that is belongs to the dashboard, not to the router.
 const dashboardFilled = () => page.evaluate(() => {
   const d = document.getElementById('dashboard');
@@ -56,7 +64,7 @@ const hiddenAbove = () => page.evaluate(() => ['skel', 'count'].filter(id => {
 
 try {
   app.saveProfile({ ...app.profile(), countries: [{ code: 'CA', mode: 'any' }, { code: 'GB', mode: 'any' }] });
-  await page.goto(`${base}/`);
+  await openMatches();
 
   // every seeded job, before anything is tracked
   ok(await rowsAre(12), 'the list renders twelve rows');
@@ -122,7 +130,7 @@ try {
   // two tracked: one applied with its follow-up still to come, one applied with it overdue
   app.track(jobs[0].id, { status: 'applied' });
   app.track(jobs[1].id, { status: 'applied', followUp: daysAgo(3).slice(0, 10) });
-  await page.goto(`${base}/`);
+  await openMatches();
   ok(await rowsAre(10) && await countIs('10 jobs'), 'tracked jobs leave To apply: ten rows are left');
   ok((await visible(BOARD_FILTERS)).every(Boolean), 'the board shows its own filters');
 
@@ -196,7 +204,7 @@ try {
   const oneRow = () => page.locator('#rail a').evaluateAll(as => new Set(as.map(a => Math.round(a.getBoundingClientRect().top))).size === 1);
   for (const width of [900, 880, 560, 400]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const hash of ['#dashboard', '#tracked', '#followups', '#docs', '#settings']) {
+    for (const hash of ['#dashboard', '#matches', '#tracked', '#followups', '#docs', '#settings']) {
       await go(hash);
       const px = await pageOver();
       ok(px <= 0, `no horizontal page scroll at ${width}px on ${hash} (${px}px over)`);
@@ -275,11 +283,84 @@ try {
   ok(await page.waitForURL('**/setup', { timeout: 5000 }).then(() => true, () => false), 'Edit setup opens setup');
 
   await page.setViewportSize({ width: 400, height: 900 });
-  await page.goto(`${base}/`);
+  await openMatches();
   ok(await rowsAre(10), 'the board loads at 400px');
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   ok(over <= 0, `no horizontal page scroll at 400px (${over}px over)`);
   await go('#settings');
   const overSettings = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   ok(overSettings <= 0, `nor on Settings at 400px (${overSettings}px over)`);
+
+  // the dashboard: four figures and the top four matches. Two of the untracked jobs have been read by an AI.
+  const reviews = Object.fromEntries([[jobs[2], 8], [jobs[3], 5]].map(([j, fitScore]) => [j.id,
+    { call: 'Apply', techScore: 9, fitScore, summary: 'FAKE summary', requirements: [], gaps: [], leadWith: ['FAKE'], eligibility: '', at: daysAgo(0) }]));
+  app.reviewOf = id => reviews[id];
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${base}/`);
+  ok(await figuresAre('Matched Jobs=10,Applications=2,Follow-Ups=1,Avg Fit Score=6.5'), `the dashboard shows four figures (${JSON.stringify(await figures())})`);
+  ok(await listTotal() === 10, 'Matched Jobs is the total from the API');
+  let f = await figures();
+  ok(['Applications', 'Follow-Ups'].every(k => f[k]?.[1].includes('all countries')) && !f['Matched Jobs']?.[1].includes('all countries'), 'the two whole-pool figures say "all countries"');
+  ok(f['Avg Fit Score']?.[1] === 'out of 10 · 2 AI-reviewed of the top 10', `Avg Fit says its scale and what it averaged (${f['Avg Fit Score']?.[1]})`);
+  const rows = page.locator('#dashboard .dash-row');
+  ok(await rows.count() === 4 && await rows.locator('h2').count() === 4 && await rows.locator('a.apply').count() === 4, 'four header rows, each with its way to apply');
+  ok(await rows.locator('button, .aisum, .reasons, .snippet').count() === 0, 'and no Make or Prep button, summary or snippet');
+  ok(!await page.locator('#list').isVisible(), 'the job list is not on the dashboard');
+  const best = await page.evaluate(async () => { const q = query('', 0, 4); q.set('sort', 'score'); return (await api(`/api/jobs?${q}`)).jobs.map(j => j.title); });
+  ok((await dashTitles()).join() === best.join(), 'the rows are the four best matches');
+  await page.getByRole('link', { name: 'View All', exact: true }).click();
+  ok(await until(() => location.hash === '#matches' && !document.getElementById('matches').hidden) && await rowsAre(10), '"View All" moves to #matches');
+
+  // opened somewhere else first, then the dashboard: the figures still draw, and stay best match first
+  for (const hash of ['#tracked', '#followups']) {
+    await page.goto('about:blank');
+    await page.goto(`${base}/${hash}`);
+    await until(h => !document.querySelector(h).hidden, hash);
+    await go('#dashboard');
+    ok(await figuresAre('Matched Jobs=10,Applications=2,Follow-Ups=1,Avg Fit Score=6.5') && (await dashTitles()).join() === best.join(), `opened on ${hash}, the dashboard still draws`);
+  }
+
+  // warnings stay on a compact row, and so does the stage of a saved job
+  await page.route('**/api/jobs?*', async route => {
+    const json = await (await route.fetch()).json();
+    Object.assign(json.jobs[0] || {}, { aiTrap: { instruction: 'FAKE trap', phrases: [] }, match: { label: 'Good', score: 60, scam: { stop: ['FAKE asks for money'] } }, track: { status: 'saved' } });
+    Object.assign(json.jobs[1] || {}, { match: { label: 'Good', score: 55, scam: { warn: ['FAKE looks odd'] } } });
+    await route.fulfill({ json });
+  });
+  await page.goto(`${base}/`);
+  await until(() => document.querySelectorAll('#dashboard .dash-row').length === 4);
+  ok(await rows.nth(0).getByText(/AI trap in this posting/).isVisible() && await rows.nth(0).getByText(/Possible scam/).isVisible(), 'a row keeps the AI trap and scam warnings');
+  ok(await rows.nth(1).getByText(/Be careful/).isVisible(), 'and the lesser warning');
+  ok(await rows.nth(0).locator('.badge.stage').textContent().catch(() => '') === 'Saved', 'and shows that a job is saved');
+  await page.unroute('**/api/jobs?*');
+
+  // only the United Kingdom: Matched Jobs falls, the whole-pool figures do not
+  app.saveProfile({ ...app.profile(), countries: [{ code: 'GB', mode: 'any' }] });
+  await page.goto(`${base}/`);
+  ok(await figuresAre('Matched Jobs=4,Applications=2,Follow-Ups=1'), `with a country filter Matched Jobs falls and Applications does not (${JSON.stringify(await figures())})`);
+  ok(await listTotal() === 4, 'and is still the total from the API');
+  app.saveProfile({ ...app.profile(), countries: [{ code: 'CA', mode: 'any' }, { code: 'GB', mode: 'any' }] });
+
+  // no job carries a review: no Avg Fit tile and nothing that is not a number
+  app.reviewOf = () => null;
+  await page.goto(`${base}/`);
+  ok(await figuresAre('Matched Jobs=10,Applications=2,Follow-Ups=1'), `with no reviews the Avg Fit tile is absent (${JSON.stringify(await figures())})`);
+  ok(!/NaN|undefined|Avg Fit/.test(await page.locator('#dashboard').innerText()), 'and nothing reads NaN');
+
+  // an empty pool: zeros, and words rather than a blank page
+  for (const j of jobs.slice(0, 2)) app.track(j.id, { status: '', followUp: '' });
+  seedPool(dir, []);
+  await app.refresh();
+  await page.goto(`${base}/`);
+  ok(await figuresAre('Matched Jobs=0,Applications=0,Follow-Ups=0'), `an empty pool reads zero everywhere (${JSON.stringify(await figures())})`);
+  ok(await page.getByText(/No matches to show/).isVisible() && await rows.count() === 0 && !/NaN/.test(await page.locator('#dashboard').innerText()), 'and the page says so, not blank');
+
+  // a 140-character title with nowhere to break, on a narrow window
+  const long = 'Developer'.repeat(16).slice(0, 140);
+  seedPool(dir, [job(13, 'Maple', long, 'Vancouver, BC'), job(14, 'Nimbus', 'Software Developer '.repeat(8).slice(0, 140), 'Toronto, ON')]);
+  await app.refresh();
+  await page.setViewportSize({ width: 400, height: 900 });
+  await page.goto(`${base}/`);
+  ok(await until(() => document.querySelectorAll('#dashboard .dash-row').length === 2) && (await dashTitles()).some(t => t.length === 140), 'a 140-character title is on the dashboard');
+  ok(await overflow() <= 0, `no horizontal page scroll with it at 400px (${await overflow()}px over)`);
 } catch (e) { ok(false, `the check stopped early: ${e.stack}`); } finally { await done(); }

@@ -11,7 +11,7 @@ import { createApp } from '../../src/helper/main.mjs';
 import { createServer } from '../../src/helper/server.mjs';
 
 // The two files the daily download would have left behind.
-function seedPool(dir, jobs) {
+export function seedPool(dir, jobs) {
   const gz = gzipSync(JSON.stringify({ version: 1, jobs }));
   const meta = { version: 1, count: jobs.length, generatedAt: new Date().toISOString(), bytes: gz.length, sha256: createHash('sha256').update(gz).digest('hex') };
   writeFileSync(join(dir, 'pool.json.gz'), gz);

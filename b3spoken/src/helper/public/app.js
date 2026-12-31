@@ -1093,8 +1093,75 @@ function dropCards() {
   for (const li of $("list").children) li.unwatch?.();
 }
 
+// The dashboard: four figures and the four best matches, from /api/jobs for the To apply view. The two come from
+// different sets of jobs: `total` is narrowed by the Job Matches filters, `counts` is the whole pool, and each
+// tile says which. Avg Fit Score is the AI's fit out of 10 and nothing else (never B3spoken's own score out of
+// 100), averaged over the reviewed jobs in this one response, and left out when there are none.
+function drawDashboard(r) {
+  const figure = (label, value, note) => {
+    const li = el("li", "figure");
+    li.append(el("span", "figure-label", label), el("span", "figure-value", value), el("span", "figure-note", note));
+    return li;
+  };
+  const figures = el("ul", "figures");
+  figures.append(
+    figure("Matched Jobs", r.total.toLocaleString(), "with your Job Matches filters"),
+    figure("Applications", r.counts.applied.toLocaleString(), "in Applied \u00b7 all countries"),
+    figure("Follow-Ups", r.counts.due.toLocaleString(), "due now \u00b7 all countries"),
+  );
+  const fits = r.jobs.map((j) => j.review?.fitScore).filter(Number.isFinite);
+  if (fits.length)
+    figures.append(
+      figure(
+        "Avg Fit Score",
+        (fits.reduce((a, b) => a + b, 0) / fits.length).toFixed(1),
+        `out of 10 \u00b7 ${fits.length} AI-reviewed of the top ${r.jobs.length}`,
+      ),
+    );
+  const bar = el("div", "dash-bar");
+  const all = el("a", "view-all", "View All");
+  all.href = "#matches";
+  bar.append(el("h2", null, "Top matches"), all);
+  // A compact row is the card's header without the long reading. The trap and scam warnings stay.
+  const rows = el("ol", "list");
+  for (const j of r.jobs.slice(0, 4)) {
+    const li = el("li", "job dash-row");
+    li.append(cardHead(j));
+    for (const extra of li.querySelectorAll(".aisum, .reasons, .snippet")) extra.remove();
+    drawStatusBadge(li, j.track?.status);
+    rows.append(li);
+  }
+  $("dashBody").replaceChildren(
+    figures,
+    bar,
+    rows.childElementCount ? rows : el("p", "dash-empty", "No matches to show. Job Matches has your search and filters."),
+  );
+}
+
+// The dashboard asks for its own jobs, always the first page and best match first, so it does not depend on
+// which list, page or sort order the person was last on.
+let dashSeq = 0;
+async function loadDashboard() {
+  const mine = ++dashSeq;
+  const q = query("", 0, PER_PAGE);
+  q.set("sort", "score");
+  try {
+    const r = await api(`/api/jobs?${q}`);
+    if (mine === dashSeq) drawDashboard(r);
+  } catch (e) {
+    if (mine !== dashSeq) return;
+    const box = el("div", "problems", `Couldn't load your dashboard (${e.message}). `);
+    const again = el("button", "small", "Try again");
+    again.type = "button";
+    again.addEventListener("click", loadDashboard);
+    box.append(again);
+    $("dashBody").replaceChildren(box);
+  }
+}
+
 let loadSeq = 0;
 async function load(reset = true) {
+  if (route === "#dashboard") loadDashboard(); // new jobs or a changed country show there too
   if (reset) page = 0;
   const mine = ++loadSeq;
   let r;
@@ -1507,9 +1574,8 @@ const ROUTES = [
   { hash: "#contacts", label: "Contacts", group: 2 },
   { hash: "#settings", label: "Settings", group: 3 },
 ];
-// The views that show the job list, with its search, filters, paste box and pager. The dashboard is one of them
-// until it has content of its own.
-const BOARD_ROUTES = new Set(["#dashboard", "#matches", "#tracked", "#followups"]);
+// The views that show the job list, with its search, filters, paste box and pager.
+const BOARD_ROUTES = new Set(["#matches", "#tracked", "#followups"]);
 let route = "#dashboard";
 const currentRoute = () => route;
 
@@ -1551,6 +1617,7 @@ function show(hash) {
   const onBoard = BOARD_ROUTES.has(route);
   // A class, not `hidden`: #skel and #pager use `hidden` to say whether they have anything to show.
   document.querySelector("main").classList.toggle("no-board", !onBoard);
+  if (route === "#dashboard") loadDashboard();
   if (!onBoard) return;
   // Tracked keeps the tab last picked on it; its tabs are the only thing that changes which one that is.
   const want =

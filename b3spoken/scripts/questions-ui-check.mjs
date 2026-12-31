@@ -53,7 +53,7 @@ const port = await srv.listen(0);
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 const page = await (await browser.newContext({ viewport: { width: 1100, height: 1000 } })).newPage();
 page.on('pageerror', e => { console.log('page error:', e.message); failed++; });
-await page.goto(`http://127.0.0.1:${port}/?token=tok`);
+await page.goto(`http://127.0.0.1:${port}/?token=tok#matches`);
 await page.waitForSelector('li');
 
 ok(await page.locator('button:has-text("Answer their questions")').count() > 0, 'the card offers to answer their questions');
