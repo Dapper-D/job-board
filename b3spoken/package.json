@@ -10,6 +10,8 @@
     "test": "node --test \"test/*.test.mjs\"",
     "scan": "node src/scan/scan.mjs --employers catalog/employers.json --out out",
     "live-check": "node scripts/live-check.mjs",
+    "ui-check": "node scripts/board-ui-check.mjs",
+    "setup-ui-check": "node scripts/setup-ui-check.mjs",
     "helper": "node src/helper/main.mjs"
   }
 }
